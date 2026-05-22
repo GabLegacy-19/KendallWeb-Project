@@ -1,13 +1,16 @@
 import { useState } from 'react'
 import Login from './components/Login'
+import AdminPrincipal from './components/Admin/Principal'
 import Principal from './components/Cliente/Principal'
 import EmployeePrincipal from './components/Empleado/Principal'
 
 export default function App() {
-	const [screen, setScreen] = useState<'login' | 'cliente' | 'empleado' | 'invitado'>('login')
+	const [screen, setScreen] = useState<'login' | 'cliente' | 'empleado' | 'invitado' | 'admin'>('login')
 
 	return screen === 'login' ? (
 		<Login onEnter={(role) => setScreen(role)} />
+	) : screen === 'admin' ? (
+		<AdminPrincipal onLogout={() => setScreen('login')} />
 	) : screen === 'empleado' ? (
 		<EmployeePrincipal onLogout={() => setScreen('login')} />
 	) : screen === 'invitado' ? (

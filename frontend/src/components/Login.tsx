@@ -3,7 +3,7 @@ import { useState } from 'react'
 import './Login.css'
 
 type LoginProps = {
-	onEnter?: (role: 'cliente' | 'empleado' | 'invitado') => void
+	onEnter?: (role: 'cliente' | 'empleado' | 'invitado' | 'admin') => void
 }
 
 function EyeIcon({ hidden }: { hidden?: boolean }) {
@@ -94,7 +94,7 @@ export default function Login({ onEnter }: LoginProps) {
 	const [showPassword, setShowPassword] = useState(false)
 	const [email, setEmail] = useState('')
 	const [password, setPassword] = useState('')
-	const [selectedRole, setSelectedRole] = useState<'cliente' | 'empleado'>('cliente')
+	const [selectedRole, setSelectedRole] = useState<'cliente' | 'empleado' | 'admin'>('cliente')
 	const [showRegister, setShowRegister] = useState(false)
 	const [registerName, setRegisterName] = useState('')
 	const [registerEmail, setRegisterEmail] = useState('')
@@ -155,6 +155,9 @@ export default function Login({ onEnter }: LoginProps) {
 						</button>
 						<button type="button" className={selectedRole === 'empleado' ? 'login-role-switch__active' : ''} onClick={() => setSelectedRole('empleado')}>
 							Empleado
+						</button>
+						<button type="button" className={selectedRole === 'admin' ? 'login-role-switch__active' : ''} onClick={() => setSelectedRole('admin')}>
+							Admin
 						</button>
 					</div>
 
@@ -248,7 +251,11 @@ export default function Login({ onEnter }: LoginProps) {
 							</div>
 
 							<button type="submit" className="login-button">
-								{selectedRole === 'empleado' ? 'Ingresar como empleado' : 'Iniciar sesión'}
+								{selectedRole === 'admin'
+									? 'Ingresar como admin'
+									: selectedRole === 'empleado'
+										? 'Ingresar como empleado'
+										: 'Iniciar sesión'}
 							</button>
 						</form>
 					)}
