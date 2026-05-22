@@ -1,0 +1,65 @@
+.tracking-card {
+	border: 1px solid #e5ebe6;
+	border-radius: 14px;
+	padding: 14px;
+	background: #fff;
+	display: grid;
+	gap: 10px;
+}
+
+.tracking-step {
+	display: grid;
+	grid-template-columns: 34px minmax(0, 1fr);
+	gap: 10px;
+	align-items: start;
+}
+
+.tracking-dot {
+	width: 30px;
+	height: 30px;
+	border-radius: 999px;
+	border: 1px solid #cfd9d1;
+	display: grid;
+	place-items: center;
+	color: #667085;
+	font-weight: 700;
+}
+
+.tracking-step--done .tracking-dot {
+	background: #2e7d32;
+	color: #fff;
+	border-color: #2e7d32;
+}
+
+.tracking-step h3 {
+	margin: 0;
+	font-size: 16px;
+}
+
+.tracking-step p {
+	margin: 4px 0 0;
+	color: #667085;
+}
+
+.tracking-actions {
+	margin-top: 14px;
+	display: flex;
+	gap: 10px;
+}
+
+.tracking-actions button {
+	border: 0;
+	border-radius: 10px;
+	min-height: 42px;
+	padding: 0 14px;
+	cursor: pointer;
+	font-weight: 700;
+	background: #2e7d32;
+	color: #fff;
+}
+
+.tracking-actions .ghost {
+	background: #eef4ea;
+	color: #17331f;
+}
+

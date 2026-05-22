@@ -1,0 +1,161 @@
+import type { ChatMessage, OrderHistoryItem, Product, TrackingStep } from './types'
+
+export const categories = [
+  'Todos',
+  'Fungicidas',
+  'Herbicidas',
+  'Insecticidas',
+  'Fertilizantes',
+  'Foliares',
+  'Semillas',
+  'Equipos y herramientas',
+  'Ofertas',
+]
+
+export const products: Product[] = [
+  {
+    id: '1',
+    name: 'Amistar Xtra 280 SC — Fungicida Sistémico',
+    brand: 'Syngenta',
+    category: 'Fungicidas',
+    price: 67.9,
+    originalPrice: 89.9,
+    discount: 25,
+    rating: 4.5,
+    reviewCount: 43,
+    image: 'https://images.unsplash.com/photo-1648712789651-67268f1bb4bd?auto=format&fit=crop&w=900&q=80',
+    crops: ['Papa', 'Maíz'],
+    inStock: true,
+    lowStock: false,
+    unit: 'Por litro',
+  },
+  {
+    id: '2',
+    name: 'Roundup Max — Herbicida Total',
+    brand: 'Bayer',
+    category: 'Herbicidas',
+    price: 45,
+    rating: 4.8,
+    reviewCount: 67,
+    image: 'https://images.unsplash.com/photo-1648712788764-a2447a2d01d9?auto=format&fit=crop&w=900&q=80',
+    crops: ['Espárrago', 'Arándano'],
+    inStock: true,
+    lowStock: true,
+    unit: 'Por litro',
+  },
+  {
+    id: '3',
+    name: 'Nitrato de Potasio Premium',
+    brand: 'Yara',
+    category: 'Fertilizantes',
+    price: 89.5,
+    originalPrice: 119.9,
+    discount: 25,
+    rating: 4.6,
+    reviewCount: 34,
+    image: 'https://images.unsplash.com/photo-1611242643157-f7413c336373?auto=format&fit=crop&w=900&q=80',
+    crops: ['Papa', 'Tomate'],
+    inStock: true,
+    lowStock: false,
+    unit: 'Por kg',
+  },
+  {
+    id: '4',
+    name: 'Engeo — Insecticida Dual Action',
+    brand: 'Syngenta',
+    category: 'Insecticidas',
+    price: 124.9,
+    rating: 4.7,
+    reviewCount: 56,
+    image: 'https://images.unsplash.com/photo-1648712789651-67268f1bb4bd?auto=format&fit=crop&w=900&q=80',
+    crops: ['Maíz', 'Arroz'],
+    inStock: true,
+    lowStock: false,
+    unit: 'Por litro',
+  },
+  {
+    id: '5',
+    name: 'Stoller X-Cyte — Bioestimulante Foliar',
+    brand: 'Stoller',
+    category: 'Foliares',
+    price: 156,
+    originalPrice: 195,
+    discount: 20,
+    rating: 4.9,
+    reviewCount: 28,
+    image: 'https://images.unsplash.com/photo-1648712788764-a2447a2d01d9?auto=format&fit=crop&w=900&q=80',
+    crops: ['Palto', 'Arándano'],
+    inStock: true,
+    lowStock: true,
+    unit: 'Por litro',
+  },
+  {
+    id: '6',
+    name: 'Urea 46% — Fertilizante Nitrogenado',
+    brand: 'Chemie',
+    category: 'Fertilizantes',
+    price: 52,
+    rating: 4.4,
+    reviewCount: 89,
+    image: 'https://images.unsplash.com/photo-1512360117454-22f9188c2379?auto=format&fit=crop&w=900&q=80',
+    crops: ['Caña de azúcar', 'Maíz'],
+    inStock: true,
+    lowStock: false,
+    unit: 'Por kg',
+  },
+]
+
+export const orderHistory: OrderHistoryItem[] = [
+  { id: 'KD-2026-0412', date: '12/05/2026', status: 'En camino', total: 356.2, vendor: 'Luis Rojas' },
+  { id: 'KD-2026-0401', date: '01/05/2026', status: 'Entregado', total: 189.9, vendor: 'Luis Rojas' },
+  { id: 'KD-2026-0330', date: '30/04/2026', status: 'Entregado', total: 92.5, vendor: 'Carla Soto' },
+]
+
+export const initialTracking: TrackingStep[] = [
+  { title: 'Pedido confirmado', description: 'Tu orden fue registrada con éxito.', done: true },
+  { title: 'Preparando productos', description: 'El vendedor está armando tu pedido.', done: true },
+  { title: 'En ruta', description: 'La movilidad de reparto salió al destino.', done: false },
+  { title: 'Entregado', description: 'Entrega final al cliente.', done: false },
+]
+
+export const initialVendorChat: ChatMessage[] = [
+  {
+    id: 'v-1',
+    role: 'vendor',
+    text: 'Hola, soy Luis, tu vendedor asignado. Te ayudaré con tu pedido.',
+    timestamp: '10:14',
+  },
+  {
+    id: 'v-2',
+    role: 'user',
+    text: 'Gracias, ¿mi pedido llega hoy por la tarde?',
+    timestamp: '10:16',
+  },
+  {
+    id: 'v-3',
+    role: 'vendor',
+    text: 'Sí, estimamos entrega entre 4:00 PM y 6:00 PM.',
+    timestamp: '10:17',
+  },
+]
+
+export const initialAiChat: ChatMessage[] = [
+  {
+    id: 'ai-1',
+    role: 'assistant',
+    text: '¡Hola soy KENDALLAI! tu asistente virtual, preguntame lo que quieras sobre productos, cultivos o recomendaciones de uso. Solo dime que necesitas.',
+    timestamp: '09:00',
+  },
+  {
+    id: 'ai-2',
+    role: 'user',
+    text: '¿Qué me recomiendas para control de hongos en papa?',
+    timestamp: '09:01',
+  },
+  {
+    id: 'ai-3',
+    role: 'assistant',
+    text: 'Para esa necesidad, te recomendaria el Amistar Xtra 280 SC, es un fungicida sistémico muy efectivo para papa. Además, tiene un descuento del 25% esta semana. Asegúrate de seguir las indicaciones de uso para mejores resultados.',
+    timestamp: '09:02',
+  },
+]

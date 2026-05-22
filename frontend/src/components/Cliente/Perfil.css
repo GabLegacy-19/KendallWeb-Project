@@ -1,0 +1,129 @@
+.perfil-card {
+	border: 1px solid #e5ebe6;
+	border-radius: 14px;
+	background: #fff;
+	padding: 14px;
+}
+
+.perfil-card h3 {
+	margin-top: 0;
+}
+
+.perfil-list {
+	display: grid;
+	gap: 10px;
+}
+
+.perfil-product-row {
+	display: grid;
+	grid-template-columns: 90px minmax(0, 1fr);
+	gap: 10px;
+	align-items: center;
+	border: 1px solid #edf2ef;
+	border-radius: 10px;
+	padding: 8px;
+}
+
+.perfil-product-row img {
+	width: 90px;
+	height: 70px;
+	object-fit: cover;
+	border-radius: 8px;
+}
+
+.perfil-product-row h4 {
+	margin: 0;
+	font-size: 14px;
+}
+
+.perfil-product-row p {
+	margin: 4px 0 0;
+	color: #667085;
+}
+
+.perfil-table {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.perfil-table th,
+.perfil-table td {
+	text-align: left;
+	border-bottom: 1px solid #edf2ef;
+	padding: 10px 6px;
+}
+
+.perfil-table th {
+	color: #475467;
+	font-size: 13px;
+}
+
+.chat-box {
+	display: grid;
+	gap: 8px;
+	max-height: 320px;
+	overflow: auto;
+	margin-bottom: 10px;
+	padding-right: 4px;
+}
+
+.chat-bubble {
+	max-width: 76%;
+	padding: 10px;
+	border-radius: 12px;
+}
+
+.chat-bubble p {
+	margin: 0;
+}
+
+.chat-bubble span {
+	display: block;
+	font-size: 11px;
+	margin-top: 4px;
+	color: #98a2b3;
+}
+
+.chat-bubble--vendor {
+	background: #eef4ea;
+}
+
+.chat-bubble--user {
+	margin-left: auto;
+	background: #2e7d32;
+	color: #fff;
+}
+
+.chat-bubble--user span {
+	color: #dcfce7;
+}
+
+.chat-form {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	gap: 8px;
+}
+
+.chat-form input {
+	border: 1px solid #d8ded9;
+	border-radius: 10px;
+	min-height: 40px;
+	padding: 0 10px;
+}
+
+.chat-form button,
+.perfil-back {
+	border: 0;
+	border-radius: 10px;
+	min-height: 40px;
+	padding: 0 12px;
+	cursor: pointer;
+	font-weight: 700;
+	background: #2e7d32;
+	color: #fff;
+}
+
+.perfil-back {
+	margin-top: 12px;
+}
+
