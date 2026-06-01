@@ -1,5 +1,18 @@
+import { useMemo, useState } from 'react'
 import './Inventario_Global.css'
-import { formatCurrency, formatCurrencyWithDecimals, getInventoryAvailable, getLowStockItems, getTotalInventoryUnits, inventoryItems } from './adminData'
+import {
+	formatCurrency,
+	formatCurrencyWithDecimals,
+	formatDate,
+	getInventoryAvailable,
+	getTotalInventoryUnits,
+	inventoryItems,
+	supplierRequests,
+	stockEntries,
+	type InventoryItem,
+	type StockEntryRecord,
+	type SupplierReplenishmentRequest,
+} from './adminData'
 
 function AlertIcon() {
 	return (
@@ -22,28 +35,124 @@ function InventoryIcon() {
 }
 
 const categoryColorMap: Record<string, string> = {
-	Abarrotes: 'admin-inventory__chip--amber',
-	Snacks: 'admin-inventory__chip--orange',
-	Lácteos: 'admin-inventory__chip--blue',
-	Limpieza: 'admin-inventory__chip--green',
-	Hogar: 'admin-inventory__chip--purple',
-	Conservas: 'admin-inventory__chip--red',
+	Fertilizantes: 'admin-inventory__chip--amber',
+	Fungicidas: 'admin-inventory__chip--orange',
+	Herbicidas: 'admin-inventory__chip--blue',
+	Insecticidas: 'admin-inventory__chip--green',
+	Foliares: 'admin-inventory__chip--purple',
+	Semillas: 'admin-inventory__chip--red',
+	'Equipos y herramientas': 'admin-inventory__chip--gray',
 }
 
-const lowStockItems = getLowStockItems()
-const totalValue = inventoryItems.reduce((sum, item) => sum + item.unitPrice * item.total, 0)
-const totalReserved = inventoryItems.reduce((sum, item) => sum + item.reserved, 0)
-const categories = new Set(inventoryItems.map((item) => item.category))
+function supplierNameForCategory(category: string) {
+	switch (category) {
+		case 'Fungicidas':
+			return 'Syngenta Perú'
+		case 'Herbicidas':
+			return 'Bayer'
+		case 'Insecticidas':
+			return 'Syngenta Perú'
+		case 'Foliares':
+			return 'Stoller Andina'
+		case 'Semillas':
+			return 'Semillas Andinas'
+		case 'Equipos y herramientas':
+			return 'AgroTech Perú'
+		default:
+			return 'Proveedor general'
+	}
+}
+
+function nextSequence(length: number) {
+	return length + 1
+}
 
 export default function InventarioGlobal() {
+	const [items, setItems] = useState(inventoryItems)
+	const [replenishmentRequests, setReplenishmentRequests] = useState(supplierRequests)
+	const [incomingStock, setIncomingStock] = useState(stockEntries)
+	const [selectedProductId, setSelectedProductId] = useState(String(inventoryItems[0]?.id ?? ''))
+	const [quantity, setQuantity] = useState(0)
+	const [receivedFrom, setReceivedFrom] = useState('')
+	const [warehouse, setWarehouse] = useState('Huaraz')
+	const [notedBy, setNotedBy] = useState('José Luis Paredes')
+
+	const lowStockItems = useMemo(
+		() => items.filter((item) => item.total <= item.minimum || getInventoryAvailable(item) <= item.minimum * 0.5),
+		[items],
+	)
+	const totalValue = items.reduce((sum, item) => sum + item.unitPrice * item.total, 0)
+	const totalReserved = items.reduce((sum, item) => sum + item.reserved, 0)
+	const categories = new Set(items.map((item) => item.category))
+
+	const selectedProduct = items.find((item) => item.id === Number(selectedProductId)) ?? items[0]
+
+	function registerStockEntry(event: React.FormEvent<HTMLFormElement>) {
+		event.preventDefault()
+		if (!selectedProduct || quantity < 1) {
+			return
+		}
+
+		const updatedStock = selectedProduct.total + quantity
+		const nextEntry: StockEntryRecord = {
+			id: nextSequence(incomingStock.length),
+			productName: selectedProduct.name,
+			sku: selectedProduct.sku,
+			quantity,
+			receivedFrom: receivedFrom.trim() || supplierNameForCategory(selectedProduct.category),
+			receivedAt: new Date().toISOString().slice(0, 10),
+			warehouse,
+			updatedStock,
+			notedBy,
+		}
+
+		setItems((current) =>
+			current.map((item) =>
+				item.id === selectedProduct.id
+					? {
+						...item,
+						total: updatedStock,
+					}
+					: item,
+			),
+		)
+		setIncomingStock((current) => [nextEntry, ...current])
+		setQuantity(0)
+		setReceivedFrom('')
+	}
+
+	function requestReplenishment(item: InventoryItem) {
+		setReplenishmentRequests((current) => {
+			if (current.some((request) => request.productName === item.name && request.status !== 'Recibido')) {
+				return current
+			}
+
+			const nextRequest: SupplierReplenishmentRequest = {
+				id: nextSequence(current.length),
+				productName: item.name,
+				category: item.category,
+				supplier: supplierNameForCategory(item.category),
+				requestedQty: Math.max(item.minimum * 2 - item.total, item.minimum),
+				currentStock: item.total,
+				minimumStock: item.minimum,
+				requestedAt: new Date().toISOString().slice(0, 10),
+				status: 'Pendiente',
+				notes: 'Solicitud automática generada desde el stock crítico del almacén.',
+			}
+
+			return [nextRequest, ...current]
+		})
+	}
+
 	return (
 		<section className="admin-inventory">
 			<header className="admin-inventory__hero">
 				<div>
 					<p className="admin-inventory__eyebrow">Control operativo</p>
-					<h1>Inventario global</h1>
+					<h1>Inventario global agrícola</h1>
 					<p>
-						Cantidad de productos, unidades disponibles y alertas de stock por categoría o por producto.
+						Stock de fertilizantes, agroquímicos, semillas y equipos con alertas, ingreso de mercancía y
+						reabastecimiento al proveedor.
 					</p>
 				</div>
 				<div className="admin-inventory__hero-card">
@@ -58,7 +167,7 @@ export default function InventarioGlobal() {
 			<div className="admin-inventory__summary">
 				<article>
 					<span>Productos</span>
-					<strong>{inventoryItems.length}</strong>
+					<strong>{items.length}</strong>
 				</article>
 				<article>
 					<span>Categorías</span>
@@ -78,10 +187,10 @@ export default function InventarioGlobal() {
 				<div className="admin-inventory__panel">
 					<div className="admin-inventory__panel-header">
 						<h2>Listado general</h2>
-						<p>Disponible vs. reservado en cada almacén.</p>
+						<p>Disponible vs. reservado en cada almacén agrícola.</p>
 					</div>
 					<div className="admin-inventory__list">
-						{inventoryItems.map((item) => {
+						{items.map((item) => {
 							const available = getInventoryAvailable(item)
 							const isCritical = item.total <= item.minimum || available <= item.minimum * 0.5
 
@@ -120,7 +229,13 @@ export default function InventarioGlobal() {
 									</div>
 									<div className="admin-inventory__footer">
 										<small>Precio unitario {formatCurrencyWithDecimals(item.unitPrice)}</small>
-										{isCritical ? <span className="admin-inventory__warning">Stock bajo</span> : <span className="admin-inventory__ok">Stock sano</span>}
+										{isCritical ? (
+											<button type="button" className="admin-inventory__link-button" onClick={() => requestReplenishment(item)}>
+												Solicitar reabastecimiento
+											</button>
+										) : (
+											<span className="admin-inventory__ok">Stock sano</span>
+										)}
 									</div>
 								</article>
 							)
@@ -130,8 +245,8 @@ export default function InventarioGlobal() {
 
 				<aside className="admin-inventory__alerts">
 					<div className="admin-inventory__panel-header">
-						<h2>Alertas de stock</h2>
-						<p>Productos con riesgo de agotarse pronto.</p>
+						<h2>Alertas y proveedor</h2>
+						<p>Productos con riesgo de agotarse y solicitudes pendientes al proveedor.</p>
 					</div>
 					<div className="admin-inventory__alert-card">
 						<AlertIcon />
@@ -156,6 +271,75 @@ export default function InventarioGlobal() {
 								</article>
 							)
 						})}
+					</div>
+
+					<div className="admin-inventory__subpanel">
+						<div className="admin-inventory__panel-header">
+							<h2>Reabastecimiento al proveedor</h2>
+							<p>Solicitudes generadas para reposición de stock crítico.</p>
+						</div>
+						<div className="admin-inventory__supplier-list">
+							{replenishmentRequests.map((request) => (
+								<article key={request.id} className="admin-inventory__supplier-item">
+									<div>
+										<h3>{request.productName}</h3>
+										<p>{request.supplier}</p>
+									</div>
+									<strong>{request.requestedQty} {items.find((item) => item.name === request.productName)?.unit ?? 'unid.'}</strong>
+									<span className={`admin-inventory__chip admin-inventory__chip--${request.status === 'Pendiente' ? 'amber' : request.status === 'Enviado' ? 'blue' : request.status === 'Confirmado' ? 'purple' : 'green'}`}>
+										{request.status}
+									</span>
+								</article>
+							))}
+						</div>
+					</div>
+
+					<div className="admin-inventory__subpanel">
+						<div className="admin-inventory__panel-header">
+							<h2>Registrar ingreso</h2>
+							<p>Actualiza stock cuando llegue mercancía al almacén.</p>
+						</div>
+						<form className="admin-inventory__form" onSubmit={registerStockEntry}>
+							<label>
+								Producto
+								<select value={selectedProductId} onChange={(event) => setSelectedProductId(event.target.value)}>
+									{items.map((item) => (
+										<option key={item.id} value={item.id}>{item.name}</option>
+									))}
+								</select>
+							</label>
+							<label>
+								Cantidad recibida
+								<input type="number" min="1" value={quantity || ''} onChange={(event) => setQuantity(Number(event.target.value))} />
+							</label>
+							<label>
+								Proveedor
+								<input value={receivedFrom} onChange={(event) => setReceivedFrom(event.target.value)} placeholder="Se autocompleta si lo dejas vacío" />
+							</label>
+							<label>
+								Almacén
+								<input value={warehouse} onChange={(event) => setWarehouse(event.target.value)} />
+							</label>
+							<label>
+								Responsable
+								<input value={notedBy} onChange={(event) => setNotedBy(event.target.value)} />
+							</label>
+							<div className="admin-inventory__form-footer">
+								<button type="submit">Registrar ingreso y actualizar stock</button>
+							</div>
+						</form>
+						<div className="admin-inventory__entry-list">
+							{incomingStock.map((entry) => (
+								<article key={entry.id} className="admin-inventory__entry-item">
+									<div>
+										<h3>{entry.productName}</h3>
+										<p>{entry.sku} · {entry.receivedFrom}</p>
+									</div>
+									<strong>+{entry.quantity}</strong>
+									<span>{formatDate(entry.receivedAt)} · Stock {entry.updatedStock}</span>
+								</article>
+							))}
+						</div>
 					</div>
 				</aside>
 			</div>

@@ -1,6 +1,11 @@
 import { useState } from 'react'
 import './Solicitudes.css'
-import { formatDate, getApprovedRequests, getPendingRequests, registrationRequests, type RegistrationRequest } from './adminData'
+import {
+	formatDate,
+	inventoryItems,
+	supplierRequests,
+	type SupplierReplenishmentRequest,
+} from './adminData'
 
 function CheckIcon() {
 	return (
@@ -28,43 +33,109 @@ function ClockIcon() {
 	)
 }
 
-const badgeClassMap: Record<RegistrationRequest['status'], string> = {
-	Pendiente: 'admin-requests__badge--pending',
-	Aprobada: 'admin-requests__badge--approved',
-	Rechazada: 'admin-requests__badge--rejected',
+function supplierNameForCategory(category: string) {
+	switch (category) {
+		case 'Fungicidas':
+			return 'Syngenta Perú'
+		case 'Herbicidas':
+			return 'Bayer'
+		case 'Insecticidas':
+			return 'Syngenta Perú'
+		case 'Foliares':
+			return 'Stoller Andina'
+		case 'Semillas':
+			return 'Semillas Andinas'
+		case 'Equipos y herramientas':
+			return 'AgroTech Perú'
+		default:
+			return 'Proveedor general'
+	}
 }
 
 export default function Solicitudes() {
-	const [requests, setRequests] = useState(registrationRequests)
+	const [requests, setRequests] = useState(supplierRequests)
+	const [productName, setProductName] = useState(inventoryItems.find((item) => item.total <= item.minimum)?.name ?? inventoryItems[0]?.name ?? '')
+	const [requestedQty, setRequestedQty] = useState(24)
+	const [notes, setNotes] = useState('')
 
-	const pendingRequests = getPendingRequests().length
-	const approvedRequests = getApprovedRequests().length
-	const rejectedRequests = requests.filter((request) => request.status === 'Rechazada').length
+	const pendingRequests = requests.filter((request) => request.status === 'Pendiente').length
+	const sentRequests = requests.filter((request) => request.status === 'Enviado').length
+	const confirmedRequests = requests.filter((request) => request.status === 'Confirmado').length
+	const receivedRequests = requests.filter((request) => request.status === 'Recibido').length
 
-	const handleDecision = (id: number, status: RegistrationRequest['status']) => {
+	const handleDecision = (id: number, status: SupplierReplenishmentRequest['status']) => {
 		setRequests((current) =>
 			current.map((request) => (request.id === id ? { ...request, status } : request)),
 		)
+	}
+
+	const handleCreateRequest = (event: React.FormEvent<HTMLFormElement>) => {
+		event.preventDefault()
+		const selectedProduct = inventoryItems.find((item) => item.name === productName)
+		if (!selectedProduct || requestedQty < 1) {
+			return
+		}
+
+		setRequests((current) => [
+			{
+				id: current.length + 1,
+				productName: selectedProduct.name,
+				category: selectedProduct.category,
+				supplier: supplierNameForCategory(selectedProduct.category),
+				requestedQty,
+				currentStock: selectedProduct.total,
+				minimumStock: selectedProduct.minimum,
+				requestedAt: new Date().toISOString().slice(0, 10),
+				status: 'Pendiente',
+				notes: notes.trim() || 'Solicitud creada manualmente por el administrador.',
+			},
+			...current,
+		])
+		setNotes('')
 	}
 
 	return (
 		<section className="admin-requests">
 			<header className="admin-requests__hero">
 				<div>
-					<p className="admin-requests__eyebrow">Ingreso de personal</p>
-					<h1>Solicitudes de registro</h1>
+					<p className="admin-requests__eyebrow">Reposición de almacén</p>
+					<h1>Solicitud de reabastecimiento al proveedor</h1>
 					<p>
-						Peticiones de nuevos empleados que esperan aprobación del admin para entrar al sistema.
+						Genera y controla solicitudes para reponer fertilizantes, fungicidas, semillas y equipos cuando el stock está bajo.
 					</p>
 				</div>
 				<div className="admin-requests__hero-card">
 					<ClockIcon />
 					<div>
 						<strong>{pendingRequests}</strong>
-						<span>pendientes de revisión</span>
+						<span>pendientes de envío</span>
 					</div>
 				</div>
 			</header>
+
+			<form className="admin-requests__form" onSubmit={handleCreateRequest}>
+				<div className="admin-requests__form-grid">
+					<label>
+						Producto
+						<select value={productName} onChange={(event) => setProductName(event.target.value)}>
+							{inventoryItems.map((item) => (
+								<option key={item.id} value={item.name}>{item.name}</option>
+							))}
+						</select>
+					</label>
+					<label>
+						Cantidad solicitada
+						<input type="number" min="1" value={requestedQty} onChange={(event) => setRequestedQty(Number(event.target.value))} />
+					</label>
+					<label className="admin-requests__form-wide">
+						Notas
+						<input value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Motivo de reposición o prioridad de despacho" />
+					</label>
+				</div>
+				<div className="admin-requests__form-footer">
+					<button type="submit">Crear solicitud al proveedor</button>
+				</div>
+			</form>
 
 			<div className="admin-requests__summary">
 				<article>
@@ -72,12 +143,16 @@ export default function Solicitudes() {
 					<strong>{pendingRequests}</strong>
 				</article>
 				<article>
-					<span>Aprobadas</span>
-					<strong>{approvedRequests}</strong>
+					<span>Enviadas</span>
+					<strong>{sentRequests}</strong>
 				</article>
 				<article>
-					<span>Rechazadas</span>
-					<strong>{rejectedRequests}</strong>
+					<span>Confirmadas</span>
+					<strong>{confirmedRequests}</strong>
+				</article>
+				<article>
+					<span>Recibidas</span>
+					<strong>{receivedRequests}</strong>
 				</article>
 			</div>
 
@@ -86,25 +161,25 @@ export default function Solicitudes() {
 					<article key={request.id} className="admin-requests__card">
 						<div className="admin-requests__card-top">
 							<div>
-								<p className="admin-requests__category">{request.modality}</p>
-								<h2>{request.name}</h2>
+								<p className="admin-requests__category">{request.category}</p>
+								<h2>{request.productName}</h2>
 								<span>
-									{request.role} · {request.branch}
+									{request.supplier} · {request.requestedQty} unidades solicitadas
 								</span>
 							</div>
-							<span className={`admin-requests__badge ${badgeClassMap[request.status]}`}>
+							<span className={`admin-requests__badge admin-requests__badge--${request.status.toLowerCase()}`}>
 								{request.status}
 							</span>
 						</div>
 
 						<div className="admin-requests__meta">
 							<div>
-								<span>Correo</span>
-								<strong>{request.email}</strong>
+								<span>Stock actual</span>
+								<strong>{request.currentStock}</strong>
 							</div>
 							<div>
-								<span>Teléfono</span>
-								<strong>{request.phone}</strong>
+								<span>Mínimo de almacén</span>
+								<strong>{request.minimumStock}</strong>
 							</div>
 							<div>
 								<span>Fecha de solicitud</span>
@@ -117,21 +192,21 @@ export default function Solicitudes() {
 						<div className="admin-requests__actions">
 							<button
 								type="button"
-								className="admin-requests__action admin-requests__action--approve"
-								onClick={() => handleDecision(request.id, 'Aprobada')}
+								className="admin-requests__action admin-requests__action--send"
+								onClick={() => handleDecision(request.id, 'Enviado')}
 								disabled={request.status !== 'Pendiente'}
 							>
 								<CheckIcon />
-								Aprobar
+								Enviar al proveedor
 							</button>
 							<button
 								type="button"
-								className="admin-requests__action admin-requests__action--reject"
-								onClick={() => handleDecision(request.id, 'Rechazada')}
-								disabled={request.status !== 'Pendiente'}
+								className="admin-requests__action admin-requests__action--receive"
+								onClick={() => handleDecision(request.id, 'Recibido')}
+								disabled={request.status !== 'Enviado' && request.status !== 'Confirmado'}
 							>
 								<XIcon />
-								Rechazar
+								Marcar recibido
 							</button>
 						</div>
 					</article>

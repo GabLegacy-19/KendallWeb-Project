@@ -61,7 +61,7 @@ export default function ProductGrid({ products, activeCategory, onCategoryChange
 			<section className="client-hero">
 				<div className="client-shell hero-grid">
 					<div className="hero-copy">
-						<div className="badge">🌿 Temporada de siembra</div>
+						<div className="badge">Temporada de siembra</div>
 						<h2>Fertilizantes con hasta 30% OFF</h2>
 						<p>Solo por esta semana en Ancash, Norte Chico y La Libertad</p>
 						<button className="btn-primary" type="button">Ver ofertas</button>
