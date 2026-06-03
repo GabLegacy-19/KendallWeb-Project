@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useState } from 'react'
 import './Principal.css'
 
@@ -32,7 +33,7 @@ const products = [
   { name: 'Urea 46%', stock: '15 unidades', status: 'Disponible' },
 ]
 
-function SidebarIcon({ children }: { children: string }) {
+function SidebarIcon({ children }: { children: ReactNode }) {
 	return <span className="emp-side-icon">{children}</span>
 }
 

@@ -251,11 +251,7 @@ export default function Login({ onEnter }: LoginProps) {
 							</div>
 
 							<button type="submit" className="login-button">
-								{selectedRole === 'admin'
-									? 'Ingresar como admin'
-									: selectedRole === 'empleado'
-										? 'Ingresar como empleado'
-										: 'Iniciar sesión'}
+								{selectedRole === 'empleado' ? 'Ingresar como empleado' : selectedRole === 'admin' ? 'Ingresar como admin' : 'Iniciar sesión'}
 							</button>
 						</form>
 					)}
