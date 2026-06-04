@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import Login from './components/Login'
-import AdminPrincipal from './components/Admin/Principal'
 import Principal from './components/Cliente/Principal'
 import EmployeePrincipal from './components/Empleado/Principal'
 import Admin from './components/Admin'

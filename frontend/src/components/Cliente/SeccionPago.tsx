@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import './SeccionPago.css'
-import type { CartItem } from './types'
+import type { CartItem, PurchaseReceipt } from './types'
 
 type SeccionPagoProps = {
 	items: CartItem[]
 	onBack: () => void
-	onConfirmPayment: () => void
+	onConfirmPayment: (receipt: Omit<PurchaseReceipt, 'receiptId' | 'orderId' | 'purchaseDate'>) => void
 }
 
 export default function SeccionPago({ items, onBack, onConfirmPayment }: SeccionPagoProps) {
@@ -19,7 +19,17 @@ export default function SeccionPago({ items, onBack, onConfirmPayment }: Seccion
 
 	function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault()
-		onConfirmPayment()
+		onConfirmPayment({
+			customerName: name,
+			paymentMethod: method,
+			total,
+			items: items.map((item) => ({
+				productId: item.product.id,
+				productName: item.product.name,
+				quantity: item.quantity,
+				lineTotal: item.product.price * item.quantity,
+			})),
+		})
 	}
 
 	return (

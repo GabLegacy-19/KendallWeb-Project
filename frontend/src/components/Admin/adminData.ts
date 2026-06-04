@@ -101,14 +101,140 @@ export type InventoryItem = {
 }
 
 export const inventoryItems: InventoryItem[] = [
-	{ id: 1, name: 'Aceite vegetal 1L', category: 'Abarrotes', sku: 'ABR-001', warehouse: 'Central', total: 212, reserved: 24, minimum: 60, unit: 'unid.', unitPrice: 9.4 },
-	{ id: 2, name: 'Arroz superior 5kg', category: 'Abarrotes', sku: 'ABR-019', warehouse: 'Central', total: 48, reserved: 18, minimum: 55, unit: 'sacos', unitPrice: 18.9 },
-	{ id: 3, name: 'Galleta integral caja x24', category: 'Snacks', sku: 'SNK-044', warehouse: 'Norte', total: 134, reserved: 10, minimum: 35, unit: 'cajas', unitPrice: 22.5 },
-	{ id: 4, name: 'Leche evaporada', category: 'Lácteos', sku: 'LAC-008', warehouse: 'Norte', total: 26, reserved: 8, minimum: 40, unit: 'packs', unitPrice: 31.2 },
-	{ id: 5, name: 'Detergente multiuso', category: 'Limpieza', sku: 'LIM-015', warehouse: 'Sur', total: 72, reserved: 12, minimum: 30, unit: 'botellas', unitPrice: 14.6 },
-	{ id: 6, name: 'Desinfectante hospitalario', category: 'Limpieza', sku: 'LIM-033', warehouse: 'Sur', total: 14, reserved: 5, minimum: 25, unit: 'galones', unitPrice: 39.9 },
-	{ id: 7, name: 'Toalla doble hoja', category: 'Hogar', sku: 'HOG-021', warehouse: 'Central', total: 96, reserved: 19, minimum: 50, unit: 'paquetes', unitPrice: 12.8 },
-	{ id: 8, name: 'Atún en lata 140g', category: 'Conservas', sku: 'CON-011', warehouse: 'Norte', total: 30, reserved: 6, minimum: 28, unit: 'cajas', unitPrice: 27.5 },
+	{ id: 1, name: 'Amistar Xtra 280 SC', category: 'Fungicidas', sku: 'AGRO-FUN-001', warehouse: 'Huaraz', total: 64, reserved: 12, minimum: 30, unit: 'litros', unitPrice: 67.9 },
+	{ id: 2, name: 'Roundup Max', category: 'Herbicidas', sku: 'AGRO-HER-014', warehouse: 'Chimbote', total: 38, reserved: 9, minimum: 25, unit: 'litros', unitPrice: 45 },
+	{ id: 3, name: 'Nitrato de Potasio Premium', category: 'Fertilizantes', sku: 'AGRO-FER-008', warehouse: 'Trujillo', total: 52, reserved: 18, minimum: 35, unit: 'kg', unitPrice: 89.5 },
+	{ id: 4, name: 'Engeo', category: 'Insecticidas', sku: 'AGRO-INS-006', warehouse: 'Huaraz', total: 19, reserved: 5, minimum: 20, unit: 'litros', unitPrice: 124.9 },
+	{ id: 5, name: 'Stoller X-Cyte', category: 'Foliares', sku: 'AGRO-FOL-010', warehouse: 'Chimbote', total: 41, reserved: 8, minimum: 24, unit: 'litros', unitPrice: 156 },
+	{ id: 6, name: 'Urea 46%', category: 'Fertilizantes', sku: 'AGRO-FER-012', warehouse: 'Trujillo', total: 24, reserved: 6, minimum: 30, unit: 'kg', unitPrice: 52 },
+	{ id: 7, name: 'Semilla de maíz híbrida', category: 'Semillas', sku: 'AGRO-SEM-003', warehouse: 'Huaraz', total: 74, reserved: 15, minimum: 40, unit: 'bolsas', unitPrice: 128 },
+	{ id: 8, name: 'Bomba de mochila 20L', category: 'Equipos y herramientas', sku: 'AGRO-EQU-002', warehouse: 'Central', total: 16, reserved: 3, minimum: 10, unit: 'unid.', unitPrice: 245 },
+]
+
+export type SupplierReplenishmentRequest = {
+	id: number
+	productName: string
+	category: string
+	supplier: string
+	requestedQty: number
+	currentStock: number
+	minimumStock: number
+	requestedAt: string
+	status: 'Pendiente' | 'Enviado' | 'Confirmado' | 'Recibido'
+	notes: string
+}
+
+export const supplierRequests: SupplierReplenishmentRequest[] = [
+	{
+		id: 1,
+		productName: 'Engeo',
+		category: 'Insecticidas',
+		supplier: 'Syngenta Perú',
+		requestedQty: 24,
+		currentStock: 19,
+		minimumStock: 20,
+		requestedAt: '2026-05-21',
+		status: 'Enviado',
+		notes: 'Reposición prioritaria para campaña de control de plagas.',
+	},
+	{
+		id: 2,
+		productName: 'Urea 46%',
+		category: 'Fertilizantes',
+		supplier: 'Yara',
+		requestedQty: 36,
+		currentStock: 24,
+		minimumStock: 30,
+		requestedAt: '2026-05-20',
+		status: 'Pendiente',
+		notes: 'Se requiere completar stock antes del siguiente despacho.',
+	},
+	{
+		id: 3,
+		productName: 'Stoller X-Cyte',
+		category: 'Foliares',
+		supplier: 'Stoller Andina',
+		requestedQty: 18,
+		currentStock: 41,
+		minimumStock: 24,
+		requestedAt: '2026-05-19',
+		status: 'Confirmado',
+		notes: 'Proveedor confirmó despacho en 48 horas.',
+	},
+]
+
+export type StockEntryRecord = {
+	id: number
+	productName: string
+	sku: string
+	quantity: number
+	receivedFrom: string
+	receivedAt: string
+	warehouse: string
+	updatedStock: number
+	notedBy: string
+}
+
+export const stockEntries: StockEntryRecord[] = [
+	{
+		id: 1,
+		productName: 'Amistar Xtra 280 SC',
+		sku: 'AGRO-FUN-001',
+		quantity: 12,
+		receivedFrom: 'Syngenta Perú',
+		receivedAt: '2026-05-21',
+		warehouse: 'Huaraz',
+		updatedStock: 64,
+		notedBy: 'José Luis Paredes',
+	},
+	{
+		id: 2,
+		productName: 'Roundup Max',
+		sku: 'AGRO-HER-014',
+		quantity: 8,
+		receivedFrom: 'Bayer',
+		receivedAt: '2026-05-20',
+		warehouse: 'Chimbote',
+		updatedStock: 38,
+		notedBy: 'Carmen Huamán',
+	},
+]
+
+export type AdminAccount = {
+	id: number
+	name: string
+	role: string
+	branch: string
+	email: string
+	phone: string
+	permissions: string[]
+	status: 'Activo' | 'En revisión' | 'Suspendido'
+	lastAccess: string
+}
+
+export const adminAccounts: AdminAccount[] = [
+	{
+		id: 1,
+		name: 'María Fernanda Rojas',
+		role: 'Administradora comercial',
+		branch: 'Huaraz',
+		email: 'mrojas.admin@kendallweb.pe',
+		phone: '987 321 441',
+		permissions: ['Ventas', 'Clientes', 'Reportes'],
+		status: 'Activo',
+		lastAccess: '2026-05-22 08:15',
+	},
+	{
+		id: 2,
+		name: 'José Luis Paredes',
+		role: 'Administrador de almacén',
+		branch: 'Chimbote',
+		email: 'jparedes.admin@kendallweb.pe',
+		phone: '945 884 110',
+		permissions: ['Inventario', 'Reabastecimiento'],
+		status: 'Activo',
+		lastAccess: '2026-05-22 09:42',
+	},
 ]
 
 export type RegistrationRequest = {
@@ -232,3 +358,5 @@ export const getApprovedRequests = () => registrationRequests.filter((request) =
 
 export const getTopClients = () =>
 	[...clientBenefits].sort((left, right) => right.annualSpend - left.annualSpend)
+
+export const getPendingSupplierRequests = () => supplierRequests.filter((request) => request.status === 'Pendiente')

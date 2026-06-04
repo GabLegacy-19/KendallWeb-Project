@@ -13,7 +13,6 @@ import InventarioGlobal from './Inventario_Global'
 import Solicitudes from './Solicitudes'
 import Usuarios from './Usuarios'
 
-// Icons SVG Components
 function DashboardIcon() {
 	return (
 		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -90,7 +89,6 @@ function MenuIcon() {
 	)
 }
 
-// Metric Card Component
 interface MetricCardProps {
 	icon: ReactNode
 	label: string
@@ -129,7 +127,6 @@ function MetricCard({ icon, label, value, change, trend, color }: MetricCardProp
 	)
 }
 
-// Chart Component
 function SalesChart() {
 	return (
 		<div className="admin-chart">
@@ -315,8 +312,8 @@ export default function AdminPrincipal() {
 			subtitle: 'Peticiones de registro de empleados pendientes de aprobación.',
 		},
 		clientes: {
-			title: 'Clientes beneficios',
-			subtitle: 'Clientes con mayor compra, volumen y descuentos por nivel.',
+			title: 'Usuarios y admins',
+			subtitle: 'Clientes con beneficios y administradores que operan el sistema.',
 		},
 	} as const
 
@@ -393,7 +390,6 @@ export default function AdminPrincipal() {
 
 	return (
 		<div className="admin-dashboard">
-			{/* Sidebar */}
 			<aside className="admin-sidebar">
 				<div className="admin-sidebar__header">
 					<div className="admin-sidebar__logo">
@@ -420,7 +416,7 @@ export default function AdminPrincipal() {
 					<div className="admin-nav__section">
 						<p className="admin-nav__title">GESTIÓN</p>
 						<ul className="admin-nav__list">
-							<NavItem icon={<UserIcon />} label="Usuarios" badge="48" active={section === 'clientes'} onClick={() => setSection('clientes')} />
+							<NavItem icon={<UserIcon />} label="Usuarios y admins" badge="48" active={section === 'clientes'} onClick={() => setSection('clientes')} />
 							<NavItem icon={<DashboardIcon />} label="Empleados" badge="24" active={section === 'empleados'} onClick={() => setSection('empleados')} />
 							<NavItem icon={<InventoryIcon />} label="Inventario global" active={section === 'inventario'} onClick={() => setSection('inventario')} />
 							<NavItem icon={<DashboardIcon />} label="Solicitudes" badge="3" active={section === 'solicitudes'} onClick={() => setSection('solicitudes')} />
@@ -430,7 +426,7 @@ export default function AdminPrincipal() {
 					<div className="admin-nav__section">
 						<p className="admin-nav__title">OTROS</p>
 						<ul className="admin-nav__list">
-							<NavItem icon={<SettingsIcon />} label="Clientes beneficios" active={section === 'clientes'} onClick={() => setSection('clientes')} />
+							<NavItem icon={<SettingsIcon />} label="Usuarios y admins" active={section === 'clientes'} onClick={() => setSection('clientes')} />
 						</ul>
 					</div>
 				</nav>
@@ -441,7 +437,6 @@ export default function AdminPrincipal() {
 				</div>
 			</aside>
 
-			{/* Main Content */}
 			<main className="admin-main">
 				{/* Header */}
 				<header className="admin-header">

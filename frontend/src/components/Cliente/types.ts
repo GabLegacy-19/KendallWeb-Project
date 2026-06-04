@@ -2,6 +2,7 @@ export type ClientSection =
   | 'catalogo'
   | 'carrito'
   | 'pago'
+  | 'recibo'
   | 'rastreo'
   | 'perfil'
   | 'mis-productos'
@@ -43,6 +44,23 @@ export type TrackingStep = {
   title: string
   description: string
   done: boolean
+}
+
+export type PurchaseReceiptItem = {
+  productId: string
+  productName: string
+  quantity: number
+  lineTotal: number
+}
+
+export type PurchaseReceipt = {
+  receiptId: string
+  orderId: string
+  customerName: string
+  purchaseDate: string
+  paymentMethod: 'tarjeta' | 'transferencia' | 'contraentrega'
+  total: number
+  items: PurchaseReceiptItem[]
 }
 
 export type ChatMessage = {

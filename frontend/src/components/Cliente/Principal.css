@@ -614,6 +614,130 @@
   color: #667085;
 }
 
+.receipt-panel {
+  max-width: 980px;
+  margin: 0 auto;
+}
+
+.receipt-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.receipt-status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: #eef8f1;
+  color: #2e7d32;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.receipt-card {
+  display: grid;
+  gap: 18px;
+  padding: 22px;
+  border: 1px solid #dde6de;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fbf8 100%);
+  box-shadow: 0 18px 36px rgba(16, 24, 40, 0.06);
+}
+
+.receipt-card__top,
+.receipt-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.receipt-card__top > div,
+.receipt-grid article {
+  padding: 14px;
+  border: 1px solid #edf2ef;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.receipt-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #667085;
+}
+
+.receipt-card strong {
+  color: #17331f;
+}
+
+.receipt-items {
+  display: grid;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.receipt-items h3 {
+  margin: 0;
+  font-size: 16px;
+  color: #111827;
+}
+
+.receipt-item-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 14px;
+  border: 1px solid #edf2ef;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.receipt-item-row div {
+  display: grid;
+  gap: 4px;
+}
+
+.receipt-item-row span {
+  color: #667085;
+  font-size: 13px;
+}
+
+.receipt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: flex-end;
+}
+
+.receipt-actions button {
+  min-height: 42px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #2e7d32;
+  color: #fff;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.receipt-actions .ghost {
+  background: #eef4ea;
+  color: #17331f;
+}
+
+.receipt-empty-state {
+  display: flex;
+  justify-content: flex-start;
+}
+
 .profile-menu-wrap {
   position: relative;
 }
@@ -836,6 +960,24 @@
   .profile-menu {
     right: auto;
     left: 0;
+  }
+
+  .receipt-header,
+  .receipt-card__top,
+  .receipt-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .receipt-header {
+    align-items: flex-start;
+  }
+
+  .receipt-actions {
+    justify-content: stretch;
+  }
+
+  .receipt-actions button {
+    width: 100%;
   }
 
   .hero-grid {

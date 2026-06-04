@@ -6,6 +6,7 @@ type NavbarProps = {
 	onNavigate: (section: ClientSection) => void
 	onGoHome: () => void
 	guestMode?: boolean
+	hasReceipt?: boolean
 	onLogout?: () => void
 }
 
@@ -26,7 +27,7 @@ function SearchIcon() {
 	)
 }
 
-export default function Navbar({ cartCount, onNavigate, onGoHome, guestMode = false, onLogout }: NavbarProps) {
+export default function Navbar({ cartCount, onNavigate, onGoHome, guestMode = false, hasReceipt = false, onLogout }: NavbarProps) {
 	const [openMenu, setOpenMenu] = useState(false)
 
 	function handleNavigate(section: ClientSection) {
@@ -58,6 +59,11 @@ export default function Navbar({ cartCount, onNavigate, onGoHome, guestMode = fa
 								<button className="nav-ai" type="button" onClick={() => onNavigate('chat-ia')}>
 									<span>Asistente IA</span>
 								</button>
+								{hasReceipt && (
+									<button className="nav-chip" type="button" onClick={() => handleNavigate('recibo')}>
+										Recibo reciente
+									</button>
+								)}
 							</>
 						)}
 

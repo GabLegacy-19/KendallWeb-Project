@@ -2,6 +2,5 @@
 .vscode/
 .env
 .github
-frontend/node_modules/
-frontend/dist/
-**/node_modules/
+.gitignore
+node_modules
