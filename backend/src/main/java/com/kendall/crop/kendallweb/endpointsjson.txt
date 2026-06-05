@@ -1,0 +1,209 @@
+KendallWeb - Endpoints para pruebas en Postman, no cambien nada gente
+URL: http://localhost:8080
+
+POST /api/auth/register
+Proposito: Registrar un usuario.
+Rol: Publico.
+JSON request:
+{
+	"nombres": "Juan Carlos",
+	"apellidos": "Perez Lopez",
+	"email": "juan@gmail.com",
+	"password": "12345678",
+	"dni": "12345678",
+	"telefono": "999888777",
+	"direccion": "Av. Central 123",
+	"zonaId": 1
+}
+
+POST /api/auth/login
+Proposito: Iniciar sesion y obtener token JWT.
+Rol: Publico.
+JSON request:
+cliente
+{
+  "email": "renzo@gmail.com",
+  "password": "123456"
+}
+Admin
+{
+  "email": "admin@kendallweb.pe",
+  "password": "123456"
+}
+
+----------CATALOGO----------
+
+GET /api/categorias
+Proposito: Listar categorias activas.
+Rol: Publico.
+
+GET /api/productos
+Proposito: Listar productos.
+Rol: Publico.
+
+GET /api/productos/{id}
+Proposito: Obtener un producto por ID.
+Rol: Publico.
+
+GET /api/productos/buscar?nombre={nombre}
+Proposito: Buscar productos por nombre.
+Rol: Publico.
+
+GET /api/productos/categoria/{categoriaId}
+Proposito: Listar productos por categoria.
+Rol: Publico.
+
+----------PEDIDOS----------
+
+POST /api/pedidos
+Proposito: Crear un pedido.
+Rol: ADMIN, EMPLEADO, CLIENTE.
+JSON request:
+{
+	"direccionEntrega": "Av. Central 123",
+	"zonaId": 1,
+	"items": [
+		{
+			"productoId": 10,
+			"cantidad": 2
+		},
+		{
+			"productoId": 15,
+			"cantidad": 1
+		}
+	]
+}
+
+GET /api/pedidos/mis-pedidos
+Proposito: Listar pedidos del usuario autenticado.
+Rol: ADMIN, EMPLEADO, CLIENTE.
+
+GET /api/pedidos/{id}
+Proposito: Obtener un pedido por ID.
+Rol: ADMIN, EMPLEADO, CLIENTE.
+
+GET /api/pedidos/cliente/{clienteId}
+Proposito: Listar pedidos de un cliente.
+Rol: ADMIN, EMPLEADO.
+
+PUT /api/pedidos/{id}/estado
+Proposito: Actualizar el estado de un pedido.
+Rol: ADMIN, EMPLEADO, CLIENTE.
+JSON request:
+{
+	"estado": "EN_PROCESO",
+	"descripcion": "Pedido validado y en preparacion"
+}
+
+POST /api/pedidos/{id}/seguimiento
+Proposito: Agregar seguimiento a un pedido.
+Rol: ADMIN, EMPLEADO, CLIENTE.
+JSON request:
+{
+	"titulo": "Pedido despachado",
+	"descripcion": "El pedido salio de almacen",
+	"estado": "DESPACHADO",
+	"completado": false
+}
+
+JSON response de ejemplo para seguimiento:
+{
+	"id": 1,
+	"titulo": "Pedido despachado",
+	"descripcion": "El pedido salio de almacen",
+	"estado": "DESPACHADO",
+	"completado": false,
+	"creadoEn": "2026-06-05T11:00:00Z"
+}
+
+----------PAGOS----------
+
+POST /api/pagos
+Proposito: Registrar un pago.
+Rol: ADMIN, EMPLEADO, CLIENTE.
+JSON request:
+{
+	"pedidoId": 100,
+	"metodo": "TARJETA",
+	"codigoOperacion": "OP-987654"
+}
+
+JSON response:
+{
+	"id": 50,
+	"pedidoId": 100,
+	"pedidoCodigo": "PED-2026-0001",
+	"metodo": "TARJETA",
+	"estado": "PAGADO",
+	"monto": 30.5,
+	"codigoOperacion": "OP-987654",
+	"pagadoEn": "2026-06-05T10:20:00Z",
+	"creadoEn": "2026-06-05T10:20:00Z"
+}
+
+GET /api/pagos/pedido/{pedidoId}
+Proposito: Obtener el pago asociado a un pedido.
+Rol: ADMIN, EMPLEADO, CLIENTE.
+
+----------USUARIOS----------
+
+GET /api/usuarios
+Proposito: Listar usuarios.
+Rol: ADMIN, EMPLEADO.
+
+GET /api/usuarios/{id}
+Proposito: Obtener un usuario por ID.
+Rol: ADMIN, EMPLEADO.
+
+GET /api/usuarios/estado/{estado}
+Proposito: Listar usuarios por estado.
+Rol: ADMIN, EMPLEADO.
+
+JSON response de ejemplo para usuarios:
+[
+	{
+		"id": 1,
+		"nombres": "Juan Carlos",
+		"apellidos": "Perez Lopez",
+		"email": "juan@gmail.com",
+		"dni": "12345678",
+		"telefono": "999888777",
+		"direccion": "Av. Central 123",
+		"estado": "ACTIVO",
+		"rolId": 3,
+		"rol": "CLIENTE",
+		"zonaId": 1,
+		"zona": "Centro",
+		"creadoEn": "2026-06-05T10:00:00Z",
+		"actualizadoEn": "2026-06-05T10:00:00Z"
+	}
+]
+
+----------ADMINISTRACION----------
+
+GET /api/roles
+Proposito: Listar roles del sistema.
+Rol: ADMIN.
+
+GET /api/zonas
+Proposito: Listar zonas activas.
+Rol: ADMIN, EMPLEADO.
+
+GET /api/inventarios
+Proposito: Listar inventarios.
+Rol: ADMIN, EMPLEADO.
+
+GET /api/inventarios/bajo-stock
+Proposito: Listar inventarios con bajo stock.
+Rol: ADMIN, EMPLEADO.
+
+JSON response de ejemplo para inventarios:
+[
+	{
+		"productoId": 10,
+		"producto": "Mango Kent",
+		"stockActual": 8,
+		"stockMinimo": 15,
+		"estado": "BAJO_STOCK"
+	}
+]
