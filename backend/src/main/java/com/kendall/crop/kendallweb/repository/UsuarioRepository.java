@@ -12,4 +12,8 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     boolean existsByEmail(String email);
 
     List<Usuario> findByEstado(UsuarioEstado estado);
+
+    List<Usuario> findByRol_Nombre(String nombre);
+
+    List<Usuario> findByRol_NombreAndZona(String nombre, com.kendall.crop.kendallweb.entity.Zona zona);
 }

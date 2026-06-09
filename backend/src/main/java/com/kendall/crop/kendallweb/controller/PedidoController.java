@@ -4,6 +4,8 @@ import com.kendall.crop.kendallweb.dto.ActualizarPedidoEstadoRequest;
 import com.kendall.crop.kendallweb.dto.CrearSeguimientoPedidoRequest;
 import com.kendall.crop.kendallweb.dto.CrearPedidoRequest;
 import com.kendall.crop.kendallweb.dto.PedidoResponse;
+import com.kendall.crop.kendallweb.dto.SolicitudCancelacionRequest;
+import com.kendall.crop.kendallweb.entity.PedidoEstado;
 import com.kendall.crop.kendallweb.service.PedidoService;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -39,6 +41,33 @@ public class PedidoController {
     @GetMapping("/mis-pedidos")
     public List<PedidoResponse> listarMisPedidos(Authentication authentication) {
         return pedidoService.listarMisPedidos(authentication);
+    }
+
+    @GetMapping("/empleado/mis-pedidos")
+    public List<PedidoResponse> listarPedidosAsignados(Authentication authentication) {
+        return pedidoService.listarPedidosAsignados(authentication);
+    }
+
+    @GetMapping("/dia")
+    public List<PedidoResponse> listarPedidosDelDia(Authentication authentication) {
+        return pedidoService.listarPedidosDelDia(authentication);
+    }
+
+    @GetMapping("/estado/{estado}")
+    public List<PedidoResponse> listarPedidosPorEstado(
+        @PathVariable PedidoEstado estado,
+        Authentication authentication
+    ) {
+        return pedidoService.listarPedidosPorEstado(estado, authentication);
+    }
+
+    @PostMapping("/{id}/cancelacion")
+    public PedidoResponse solicitarCancelacion(
+        @PathVariable Long id,
+        @RequestBody SolicitudCancelacionRequest request,
+        Authentication authentication
+    ) {
+        return pedidoService.solicitarCancelacion(id, request, authentication);
     }
 
     @GetMapping("/{id}")

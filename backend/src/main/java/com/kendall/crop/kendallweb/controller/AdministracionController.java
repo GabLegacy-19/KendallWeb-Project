@@ -1,5 +1,6 @@
 package com.kendall.crop.kendallweb.controller;
 
+import com.kendall.crop.kendallweb.dto.CrearMovimientoInventarioRequest;
 import com.kendall.crop.kendallweb.dto.InventarioResponse;
 import com.kendall.crop.kendallweb.entity.Role;
 import com.kendall.crop.kendallweb.entity.Zona;
@@ -7,7 +8,11 @@ import com.kendall.crop.kendallweb.repository.RoleRepository;
 import com.kendall.crop.kendallweb.repository.ZonaRepository;
 import com.kendall.crop.kendallweb.service.InventarioService;
 import java.util.List;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -47,5 +52,14 @@ public class AdministracionController {
     @GetMapping("/inventarios/bajo-stock")
     public List<InventarioResponse> listarInventariosBajoStock() {
         return inventarioService.listarInventariosBajoStock();
+    }
+
+    @PostMapping("/inventarios/{inventarioId}/reposicionar")
+    public InventarioResponse reposicionarInventario(
+        @PathVariable Long inventarioId,
+        @RequestBody CrearMovimientoInventarioRequest request,
+        Authentication authentication
+    ) {
+        return inventarioService.reposicionarInventario(inventarioId, request, authentication);
     }
 }

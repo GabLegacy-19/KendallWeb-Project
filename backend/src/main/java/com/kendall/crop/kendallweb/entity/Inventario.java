@@ -7,6 +7,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import java.time.OffsetDateTime;
@@ -55,11 +57,29 @@ public class Inventario {
         return stockActual;
     }
 
+    public void setStockActual(Integer stockActual) {
+        this.stockActual = stockActual;
+    }
+
     public Integer getStockMinimo() {
         return stockMinimo;
     }
 
+    public void setStockMinimo(Integer stockMinimo) {
+        this.stockMinimo = stockMinimo;
+    }
+
     public OffsetDateTime getActualizadoEn() {
         return actualizadoEn;
+    }
+
+    @PrePersist
+    void prePersist() {
+        actualizadoEn = OffsetDateTime.now();
+    }
+
+    @PreUpdate
+    void preUpdate() {
+        actualizadoEn = OffsetDateTime.now();
     }
 }

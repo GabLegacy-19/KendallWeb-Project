@@ -3,6 +3,7 @@ package com.kendall.crop.kendallweb.service;
 import com.kendall.crop.kendallweb.dto.AuthResponse;
 import com.kendall.crop.kendallweb.dto.LoginRequest;
 import com.kendall.crop.kendallweb.dto.RegisterRequest;
+import com.kendall.crop.kendallweb.dto.SolicitudEmpleadoRequest;
 import com.kendall.crop.kendallweb.dto.UsuarioResponse;
 import com.kendall.crop.kendallweb.entity.Role;
 import com.kendall.crop.kendallweb.entity.Usuario;
@@ -66,6 +67,48 @@ public class AuthService {
 
         Usuario saved = usuarioRepository.save(usuario);
         return toAuthResponse(saved);
+    }
+
+    public AuthResponse solicitarEmpleado(SolicitudEmpleadoRequest request) {
+        validateSolicitudEmpleadoRequest(request);
+
+        if (usuarioRepository.existsByEmail(request.email().trim().toLowerCase())) {
+            throw new IllegalArgumentException("El correo ya esta registrado.");
+        }
+
+        Role empleadoRole = roleRepository.findByNombre("EMPLEADO")
+            .orElseThrow(() -> new IllegalStateException("No existe el rol EMPLEADO."));
+        Zona zona = request.zonaId() != null
+            ? zonaRepository.findById(request.zonaId())
+                .orElseThrow(() -> new IllegalArgumentException("La zona indicada no existe."))
+            : null;
+
+        Usuario usuario = new Usuario();
+        usuario.setRol(empleadoRole);
+        usuario.setZona(zona);
+        usuario.setNombres(request.nombres().trim());
+        usuario.setApellidos(clean(request.apellidos()));
+        usuario.setEmail(request.email().trim().toLowerCase());
+        usuario.setPasswordHash(passwordEncoder.encode(request.password()));
+        usuario.setDni(clean(request.dni()));
+        usuario.setTelefono(clean(request.telefono()));
+        usuario.setDireccion(clean(request.direccion()));
+        usuario.setEstado(UsuarioEstado.INACTIVO);
+
+        Usuario saved = usuarioRepository.save(usuario);
+        return toAuthResponse(saved);
+    }
+
+    private void validateSolicitudEmpleadoRequest(SolicitudEmpleadoRequest request) {
+        if (request.nombres() == null || request.nombres().isBlank()) {
+            throw new IllegalArgumentException("El nombre es obligatorio.");
+        }
+        if (request.email() == null || request.email().isBlank()) {
+            throw new IllegalArgumentException("El correo es obligatorio.");
+        }
+        if (request.password() == null || request.password().length() < 6) {
+            throw new IllegalArgumentException("La contrasena debe tener al menos 6 caracteres.");
+        }
     }
 
     public AuthResponse login(LoginRequest request) {

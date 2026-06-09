@@ -3,6 +3,7 @@ package com.kendall.crop.kendallweb.controller;
 import com.kendall.crop.kendallweb.dto.AuthResponse;
 import com.kendall.crop.kendallweb.dto.LoginRequest;
 import com.kendall.crop.kendallweb.dto.RegisterRequest;
+import com.kendall.crop.kendallweb.dto.SolicitudEmpleadoRequest;
 import com.kendall.crop.kendallweb.service.AuthService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -25,6 +26,11 @@ public class AuthController {
     @PostMapping("/register")
     public ResponseEntity<AuthResponse> register(@RequestBody RegisterRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(request));
+    }
+
+    @PostMapping("/solicitud-empleado")
+    public ResponseEntity<AuthResponse> solicitarEmpleado(@RequestBody SolicitudEmpleadoRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(authService.solicitarEmpleado(request));
     }
 
     @PostMapping("/login")

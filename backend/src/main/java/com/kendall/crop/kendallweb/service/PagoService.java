@@ -12,6 +12,7 @@ import com.kendall.crop.kendallweb.repository.PagoRepository;
 import com.kendall.crop.kendallweb.repository.PedidoRepository;
 import com.kendall.crop.kendallweb.repository.UsuarioRepository;
 import java.time.OffsetDateTime;
+import java.util.List;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -63,6 +64,44 @@ public class PagoService {
         return toPagoResponse(saved);
     }
 
+    public List<PagoResponse> listarPagos(Authentication authentication) {
+        Usuario usuario = getAuthenticatedUser(authentication);
+        if (isInternal(usuario)) {
+            return pagoRepository.findAll()
+                .stream()
+                .map(this::toPagoResponse)
+                .toList();
+        }
+        return pagoRepository.findAll()
+            .stream()
+            .filter(pago -> pago.getPedido().getCliente().getId().equals(usuario.getId()))
+            .map(this::toPagoResponse)
+            .toList();
+    }
+
+    public PagoResponse actualizarEstado(Long pagoId, PagoEstado estado, Authentication authentication) {
+        Usuario usuario = getAuthenticatedUser(authentication);
+        validateInternalUser(usuario);
+
+        if (estado == null) {
+            throw new IllegalArgumentException("El estado de pago es obligatorio.");
+        }
+
+        Pago pago = pagoRepository.findById(pagoId)
+            .orElseThrow(() -> new IllegalArgumentException("Pago no encontrado."));
+
+        pago.setEstado(estado);
+        if (estado == PagoEstado.PAGADO) {
+            pago.setPagadoEn(OffsetDateTime.now());
+            pago.getPedido().setEstado(PedidoEstado.EN_PROCESO);
+        } else if (estado == PagoEstado.REEMBOLSADO) {
+            pago.getPedido().setEstado(PedidoEstado.CANCELADO);
+        }
+
+        Pago saved = pagoRepository.save(pago);
+        return toPagoResponse(saved);
+    }
+
     public PagoResponse obtenerPagoPorPedido(Long pedidoId, Authentication authentication) {
         Usuario usuario = getAuthenticatedUser(authentication);
         Pedido pedido = pedidoRepository.findById(pedidoId)
@@ -86,10 +125,20 @@ public class PagoService {
 
     private void validateAccess(Usuario usuario, Pedido pedido) {
         boolean owner = pedido.getCliente().getId().equals(usuario.getId());
-        boolean internal = "ADMIN".equals(usuario.getRol().getNombre()) || "EMPLEADO".equals(usuario.getRol().getNombre());
+        boolean internal = isInternal(usuario);
         if (!owner && !internal) {
             throw new IllegalArgumentException("No tienes permiso para acceder a este pago.");
         }
+    }
+
+    private void validateInternalUser(Usuario usuario) {
+        if (!isInternal(usuario)) {
+            throw new IllegalArgumentException("Solo un admin o empleado puede actualizar el estado del pago.");
+        }
+    }
+
+    private boolean isInternal(Usuario usuario) {
+        return "ADMIN".equals(usuario.getRol().getNombre()) || "EMPLEADO".equals(usuario.getRol().getNombre());
     }
 
     private Usuario getAuthenticatedUser(Authentication authentication) {

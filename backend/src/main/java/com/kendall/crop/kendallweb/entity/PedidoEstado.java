@@ -6,5 +6,6 @@ public enum PedidoEstado {
     DESPACHADO,
     EN_RUTA,
     ENTREGADO,
+    SOLICITUD_CANCELACION,
     CANCELADO
 }

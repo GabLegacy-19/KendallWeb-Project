@@ -7,13 +7,16 @@ import com.kendall.crop.kendallweb.dto.CrearSeguimientoPedidoRequest;
 import com.kendall.crop.kendallweb.dto.PedidoDetalleResponse;
 import com.kendall.crop.kendallweb.dto.PedidoResponse;
 import com.kendall.crop.kendallweb.dto.SeguimientoPedidoResponse;
+import com.kendall.crop.kendallweb.dto.SolicitudCancelacionRequest;
 import com.kendall.crop.kendallweb.entity.Pedido;
 import com.kendall.crop.kendallweb.entity.PedidoDetalle;
 import com.kendall.crop.kendallweb.entity.PedidoEstado;
 import com.kendall.crop.kendallweb.entity.Producto;
+import com.kendall.crop.kendallweb.entity.Inventario;
 import com.kendall.crop.kendallweb.entity.SeguimientoPedido;
 import com.kendall.crop.kendallweb.entity.Usuario;
 import com.kendall.crop.kendallweb.entity.Zona;
+import com.kendall.crop.kendallweb.repository.InventarioRepository;
 import com.kendall.crop.kendallweb.repository.PedidoDetalleRepository;
 import com.kendall.crop.kendallweb.repository.PedidoRepository;
 import com.kendall.crop.kendallweb.repository.ProductoRepository;
@@ -21,8 +24,10 @@ import com.kendall.crop.kendallweb.repository.SeguimientoPedidoRepository;
 import com.kendall.crop.kendallweb.repository.UsuarioRepository;
 import com.kendall.crop.kendallweb.repository.ZonaRepository;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
 import java.util.List;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
@@ -37,6 +42,7 @@ public class PedidoService {
     private final PedidoDetalleRepository pedidoDetalleRepository;
     private final SeguimientoPedidoRepository seguimientoPedidoRepository;
     private final ProductoRepository productoRepository;
+    private final InventarioRepository inventarioRepository;
     private final UsuarioRepository usuarioRepository;
     private final ZonaRepository zonaRepository;
 
@@ -45,6 +51,7 @@ public class PedidoService {
         PedidoDetalleRepository pedidoDetalleRepository,
         SeguimientoPedidoRepository seguimientoPedidoRepository,
         ProductoRepository productoRepository,
+        InventarioRepository inventarioRepository,
         UsuarioRepository usuarioRepository,
         ZonaRepository zonaRepository
     ) {
@@ -52,6 +59,7 @@ public class PedidoService {
         this.pedidoDetalleRepository = pedidoDetalleRepository;
         this.seguimientoPedidoRepository = seguimientoPedidoRepository;
         this.productoRepository = productoRepository;
+        this.inventarioRepository = inventarioRepository;
         this.usuarioRepository = usuarioRepository;
         this.zonaRepository = zonaRepository;
     }
@@ -68,6 +76,7 @@ public class PedidoService {
         pedido.setZona(zona);
         pedido.setDireccionEntrega(request.direccionEntrega().trim());
         pedido.setEstado(PedidoEstado.PENDIENTE);
+        pedido.setEmpleado(resolveEmpleado(zona));
 
         List<PedidoDetalle> detalles = request.items()
             .stream()
@@ -87,6 +96,9 @@ public class PedidoService {
         detalles.forEach(detalle -> detalle.setPedido(savedPedido));
         pedidoDetalleRepository.saveAll(detalles);
         seguimientoPedidoRepository.save(buildSeguimientoInicial(savedPedido));
+        if (savedPedido.getEmpleado() != null) {
+            seguimientoPedidoRepository.save(buildSeguimientoAsignacion(savedPedido));
+        }
 
         return toPedidoResponse(savedPedido);
     }
@@ -97,6 +109,97 @@ public class PedidoService {
             .stream()
             .map(this::toPedidoResponse)
             .toList();
+    }
+
+    public List<PedidoResponse> listarPedidosAsignados(Authentication authentication) {
+        Usuario usuario = getAuthenticatedUser(authentication);
+        if ("ADMIN".equals(usuario.getRol().getNombre())) {
+            return pedidoRepository.findAll()
+                .stream()
+                .sorted((a, b) -> b.getCreadoEn().compareTo(a.getCreadoEn()))
+                .map(this::toPedidoResponse)
+                .toList();
+        }
+        if (isEmployee(usuario)) {
+            return pedidoRepository.findByEmpleadoOrderByCreadoEnDesc(usuario)
+                .stream()
+                .map(this::toPedidoResponse)
+                .toList();
+        }
+        throw new IllegalArgumentException("Solo empleados y administradores pueden ver pedidos asignados.");
+    }
+
+    public List<PedidoResponse> listarPedidosDelDia(Authentication authentication) {
+        Usuario usuario = getAuthenticatedUser(authentication);
+        LocalDate hoy = OffsetDateTime.now().toLocalDate();
+
+        if ("ADMIN".equals(usuario.getRol().getNombre())) {
+            return pedidoRepository.findAll()
+                .stream()
+                .filter(pedido -> pedido.getCreadoEn().toLocalDate().equals(hoy))
+                .sorted((a, b) -> b.getCreadoEn().compareTo(a.getCreadoEn()))
+                .map(this::toPedidoResponse)
+                .toList();
+        }
+        if (isEmployee(usuario)) {
+            return pedidoRepository.findByEmpleadoOrderByCreadoEnDesc(usuario)
+                .stream()
+                .filter(pedido -> pedido.getCreadoEn().toLocalDate().equals(hoy))
+                .map(this::toPedidoResponse)
+                .toList();
+        }
+        throw new IllegalArgumentException("Solo empleados y administradores pueden ver las ventas del dia.");
+    }
+
+    public List<PedidoResponse> listarPedidosPorEstado(PedidoEstado estado, Authentication authentication) {
+        Usuario usuario = getAuthenticatedUser(authentication);
+        if (!isInternal(usuario)) {
+            throw new IllegalArgumentException("Solo admin o empleado pueden filtrar pedidos por estado.");
+        }
+
+        return pedidoRepository.findByEstadoOrderByCreadoEnDesc(estado)
+            .stream()
+            .filter(pedido -> "ADMIN".equals(usuario.getRol().getNombre())
+                || pedido.getEmpleado() != null && pedido.getEmpleado().getId().equals(usuario.getId()))
+            .map(this::toPedidoResponse)
+            .toList();
+    }
+
+    @Transactional
+    public PedidoResponse solicitarCancelacion(
+        Long id,
+        SolicitudCancelacionRequest request,
+        Authentication authentication
+    ) {
+        Usuario cliente = getAuthenticatedUser(authentication);
+        Pedido pedido = pedidoRepository.findById(id)
+            .orElseThrow(() -> new IllegalArgumentException("Pedido no encontrado."));
+
+        if (!pedido.getCliente().getId().equals(cliente.getId())) {
+            throw new IllegalArgumentException("Solo el cliente puede solicitar la cancelacion.");
+        }
+        if (pedido.getEstado() == PedidoEstado.CANCELADO || pedido.getEstado() == PedidoEstado.ENTREGADO) {
+            throw new IllegalArgumentException("No se puede solicitar cancelacion para este pedido.");
+        }
+        if (pedido.getEstado() == PedidoEstado.SOLICITUD_CANCELACION) {
+            throw new IllegalArgumentException("Ya existe una solicitud de cancelacion para este pedido.");
+        }
+
+        pedido.setEstado(PedidoEstado.SOLICITUD_CANCELACION);
+        seguimientoPedidoRepository.save(buildSeguimientoSolicitudCancelacion(pedido, request.motivo()));
+        return toPedidoResponse(pedido);
+    }
+
+    private SeguimientoPedido buildSeguimientoSolicitudCancelacion(Pedido pedido, String motivo) {
+        SeguimientoPedido seguimiento = new SeguimientoPedido();
+        seguimiento.setPedido(pedido);
+        seguimiento.setTitulo("Solicitud de cancelacion");
+        seguimiento.setDescripcion(motivo == null || motivo.isBlank()
+            ? "El cliente solicito cancelar el pedido."
+            : motivo.trim());
+        seguimiento.setEstado(PedidoEstado.SOLICITUD_CANCELACION.name());
+        seguimiento.setCompletado(false);
+        return seguimiento;
     }
 
     public PedidoResponse obtenerPedido(Long id, Authentication authentication) {
@@ -192,6 +295,10 @@ public class PedidoService {
             .filter(found -> Boolean.TRUE.equals(found.getActivo()))
             .orElseThrow(() -> new IllegalArgumentException("Producto no encontrado o inactivo: " + item.productoId()));
 
+        Inventario inventario = buscarInventarioDisponible(producto, pedido.getZona(), item.cantidad());
+        inventario.setStockActual(inventario.getStockActual() - item.cantidad());
+        inventarioRepository.save(inventario);
+
         PedidoDetalle detalle = new PedidoDetalle();
         detalle.setPedido(pedido);
         detalle.setProducto(producto);
@@ -211,6 +318,55 @@ public class PedidoService {
         return seguimiento;
     }
 
+    private SeguimientoPedido buildSeguimientoAsignacion(Pedido pedido) {
+        SeguimientoPedido seguimiento = new SeguimientoPedido();
+        seguimiento.setPedido(pedido);
+        seguimiento.setTitulo("Empleado asignado");
+        seguimiento.setDescripcion("El pedido fue asignado al empleado encargado de entregas.");
+        seguimiento.setEstado("ASIGNADO");
+        seguimiento.setCompletado(true);
+        return seguimiento;
+    }
+
+    private Inventario buscarInventarioDisponible(Producto producto, Zona zona, Integer cantidad) {
+        List<Inventario> inventarios = inventarioRepository.findByProducto(producto);
+
+        if (zona != null) {
+            return inventarios.stream()
+                .filter(inv -> inv.getAlmacen().getZona() != null)
+                .filter(inv -> inv.getAlmacen().getZona().getId().equals(zona.getId()))
+                .filter(inv -> inv.getStockActual() >= cantidad)
+                .min(Comparator.comparingInt(Inventario::getStockActual))
+                .orElseGet(() -> inventarios.stream()
+                    .filter(inv -> inv.getStockActual() >= cantidad)
+                    .min(Comparator.comparingInt(Inventario::getStockActual))
+                    .orElseThrow(() -> new IllegalArgumentException("No hay stock suficiente para el producto: " + producto.getNombre())));
+        }
+
+        return inventarios.stream()
+            .filter(inv -> inv.getStockActual() >= cantidad)
+            .min(Comparator.comparingInt(Inventario::getStockActual))
+            .orElseThrow(() -> new IllegalArgumentException("No hay stock suficiente para el producto: " + producto.getNombre()));
+    }
+
+    private Usuario resolveEmpleado(Zona zona) {
+        if (zona == null) {
+            return null;
+        }
+        return usuarioRepository.findByRol_NombreAndZona("EMPLEADO", zona)
+            .stream()
+            .findFirst()
+            .orElse(null);
+    }
+
+    private boolean isEmployee(Usuario usuario) {
+        return usuario != null && "EMPLEADO".equals(usuario.getRol().getNombre());
+    }
+
+    private boolean isInternal(Usuario usuario) {
+        return usuario != null && ("EMPLEADO".equals(usuario.getRol().getNombre()) || "ADMIN".equals(usuario.getRol().getNombre()));
+    }
+
     private PedidoResponse toPedidoResponse(Pedido pedido) {
         List<PedidoDetalleResponse> detalles = pedidoDetalleRepository.findByPedido(pedido)
             .stream()
@@ -227,6 +383,8 @@ public class PedidoService {
             pedido.getCodigo(),
             pedido.getCliente().getId(),
             pedido.getCliente().getNombres() + " " + safe(pedido.getCliente().getApellidos()),
+            pedido.getEmpleado() != null ? pedido.getEmpleado().getId() : null,
+            pedido.getEmpleado() != null ? pedido.getEmpleado().getNombres() + " " + safe(pedido.getEmpleado().getApellidos()) : null,
             pedido.getZona() != null ? pedido.getZona().getId() : null,
             pedido.getZona() != null ? pedido.getZona().getNombre() : null,
             pedido.getDireccionEntrega(),
@@ -308,6 +466,7 @@ public class PedidoService {
             case DESPACHADO -> "Pedido despachado";
             case EN_RUTA -> "Pedido en ruta";
             case ENTREGADO -> "Pedido entregado";
+            case SOLICITUD_CANCELACION -> "Solicitud de cancelación";
             case CANCELADO -> "Pedido cancelado";
         };
     }
@@ -319,6 +478,7 @@ public class PedidoService {
             case DESPACHADO -> "El pedido salio del almacen.";
             case EN_RUTA -> "El pedido esta camino a la direccion de entrega.";
             case ENTREGADO -> "El pedido fue entregado al cliente.";
+            case SOLICITUD_CANCELACION -> "El pedido tiene una solicitud de cancelacion pendiente.";
             case CANCELADO -> "El pedido fue cancelado.";
         };
     }

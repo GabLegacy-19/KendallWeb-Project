@@ -10,6 +10,8 @@ public record PedidoResponse(
     String codigo,
     Long clienteId,
     String cliente,
+    Long empleadoId,
+    String empleado,
     Long zonaId,
     String zona,
     String direccionEntrega,
