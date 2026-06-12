@@ -126,18 +126,6 @@
         </dependency>
 	</dependencies>
 
-	<!-- Gestión de dependencias: spring-ai-->
-	<dependencyManagement>
-		<dependencies>
-			<dependency>
-				<groupId>org.springframework.ai</groupId>
-				<artifactId>spring-ai-bom</artifactId>
-				<version>1.0.0</version> <!-- Usa la versión más reciente -->
-				<type>pom</type>
-				<scope>import</scope>
-			</dependency>
-		</dependencies>
-	</dependencyManagement>
 
 	<build>
 		<plugins>
