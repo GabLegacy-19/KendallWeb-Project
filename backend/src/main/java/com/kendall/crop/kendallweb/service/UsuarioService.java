@@ -147,10 +147,11 @@ public class UsuarioService {
 
     public void eliminarUsuario(Long id, Authentication auth) {
         requireAdmin(auth);
-        if (!usuarioRepository.existsById(id)) {
-            throw new IllegalArgumentException("Usuario no encontrado.");
-        }
-        usuarioRepository.deleteById(id);
+        Usuario usuario = usuarioRepository.findById(id)
+            .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado."));
+
+        usuario.setEstado(UsuarioEstado.INACTIVO);
+        usuarioRepository.save(usuario);
     }
 
     public UsuarioPerfilResponse obtenerPerfil(Authentication auth) {

@@ -143,10 +143,11 @@ public class CatalogoService {
     }
 
     public void eliminarProducto(Long id) {
-        if (!productoRepository.existsById(id)) {
-            throw new IllegalArgumentException("Producto no encontrado.");
-        }
-        productoRepository.deleteById(id);
+        Producto producto = productoRepository.findById(id)
+            .orElseThrow(() -> new IllegalArgumentException("Producto no encontrado."));
+
+        producto.setActivo(false);
+        productoRepository.save(producto);
     }
 
     private void validateProductoRequest(CrearProductoRequest request) {
