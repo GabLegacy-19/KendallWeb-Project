@@ -3,6 +3,8 @@ package com.kendall.crop.kendallweb.controller;
 import com.kendall.crop.kendallweb.dto.ActualizarPagoEstadoRequest;
 import com.kendall.crop.kendallweb.dto.CrearPagoRequest;
 import com.kendall.crop.kendallweb.dto.PagoResponse;
+import com.kendall.crop.kendallweb.dto.SimularPagoRequest;
+import com.kendall.crop.kendallweb.dto.SimularPagoResponse;
 import com.kendall.crop.kendallweb.service.PagoService;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -33,6 +35,14 @@ public class PagoController {
         Authentication authentication
     ) {
         return ResponseEntity.status(HttpStatus.CREATED).body(pagoService.registrarPago(request, authentication));
+    }
+
+    @PostMapping("/simular")
+    public SimularPagoResponse simularPago(
+        @RequestBody SimularPagoRequest request,
+        Authentication authentication
+    ) {
+        return pagoService.simularPago(request, authentication);
     }
 
     @GetMapping
