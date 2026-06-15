@@ -1,0 +1,839 @@
+# API Documentation — Kendall Backend
+
+> Documentación de la API actual del backend de Kendall.
+> Incluye rutas disponibles, parámetros, payloads y ejemplos para el frontend.
+
+---
+
+## Base URL
+
+En desarrollo local:
+
+```
+http://localhost:8080
+```
+
+## Headers generales
+
+| Header | Valor | ¿Obligatorio? |
+|--------|-------|:------------:|
+| `Content-Type` | `application/json` | Sí (salvo endpoints de multipart/form-data) |
+| `Accept` | `application/json` | No |
+| `Authorization` | `Bearer <token>` | Sí para rutas protegidas |
+
+> El backend usa autenticación JWT para rutas protegidas. Si el usuario no está autenticado, el servidor devuelve `401`.
+
+---
+
+## Endpoints
+
+### 1. Autenticación
+
+#### 1.1 Registro de usuario
+
+```
+POST /api/auth/register
+```
+
+Body (JSON):
+
+```json
+{
+  "nombres": "Juan",
+  "apellidos": "Pérez",
+  "email": "juan@example.com",
+  "password": "secret123",
+  "dni": "12345678",
+  "telefono": "987654321",
+  "direccion": "Av. Principal 123",
+  "zonaId": 1
+}
+```
+
+Response `201`:
+
+```json
+{
+  "token": "<jwt>",
+  "tokenType": "Bearer",
+  "usuario": {
+    "id": 1,
+    "nombres": "Juan",
+    "apellidos": "Pérez",
+    "email": "juan@example.com",
+    "dni": "12345678",
+    "telefono": "987654321",
+    "direccion": "Av. Principal 123",
+    "estado": "ACTIVO",
+    "rolId": 2,
+    "rol": "CLIENTE",
+    "zonaId": 1,
+    "zona": "Lima",
+    "creadoEn": "2026-06-15T12:00:00Z",
+    "actualizadoEn": "2026-06-15T12:00:00Z"
+  }
+}
+```
+
+Errores comunes:
+
+- `400 Bad Request` si faltan campos requeridos o datos inválidos.
+
+---
+
+#### 1.2 Solicitud de empleado
+
+```
+POST /api/auth/solicitud-empleado
+```
+
+Body (JSON):
+
+```json
+{
+  "nombres": "María",
+  "apellidos": "García",
+  "email": "maria@example.com",
+  "password": "secret123",
+  "dni": "87654321",
+  "telefono": "987654321",
+  "direccion": "Jr. Secundaria 456",
+  "zonaId": 2
+}
+```
+
+Response `201`: igual estructura que el registro de usuario.
+
+---
+
+#### 1.3 Login
+
+```
+POST /api/auth/login
+```
+
+Body (JSON):
+
+```json
+{
+  "email": "juan@example.com",
+  "password": "secret123"
+}
+```
+
+Response `200`:
+
+```json
+{
+  "token": "<jwt>",
+  "tokenType": "Bearer",
+  "usuario": {
+    "id": 1,
+    "nombres": "Juan",
+    "apellidos": "Pérez",
+    "email": "juan@example.com",
+    "dni": "12345678",
+    "telefono": "987654321",
+    "direccion": "Av. Principal 123",
+    "estado": "ACTIVO",
+    "rolId": 2,
+    "rol": "CLIENTE",
+    "zonaId": 1,
+    "zona": "Lima",
+    "creadoEn": "2026-06-15T12:00:00Z",
+    "actualizadoEn": "2026-06-15T12:00:00Z"
+  }
+}
+```
+
+---
+
+### 2. Usuarios
+
+> Rutas protegidas que requieren `Authorization: Bearer <token>`.
+
+#### 2.1 Listar usuarios
+
+```
+GET /api/usuarios
+```
+
+Response `200`:
+
+```json
+[
+  {
+    "id": 1,
+    "nombres": "Juan",
+    "apellidos": "Pérez",
+    "email": "juan@example.com",
+    "dni": "12345678",
+    "telefono": "987654321",
+    "direccion": "Av. Principal 123",
+    "estado": "ACTIVO",
+    "rolId": 2,
+    "rol": "CLIENTE",
+    "zonaId": 1,
+    "zona": "Lima",
+    "creadoEn": "2026-06-15T12:00:00Z",
+    "actualizadoEn": "2026-06-15T12:00:00Z"
+  }
+]
+```
+
+---
+
+#### 2.2 Obtener perfil del usuario autenticado
+
+```
+GET /api/usuarios/perfil
+```
+
+Response `200`:
+
+```json
+{
+  "id": 1,
+  "nombres": "Juan",
+  "apellidos": "Pérez",
+  "email": "juan@example.com",
+  "direccion": "Av. Principal 123",
+  "zonaId": 1,
+  "zona": "Lima",
+  "comprasTotales": 5,
+  "comprasCanceladas": 1,
+  "montoGastado": 1200.50
+}
+```
+
+---
+
+#### 2.3 Listar usuarios por rol
+
+```
+GET /api/usuarios/rol/{rolNombre}
+```
+
+Path params:
+
+- `rolNombre`: nombre del rol (ej: `CLIENTE`, `EMPLEADO`, `ADMIN`).
+
+Response `200`: lista de usuarios con ese rol.
+
+---
+
+#### 2.4 Obtener usuario por ID
+
+```
+GET /api/usuarios/{id}
+```
+
+Response `200`:
+
+```json
+{
+  "id": 1,
+  "nombres": "Juan",
+  "apellidos": "Pérez",
+  "email": "juan@example.com",
+  "dni": "12345678",
+  "telefono": "987654321",
+  "direccion": "Av. Principal 123",
+  "estado": "ACTIVO",
+  "rolId": 2,
+  "rol": "CLIENTE",
+  "zonaId": 1,
+  "zona": "Lima",
+  "creadoEn": "2026-06-15T12:00:00Z",
+  "actualizadoEn": "2026-06-15T12:00:00Z"
+}
+```
+
+Response `404` si no existe.
+
+---
+
+#### 2.5 Listar usuarios por estado
+
+```
+GET /api/usuarios/estado/{estado}
+```
+
+Path params:
+
+- `estado`: valor de `UsuarioEstado` como `ACTIVO`, `INACTIVO`, `BLOQUEADO` o similares.
+
+Response `200`: lista de usuarios con ese estado.
+
+---
+
+#### 2.6 Crear usuario
+
+```
+POST /api/usuarios
+```
+
+Body (JSON):
+
+```json
+{
+  "nombres": "Lucía",
+  "apellidos": "Rojas",
+  "email": "lucia@example.com",
+  "password": "secret123",
+  "dni": "11223344",
+  "telefono": "987654321",
+  "direccion": "Calle 789",
+  "zonaId": 3,
+  "rolId": 2,
+  "estado": "ACTIVO"
+}
+```
+
+Response `201`: objeto `UsuarioResponse` del usuario creado.
+
+---
+
+#### 2.7 Actualizar usuario
+
+```
+PUT /api/usuarios/{id}
+```
+
+Body (JSON):
+
+```json
+{
+  "nombres": "Lucía",
+  "apellidos": "Rojas",
+  "telefono": "999888777",
+  "direccion": "Calle 789",
+  "zonaId": 3,
+  "rolId": 2,
+  "estado": "ACTIVO"
+}
+```
+
+Response `200`: objeto `UsuarioResponse` actualizado.
+
+---
+
+#### 2.8 Eliminar usuario
+
+```
+DELETE /api/usuarios/{id}
+```
+
+Response `204 No Content`.
+
+---
+
+### 3. Catálogo
+
+#### 3.1 Listar categorías
+
+```
+GET /api/categorias
+```
+
+Response `200`:
+
+```json
+[
+  {
+    "id": 1,
+    "nombre": "Fertilizantes"
+  }
+]
+```
+
+---
+
+#### 3.2 Listar productos
+
+```
+GET /api/productos
+```
+
+Response `200`: lista de productos.
+
+---
+
+#### 3.3 Obtener producto por ID
+
+```
+GET /api/productos/{id}
+```
+
+Response `200`: objeto `ProductoResponse`.
+
+---
+
+#### 3.4 Buscar productos por nombre
+
+```
+GET /api/productos/buscar?nombre=aspirina
+```
+
+Query params:
+
+- `nombre`: texto de búsqueda.
+
+Response `200`: lista de productos cuyo nombre coincide.
+
+---
+
+#### 3.5 Listar productos por categoría
+
+```
+GET /api/productos/categoria/{categoriaId}
+```
+
+Response `200`: lista de productos de la categoría.
+
+---
+
+#### 3.6 Crear producto
+
+```
+POST /api/productos
+```
+
+Body (JSON):
+
+```json
+{
+  "nombre": "Fertilizante ABC",
+  "descripcion": "Fertilizante para cultivos",
+  "precio": 120.50,
+  "stock": 50,
+  "categoriaId": 1
+}
+```
+
+Response `201`: objeto `ProductoResponse` creado.
+
+---
+
+#### 3.7 Actualizar producto
+
+```
+PUT /api/productos/{id}
+```
+
+Body (JSON):
+
+```json
+{
+  "nombre": "Fertilizante ABC",
+  "descripcion": "Fertilizante actualizado",
+  "precio": 130.00,
+  "stock": 60,
+  "categoriaId": 1
+}
+```
+
+Response `200`: objeto `ProductoResponse` actualizado.
+
+---
+
+#### 3.8 Eliminar producto
+
+```
+DELETE /api/productos/{id}
+```
+
+Response `204 No Content`.
+
+---
+
+### 4. Pedidos
+
+> Rutas protegidas que requieren `Authorization: Bearer <token>`.
+
+#### 4.1 Crear pedido
+
+```
+POST /api/pedidos
+```
+
+Body (JSON):
+
+```json
+{
+  "clienteId": 1,
+  "direccionEntrega": "Av. Central 100",
+  "total": 450.00,
+  "items": [
+    { "productoId": 10, "cantidad": 5, "precio": 90.00 },
+    { "productoId": 14, "cantidad": 2, "precio": 75.00 }
+  ]
+}
+```
+
+Response `201`: objeto `PedidoResponse`.
+
+---
+
+#### 4.2 Listar mis pedidos
+
+```
+GET /api/pedidos/mis-pedidos
+```
+
+Response `200`: lista de pedidos del usuario autenticado.
+
+---
+
+#### 4.3 Listar pedidos asignados al empleado
+
+```
+GET /api/pedidos/empleado/mis-pedidos
+```
+
+Response `200`: lista de pedidos asignados al empleado autenticado.
+
+---
+
+#### 4.4 Listar pedidos del día
+
+```
+GET /api/pedidos/dia
+```
+
+Response `200`: pedidos del día.
+
+---
+
+#### 4.5 Listar pedidos por estado
+
+```
+GET /api/pedidos/estado/{estado}
+```
+
+Path params:
+
+- `estado`: valor de `PedidoEstado`, por ejemplo `CREADO`, `EN_PROCESO`, `ENTREGADO`, `CANCELADO`.
+
+Response `200`: lista de pedidos en ese estado.
+
+---
+
+#### 4.6 Solicitar cancelación de pedido
+
+```
+POST /api/pedidos/{id}/cancelacion
+```
+
+Body (JSON):
+
+```json
+{
+  "motivo": "Cliente pidió cancelar",
+  "comentario": "Cambio de planes"
+}
+```
+
+Response `200`: objeto `PedidoResponse` con la solicitud de cancelación registrada.
+
+---
+
+#### 4.7 Obtener pedido por ID
+
+```
+GET /api/pedidos/{id}
+```
+
+Response `200`: objeto `PedidoResponse`.
+
+---
+
+#### 4.8 Listar pedidos por cliente
+
+```
+GET /api/pedidos/cliente/{clienteId}
+```
+
+Response `200`: lista de pedidos del cliente.
+
+---
+
+#### 4.9 Actualizar estado de pedido
+
+```
+PUT /api/pedidos/{id}/estado
+```
+
+Body (JSON):
+
+```json
+{
+  "estado": "EN_PROCESO"
+}
+```
+
+Response `200`: objeto `PedidoResponse` actualizado.
+
+---
+
+#### 4.10 Agregar seguimiento al pedido
+
+```
+POST /api/pedidos/{id}/seguimiento
+```
+
+Body (JSON):
+
+```json
+{
+  "descripcion": "Pedido recogido por repartidor"
+}
+```
+
+Response `200`: objeto `PedidoResponse` con seguimiento agregado.
+
+---
+
+### 5. Pagos
+
+> Rutas protegidas que requieren `Authorization: Bearer <token>`.
+
+#### 5.1 Registrar pago
+
+```
+POST /api/pagos
+```
+
+Body (JSON):
+
+```json
+{
+  "pedidoId": 1,
+  "monto": 450.00,
+  "metodoPago": "TARJETA",
+  "referencia": "ABC123"
+}
+```
+
+Response `201`: objeto `PagoResponse`.
+
+---
+
+#### 5.2 Simular pago
+
+```
+POST /api/pagos/simular
+```
+
+Body (JSON):
+
+```json
+{
+  "pedidoId": 1,
+  "monto": 450.00,
+  "metodoPago": "TARJETA"
+}
+```
+
+Response `200`:
+
+```json
+{
+  "pedidoId": 1,
+  "montoSimulado": 450.00,
+  "comision": 15.00,
+  "total": 465.00,
+  "moneda": "PEN"
+}
+```
+
+---
+
+#### 5.3 Listar pagos
+
+```
+GET /api/pagos
+```
+
+Response `200`: lista de pagos.
+
+---
+
+#### 5.4 Obtener pago por pedido
+
+```
+GET /api/pagos/pedido/{pedidoId}
+```
+
+Response `200`: objeto `PagoResponse`.
+
+---
+
+#### 5.5 Actualizar estado de pago
+
+```
+PUT /api/pagos/{pagoId}/estado
+```
+
+Body (JSON):
+
+```json
+{
+  "estado": "APROBADO"
+}
+```
+
+Response `200`: objeto `PagoResponse` actualizado.
+
+---
+
+### 6. Administración / Inventario
+
+> Rutas protegidas que requieren `Authorization: Bearer <token>`.
+
+#### 6.1 Listar roles
+
+```
+GET /api/roles
+```
+
+Response `200`:
+
+```json
+[
+  { "id": 1, "nombre": "ADMIN" },
+  { "id": 2, "nombre": "CLIENTE" }
+]
+```
+
+---
+
+#### 6.2 Listar zonas activas
+
+```
+GET /api/zonas
+```
+
+Response `200`: lista de zonas activas.
+
+---
+
+#### 6.3 Listar inventarios
+
+```
+GET /api/inventarios
+```
+
+Response `200`: lista de inventarios.
+
+---
+
+#### 6.4 Listar inventarios bajo stock
+
+```
+GET /api/inventarios/bajo-stock
+```
+
+Response `200`: lista de inventarios con stock bajo.
+
+---
+
+#### 6.5 Reposicionar inventario
+
+```
+POST /api/inventarios/{inventarioId}/reposicionar
+```
+
+Body (JSON):
+
+```json
+{
+  "cantidad": 10,
+  "motivo": "Recepción de stock",
+  "descripcion": "Reposición por nueva entrega"
+}
+```
+
+Response `200`: objeto `InventarioResponse` actualizado.
+
+---
+
+### 7. IA
+
+#### 7.1 Obtener recomendación de IA
+
+```
+POST /api/ai/recommend
+```
+
+Body (JSON):
+
+```json
+{
+  "prompt": "Recomienda productos para tratamiento de plagas en maíz."
+}
+```
+
+Response `200`:
+
+```json
+{
+  "text": "Como recomendación..."
+}
+```
+
+---
+
+## Tipos de datos principales
+
+### UsuarioResponse
+
+- `id`: `Long`
+- `nombres`: `String`
+- `apellidos`: `String`
+- `email`: `String`
+- `dni`: `String`
+- `telefono`: `String`
+- `direccion`: `String`
+- `estado`: `UsuarioEstado`
+- `rolId`: `Long`
+- `rol`: `String`
+- `zonaId`: `Long`
+- `zona`: `String`
+- `creadoEn`: `OffsetDateTime`
+- `actualizadoEn`: `OffsetDateTime`
+
+### UsuarioPerfilResponse
+
+- `id`: `Long`
+- `nombres`: `String`
+- `apellidos`: `String`
+- `email`: `String`
+- `direccion`: `String`
+- `zonaId`: `Long`
+- `zona`: `String`
+- `comprasTotales`: `Long`
+- `comprasCanceladas`: `Long`
+- `montoGastado`: `BigDecimal`
+
+### AuthResponse
+
+- `token`: `String`
+- `tokenType`: `String`
+- `usuario`: `UsuarioResponse`
+
+### Ai request/response
+
+- `prompt`: `String`
+- `text`: `String`
+
+---
+
+## Notas
+
+- El frontend debe enviar `Authorization: Bearer <token>` en todas las rutas protegidas.
+- Los endpoints de catálogo como `/api/productos` y `/api/categorias` pueden usarse sin autenticación para cargar el catálogo.
+- Los pedidos y pagos dependen de la sesión de usuario autenticada.
+- Los roles y zonas se usan para el registro y para filtrar/validar usuarios.
+
+
