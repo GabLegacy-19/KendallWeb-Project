@@ -2,6 +2,8 @@ package com.kendall.crop.kendallweb.service;
 
 import com.kendall.crop.kendallweb.dto.CrearPagoRequest;
 import com.kendall.crop.kendallweb.dto.PagoResponse;
+import com.kendall.crop.kendallweb.dto.SimularPagoRequest;
+import com.kendall.crop.kendallweb.dto.SimularPagoResponse;
 import com.kendall.crop.kendallweb.entity.Pago;
 import com.kendall.crop.kendallweb.entity.PagoEstado;
 import com.kendall.crop.kendallweb.entity.PagoMetodo;
@@ -12,7 +14,9 @@ import com.kendall.crop.kendallweb.repository.PagoRepository;
 import com.kendall.crop.kendallweb.repository.PedidoRepository;
 import com.kendall.crop.kendallweb.repository.UsuarioRepository;
 import java.time.OffsetDateTime;
+import java.time.YearMonth;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -114,6 +118,46 @@ public class PagoService {
         return toPagoResponse(pago);
     }
 
+    @Transactional
+    public SimularPagoResponse simularPago(SimularPagoRequest request, Authentication authentication) {
+        if (request.pedidoId() == null) {
+            throw new IllegalArgumentException("El pedidoId es obligatorio.");
+        }
+
+        Usuario usuario = getAuthenticatedUser(authentication);
+        Pedido pedido = pedidoRepository.findById(request.pedidoId())
+            .orElseThrow(() -> new IllegalArgumentException("Pedido no encontrado."));
+        validateAccess(usuario, pedido);
+
+        if (pagoRepository.findByPedido(pedido).isPresent()) {
+            throw new IllegalArgumentException("Este pedido ya tiene un pago registrado.");
+        }
+
+        String codigoOperacion = "SIM-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        String rechazo = validarPagoSimulado(request);
+        if (rechazo != null) {
+            return new SimularPagoResponse(false, PagoEstado.RECHAZADO.name(), rechazo, codigoOperacion, null);
+        }
+
+        Pago pago = new Pago();
+        pago.setPedido(pedido);
+        pago.setMetodo(PagoMetodo.TARJETA);
+        pago.setEstado(PagoEstado.PAGADO);
+        pago.setMonto(pedido.getTotal());
+        pago.setCodigoOperacion(codigoOperacion);
+        pago.setPagadoEn(OffsetDateTime.now());
+        pedido.setEstado(PedidoEstado.EN_PROCESO);
+
+        Pago saved = pagoRepository.save(pago);
+        return new SimularPagoResponse(
+            true,
+            PagoEstado.PAGADO.name(),
+            "Pago simulado aprobado.",
+            codigoOperacion,
+            toPagoResponse(saved)
+        );
+    }
+
     private void validateRequest(CrearPagoRequest request) {
         if (request.pedidoId() == null) {
             throw new IllegalArgumentException("El pedidoId es obligatorio.");
@@ -166,5 +210,63 @@ public class PagoService {
 
     private String clean(String value) {
         return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private String validarPagoSimulado(SimularPagoRequest request) {
+        if (request.titular() == null || request.titular().isBlank()) {
+            return "El titular de la tarjeta es obligatorio.";
+        }
+
+        String numeroTarjeta = onlyDigits(request.numeroTarjeta());
+        if (numeroTarjeta.length() < 13 || numeroTarjeta.length() > 19 || !isValidLuhn(numeroTarjeta)) {
+            return "Numero de tarjeta invalido.";
+        }
+
+        String cvv = onlyDigits(request.cvv());
+        if (cvv.length() < 3 || cvv.length() > 4) {
+            return "CVV invalido.";
+        }
+
+        if (request.mesExpiracion() == null || request.mesExpiracion() < 1 || request.mesExpiracion() > 12
+            || request.anioExpiracion() == null) {
+            return "Fecha de expiracion invalida.";
+        }
+
+        YearMonth expiracion = YearMonth.of(request.anioExpiracion(), request.mesExpiracion());
+        if (expiracion.isBefore(YearMonth.now())) {
+            return "La tarjeta esta vencida.";
+        }
+
+        if ("4000000000000002".equals(numeroTarjeta) || "000".equals(cvv)) {
+            return "Pago simulado rechazado por la pasarela.";
+        }
+
+        return null;
+    }
+
+    private String onlyDigits(String value) {
+        return value == null ? "" : value.replaceAll("\\D", "");
+    }
+
+    private boolean isValidLuhn(String value) {
+        int sum = 0;
+        boolean doubleDigit = false;
+
+        for (int i = value.length() - 1; i >= 0; i--) {
+            int digit = Character.digit(value.charAt(i), 10);
+            if (digit < 0) {
+                return false;
+            }
+            if (doubleDigit) {
+                digit *= 2;
+                if (digit > 9) {
+                    digit -= 9;
+                }
+            }
+            sum += digit;
+            doubleDigit = !doubleDigit;
+        }
+
+        return sum % 10 == 0;
     }
 }
