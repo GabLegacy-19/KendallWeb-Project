@@ -3,8 +3,17 @@ import RastreoProducto from './RastreoProducto'
 import './Perfil.css'
 import type { ChatMessage, ClientSection, OrderHistoryItem, Product, TrackingStep } from './types'
 
-type PerfilProps = {
-	mode: Extract<ClientSection, 'perfil' | 'mis-productos' | 'historial' | 'chat-vendedor' | 'rastreo'>
+	type PerfilProps = {
+		mode: Extract<ClientSection, 'perfil' | 'mis-productos' | 'historial' | 'chat-vendedor' | 'rastreo'>
+		usuario: {
+			id: number
+			nombres: string
+			apellidos: string
+			email: string
+			telefono?: string
+			direccion?: string
+			zonaId?: number
+		} | null
 	products: Product[]
 	orders: OrderHistoryItem[]
 	trackingOrderId: string
@@ -25,16 +34,36 @@ const profileTabs: Array<{ key: PerfilProps['mode']; label: string }> = [
 	{ key: 'chat-vendedor', label: 'Chat vendedor' },
 ]
 
-function ProfileOverview() {
+function ProfileOverview({ usuario }: { usuario: { nombres: string; apellidos: string; email: string; telefono?: string; direccion?: string; zonaId?: number } | null }) {
+	if (!usuario) {
+		return (
+			<div className="perfil-card">
+				<h3>Mi perfil</h3>
+				<p>No hay usuario autenticado.</p>
+			</div>
+		)
+	}
+	function getZonaNombre(zonaId?: number) {
+		switch (zonaId) {
+			case 1:
+				return 'Norte chico'
+			case 2:
+				return 'La libertad'
+			case 3:
+				return 'Ancash'
+			default:
+				return 'Zona no registrada'
+		}
+	}
+
 	return (
 		<div className="perfil-card">
 			<h3>Mi perfil</h3>
-			<p><strong>Nombre:</strong> Juan Delgado</p>
-			<p><strong>Email:</strong> juan.delgado@correo.com</p>
-			<p><strong>Teléfono:</strong> +51 987 654 321</p>
-			<p><strong>Zona:</strong> Áncash</p>
-			<p><strong>Dirección:</strong> Av. Los Olivos 221, Huaraz</p>
-			<p><strong>Registro:</strong> 16/02/2025</p>
+			<p><strong>Nombre:</strong> {usuario.nombres} {usuario.apellidos}</p>
+			<p><strong>Email:</strong> {usuario.email}</p>
+			<p><strong>Teléfono:</strong> {usuario.telefono || 'No especificado'}</p>
+			<p><strong>Zona:</strong> {getZonaNombre(usuario.zonaId)}</p>
+			<p><strong>Dirección:</strong> {usuario.direccion || 'No especificada'}</p>
 
 			<div className="perfil-stats">
 				<div className="perfil-stat">
@@ -175,6 +204,7 @@ function VendorChat({ messages, onSend }: { messages: ChatMessage[]; onSend: (te
 
 export default function Perfil({
 	mode,
+	usuario,
 	products,
 	orders,
 	trackingOrderId,
@@ -206,7 +236,7 @@ export default function Perfil({
 				))}
 			</div>
 
-			{mode === 'perfil' && <ProfileOverview />}
+			{mode === 'perfil' && <ProfileOverview usuario={usuario} />}
 			{mode === 'mis-productos' && <MyProducts products={products} />}
 			{mode === 'historial' && <PurchaseHistory orders={orders} />}
 			{mode === 'rastreo' && (

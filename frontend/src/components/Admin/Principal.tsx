@@ -1,17 +1,15 @@
 import type { ReactNode } from 'react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import './Principal.css'
 import {
 	clientBenefits,
-	employees,
 	formatCurrency,
-	getLowStockItems,
-	getPendingRequests,
 } from './adminData'
 import Empleados from './Empleados'
 import InventarioGlobal from './Inventario_Global'
 import Solicitudes from './Solicitudes'
 import Usuarios from './Usuarios'
+import { UsuariosService, ProductosService } from '../../api'
 
 function DashboardIcon() {
 	return (
@@ -294,6 +292,35 @@ function NavItem({ icon, label, badge, active, onClick }: NavItemProps) {
 // Main Admin Component
 export default function AdminPrincipal() {
 	const [section, setSection] = useState<'dashboard' | 'empleados' | 'inventario' | 'solicitudes' | 'clientes'>('dashboard')
+	const [empleados, setEmpleados] = useState<any[]>([])
+	const [productos, setProductos] = useState<any[]>([])
+	const [loading, setLoading] = useState(true)
+	const [error, setError] = useState<string | null>(null)
+
+	useEffect(() => {
+		async function loadData() {
+			try {
+				setLoading(true)
+				const [empleadosData, , productosData] = await Promise.all([
+					UsuariosService.getUsuariosPorRol('EMPLEADO'),
+					UsuariosService.getUsuariosPorRol('CLIENTE'),
+					ProductosService.getProductos(),
+				])
+
+				setEmpleados(empleadosData || [])
+				setProductos(productosData || [])
+				setError(null)
+			} catch (err) {
+				setError(err instanceof Error ? err.message : 'Error cargando datos')
+				console.error('Error loading admin data:', err)
+			} finally {
+				setLoading(false)
+			}
+		}
+
+		loadData()
+	}, [])
+
 	const sectionTitles = {
 		dashboard: {
 			title: 'Dashboard General',
@@ -317,12 +344,12 @@ export default function AdminPrincipal() {
 		},
 	} as const
 
-	const activeEmployees = employees.filter((employee) => employee.status === 'Activo').length
-	const lowStockItems = getLowStockItems().length
-	const pendingRequests = getPendingRequests().length
+	const activeEmployees = empleados.filter((employee) => employee.estado === 'ACTIVO').length
+	const lowStockItems = productos.filter((p) => p.stock < 10).length
 	const monthlySales = clientBenefits.reduce((sum, client) => sum + client.annualSpend, 0) / 12
 	const averageTicket = clientBenefits.reduce((sum, client) => sum + client.annualSpend, 0) / clientBenefits.reduce((sum, client) => sum + client.purchases, 0)
 	const discountedClients = clientBenefits.filter((client) => client.discount >= 8).length
+	const pendingRequests = 0 // Por ahora 0, puede ajustarse si hay una API para solicitudes
 
 	const renderSectionContent = () => {
 		switch (section) {
@@ -335,6 +362,12 @@ export default function AdminPrincipal() {
 			case 'clientes':
 				return <Usuarios />
 			default:
+				if (loading) {
+					return <p style={{ padding: '20px', textAlign: 'center' }}>Cargando dashboard...</p>
+				}
+				if (error) {
+					return <p style={{ padding: '20px', textAlign: 'center', color: 'red' }}>Error: {error}</p>
+				}
 				return (
 					<>
 						<section className="admin-metrics">

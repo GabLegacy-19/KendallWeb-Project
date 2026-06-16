@@ -1,8 +1,25 @@
 KendallWeb - Endpoints para pruebas en Postman, no cambien nada gente
 URL: http://localhost:8080
 
+----------AUTENTICACION----------
+
 POST /api/auth/register
 Proposito: Registrar un usuario.
+Rol: Publico.
+JSON request:
+{
+	"nombres": "Juan Carlos",
+	"apellidos": "Perez Lopez",
+	"email": "juan@gmail.com",
+	"password": "12345678",
+	"dni": "12345678",
+	"telefono": "999888777",
+	"direccion": "Av. Central 123",
+	"zonaId": 1
+}
+
+POST /api/auth/solicitud-empleado
+Proposito: Enviar solicitud para crear un usuario empleado.
 Rol: Publico.
 JSON request:
 {
@@ -53,6 +70,34 @@ GET /api/productos/categoria/{categoriaId}
 Proposito: Listar productos por categoria.
 Rol: Publico.
 
+POST /api/productos
+Proposito: Crear un producto.
+Rol: ADMIN, EMPLEADO.
+JSON request:
+{
+	"nombre": "Mango Kent",
+	"descripcion": "Mango fresco",
+	"precio": 7.5,
+	"stock": 50,
+	"categoriaId": 1
+}
+
+PUT /api/productos/{id}
+Proposito: Actualizar un producto.
+Rol: ADMIN, EMPLEADO.
+JSON request:
+{
+	"nombre": "Mango Ataulfo",
+	"descripcion": "Mango premium",
+	"precio": 8.0,
+	"stock": 40,
+	"categoriaId": 1
+}
+
+DELETE /api/productos/{id}
+Proposito: Eliminar un producto.
+Rol: ADMIN, EMPLEADO.
+
 ----------PEDIDOS----------
 
 POST /api/pedidos
@@ -77,6 +122,27 @@ JSON request:
 GET /api/pedidos/mis-pedidos
 Proposito: Listar pedidos del usuario autenticado.
 Rol: ADMIN, EMPLEADO, CLIENTE.
+
+GET /api/pedidos/empleado/mis-pedidos
+Proposito: Listar pedidos asignados al empleado autenticado.
+Rol: EMPLEADO.
+
+GET /api/pedidos/dia
+Proposito: Listar pedidos del dia.
+Rol: ADMIN, EMPLEADO.
+
+GET /api/pedidos/estado/{estado}
+Proposito: Listar pedidos por estado.
+Rol: ADMIN, EMPLEADO.
+
+POST /api/pedidos/{id}/cancelacion
+Proposito: Solicitar la cancelación de un pedido.
+Rol: ADMIN, EMPLEADO, CLIENTE.
+JSON request:
+{
+	"motivo": "El cliente desea cancelar",
+	"descripcion": "Cambio de plan"
+}
 
 GET /api/pedidos/{id}
 Proposito: Obtener un pedido por ID.
@@ -128,6 +194,22 @@ JSON request:
 	"codigoOperacion": "OP-987654"
 }
 
+GET /api/pagos
+Proposito: Listar pagos.
+Rol: ADMIN, EMPLEADO, CLIENTE.
+
+GET /api/pagos/pedido/{pedidoId}
+Proposito: Obtener el pago asociado a un pedido.
+Rol: ADMIN, EMPLEADO, CLIENTE.
+
+PUT /api/pagos/{pagoId}/estado
+Proposito: Actualizar el estado de un pago.
+Rol: ADMIN, EMPLEADO, CLIENTE.
+JSON request:
+{
+	"estado": "PAGADO"
+}
+
 JSON response:
 {
 	"id": 50,
@@ -141,14 +223,18 @@ JSON response:
 	"creadoEn": "2026-06-05T10:20:00Z"
 }
 
-GET /api/pagos/pedido/{pedidoId}
-Proposito: Obtener el pago asociado a un pedido.
-Rol: ADMIN, EMPLEADO, CLIENTE.
-
 ----------USUARIOS----------
 
 GET /api/usuarios
 Proposito: Listar usuarios.
+Rol: ADMIN, EMPLEADO.
+
+GET /api/usuarios/perfil
+Proposito: Obtener perfil del usuario autenticado.
+Rol: ADMIN, EMPLEADO, CLIENTE.
+
+GET /api/usuarios/rol/{rolNombre}
+Proposito: Listar usuarios por rol.
 Rol: ADMIN, EMPLEADO.
 
 GET /api/usuarios/{id}
@@ -158,6 +244,40 @@ Rol: ADMIN, EMPLEADO.
 GET /api/usuarios/estado/{estado}
 Proposito: Listar usuarios por estado.
 Rol: ADMIN, EMPLEADO.
+
+POST /api/usuarios
+Proposito: Crear un usuario.
+Rol: ADMIN.
+JSON request:
+{
+	"nombres": "Maria",
+	"apellidos": "Gomez Perez",
+	"email": "maria@gmail.com",
+	"password": "12345678",
+	"dni": "87654321",
+	"telefono": "999111222",
+	"direccion": "Av. Lima 456",
+	"zonaId": 1,
+	"rolId": 2
+}
+
+PUT /api/usuarios/{id}
+Proposito: Actualizar un usuario.
+Rol: ADMIN.
+JSON request:
+{
+	"nombres": "Maria",
+	"apellidos": "Gomez Perez",
+	"telefono": "999111222",
+	"direccion": "Av. Lima 456",
+	"zonaId": 1,
+	"rolId": 2,
+	"estado": "ACTIVO"
+}
+
+DELETE /api/usuarios/{id}
+Proposito: Eliminar un usuario.
+Rol: ADMIN.
 
 JSON response de ejemplo para usuarios:
 [
@@ -207,3 +327,27 @@ JSON response de ejemplo para inventarios:
 		"estado": "BAJO_STOCK"
 	}
 ]
+
+POST /api/inventarios/{inventarioId}/reposicionar
+Proposito: Reposicionar stock de inventario.
+Rol: ADMIN, EMPLEADO.
+JSON request:
+{
+	"cantidad": 20,
+	"motivo": "Reposición de stock"
+}
+
+----------AI----------
+
+POST /api/ai/recommend
+Proposito: Obtener recomendación de IA.
+Rol: ADMIN, EMPLEADO, CLIENTE.
+JSON request:
+{
+	"prompt": "Recomienda un producto según mis preferencias"
+}
+
+JSON response de ejemplo:
+{
+	"texto": "Te recomendamos probar el Mango Kent..."
+}

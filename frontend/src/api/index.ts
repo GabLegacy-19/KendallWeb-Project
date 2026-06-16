@@ -1,0 +1,6 @@
+export { ApiClient } from './client'
+export { AuthService } from './auth'
+export { ProductosService } from './productos'
+export { UsuariosService } from './usuarios'
+export { PedidosService } from './pedidos'
+export type { AuthResponse, Usuario, Producto, Categoria, Pedido, PedidoItem, CarritoItem } from './types'
