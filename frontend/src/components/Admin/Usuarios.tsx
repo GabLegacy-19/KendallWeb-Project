@@ -131,7 +131,7 @@ export default function Usuarios() {
 										</div>
 										<div>
 											<span>Cédula</span>
-											<strong>{usuario.cedula || 'N/A'}</strong>
+											<strong>{usuario.dni || usuario.cedula || 'N/A'}</strong>
 										</div>
 										<div>
 											<button

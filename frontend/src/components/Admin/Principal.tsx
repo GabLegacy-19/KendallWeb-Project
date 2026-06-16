@@ -4,8 +4,6 @@ import './Principal.css'
 import {
 	clientBenefits,
 	formatCurrency,
-	getLowStockItems,
-	getPendingRequests,
 } from './adminData'
 import Empleados from './Empleados'
 import InventarioGlobal from './Inventario_Global'
@@ -296,7 +294,6 @@ export default function AdminPrincipal() {
 	const [section, setSection] = useState<'dashboard' | 'empleados' | 'inventario' | 'solicitudes' | 'clientes'>('dashboard')
 	const [empleados, setEmpleados] = useState<any[]>([])
 	const [productos, setProductos] = useState<any[]>([])
-	const [usuarios, setUsuarios] = useState<any[]>([])
 	const [loading, setLoading] = useState(true)
 	const [error, setError] = useState<string | null>(null)
 
@@ -304,14 +301,13 @@ export default function AdminPrincipal() {
 		async function loadData() {
 			try {
 				setLoading(true)
-				const [empleadosData, usuariosData, productosData] = await Promise.all([
+				const [empleadosData, , productosData] = await Promise.all([
 					UsuariosService.getUsuariosPorRol('EMPLEADO'),
 					UsuariosService.getUsuariosPorRol('CLIENTE'),
 					ProductosService.getProductos(),
 				])
 
 				setEmpleados(empleadosData || [])
-				setUsuarios(usuariosData || [])
 				setProductos(productosData || [])
 				setError(null)
 			} catch (err) {

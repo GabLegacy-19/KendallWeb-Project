@@ -1,42 +1,71 @@
 import { ApiClient } from './client'
-import type { Pedido, PedidoItem } from './types'
+import type { Pedido } from './types'
 
 export interface CrearPedidoPayload {
-  clienteId: number
+  clienteId?: number
+  direccionEntrega: string
+  zonaId: number
   items: {
     productoId: number
     cantidad: number
-    precio: number
+    precio?: number
   }[]
+}
+
+function normalizePedido(pedido: Pedido): Pedido {
+  return {
+    ...pedido,
+    fechaCreacion: pedido.fechaCreacion || pedido.creadoEn,
+    items: pedido.items || pedido.detalles?.map((detalle) => ({
+      productoId: detalle.productoId,
+      cantidad: detalle.cantidad,
+      precio: detalle.precioUnitario,
+      producto: detalle.producto,
+    })) || [],
+  }
 }
 
 export class PedidosService {
   static async crearPedido(payload: CrearPedidoPayload): Promise<Pedido> {
-    return ApiClient.post<Pedido>('/pedidos', payload)
+    const pedido = await ApiClient.post<Pedido>('/pedidos', {
+      direccionEntrega: payload.direccionEntrega,
+      zonaId: payload.zonaId,
+      items: payload.items.map((item) => ({
+        productoId: item.productoId,
+        cantidad: item.cantidad,
+      })),
+    })
+    return normalizePedido(pedido)
   }
 
   static async getMisPedidos(): Promise<Pedido[]> {
-    return ApiClient.get<Pedido[]>('/pedidos/mis-pedidos')
+    const pedidos = await ApiClient.get<Pedido[]>('/pedidos/mis-pedidos')
+    return pedidos.map(normalizePedido)
   }
 
   static async getPedidosEmpleado(): Promise<Pedido[]> {
-    return ApiClient.get<Pedido[]>('/pedidos/empleado/mis-pedidos')
+    const pedidos = await ApiClient.get<Pedido[]>('/pedidos/empleado/mis-pedidos')
+    return pedidos.map(normalizePedido)
   }
 
   static async getPedidosDia(): Promise<Pedido[]> {
-    return ApiClient.get<Pedido[]>('/pedidos/dia')
+    const pedidos = await ApiClient.get<Pedido[]>('/pedidos/dia')
+    return pedidos.map(normalizePedido)
   }
 
   static async getPedidosPorEstado(estado: string): Promise<Pedido[]> {
-    return ApiClient.get<Pedido[]>(`/pedidos/estado/${estado}`)
+    const pedidos = await ApiClient.get<Pedido[]>(`/pedidos/estado/${estado}`)
+    return pedidos.map(normalizePedido)
   }
 
   static async getPedidoPorId(id: number): Promise<Pedido> {
-    return ApiClient.get<Pedido>(`/pedidos/${id}`)
+    const pedido = await ApiClient.get<Pedido>(`/pedidos/${id}`)
+    return normalizePedido(pedido)
   }
 
   static async getPedidosPorCliente(clienteId: number): Promise<Pedido[]> {
-    return ApiClient.get<Pedido[]>(`/pedidos/cliente/${clienteId}`)
+    const pedidos = await ApiClient.get<Pedido[]>(`/pedidos/cliente/${clienteId}`)
+    return pedidos.map(normalizePedido)
   }
 
   static async solicitarCancelacion(
@@ -44,13 +73,15 @@ export class PedidosService {
     motivo: string,
     comentario: string,
   ): Promise<Pedido> {
-    return ApiClient.post<Pedido>(`/pedidos/${id}/cancelacion`, {
+    const pedido = await ApiClient.post<Pedido>(`/pedidos/${id}/cancelacion`, {
       motivo,
       comentario,
     })
+    return normalizePedido(pedido)
   }
 
   static async actualizarEstado(id: number, estado: string): Promise<Pedido> {
-    return ApiClient.put<Pedido>(`/pedidos/${id}/estado`, { estado })
+    const pedido = await ApiClient.put<Pedido>(`/pedidos/${id}/estado`, { estado })
+    return normalizePedido(pedido)
   }
 }

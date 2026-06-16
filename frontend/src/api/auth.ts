@@ -46,8 +46,9 @@ export class AuthService {
     apellidos: string,
     email: string,
     password: string,
-    cedula: string,
+    dni: string,
     telefono: string,
+    direccion: string,
     zonaId: number,
   ): Promise<AuthResponse> {
     return ApiClient.post<AuthResponse>('/auth/solicitud-empleado', {
@@ -55,8 +56,9 @@ export class AuthService {
       apellidos,
       email,
       password,
-      cedula,
+      dni,
       telefono,
+      direccion,
       zonaId,
     })
   }

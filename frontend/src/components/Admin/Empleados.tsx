@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import './Empleados.css'
-import { formatDate, type EmployeeRecord } from './adminData'
+import { formatDate } from './adminData'
 import { UsuariosService } from '../../api'
 
 function EmployeeIcon() {
@@ -40,12 +40,6 @@ const employeeInitials = (name: string) =>
 		.map((part) => part[0])
 		.join('')
 		.toUpperCase()
-
-const statusClassMap: Record<EmployeeRecord['status'], string> = {
-	Activo: 'admin-employees__status--active',
-	'En evaluación': 'admin-employees__status--review',
-	Vacaciones: 'admin-employees__status--leave',
-}
 
 export default function Empleados() {
 	const [employeeList, setEmployeeList] = useState<any[]>([])

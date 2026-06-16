@@ -1,4 +1,4 @@
-const BASE_URL = 'http://localhost:8080/api'
+const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api'
 
 export class ApiClient {
   private static baseUrl = BASE_URL
@@ -33,17 +33,32 @@ export class ApiClient {
     })
 
     if (!response.ok) {
-      let errorData: any = {}
+      let errorMessage = `HTTP ${response.status}`
       try {
-        errorData = await response.json()
-      } catch (e) {
-        // Response is not JSON
+        const contentType = response.headers.get('content-type') || ''
+        if (contentType.includes('application/json')) {
+          const errorData = await response.json()
+          errorMessage = errorData?.message || errorData?.error || errorMessage
+        } else {
+          const text = await response.text()
+          errorMessage = text || errorMessage
+        }
+      } catch {
+        // Keep the generic HTTP error if the response body cannot be read.
       }
-      const errorMessage = errorData?.message || errorData?.error || `HTTP ${response.status}`
       throw new Error(errorMessage)
     }
 
-    const data = await response.json()
+    if (response.status === 204) {
+      return undefined as T
+    }
+
+    const text = await response.text()
+    if (!text) {
+      return undefined as T
+    }
+
+    const data = JSON.parse(text)
     return data
   }
 

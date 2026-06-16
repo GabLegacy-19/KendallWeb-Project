@@ -41,6 +41,10 @@ function formatReceiptDate() {
   }).format(new Date())
 }
 
+function getCategoriaNombre(categoria: { nombre: string } | string | undefined) {
+  return typeof categoria === 'string' ? categoria : categoria?.nombre
+}
+
 function ReceiptPanel({
   receipt,
   onGoTracking,
@@ -173,22 +177,26 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
         ])
 
         // Convertir productos del backend al formato esperado
-        const productsFormatted: Product[] = productosData.map((p) => ({
-          id: String(p.id),
-          name: p.nombre,
-          brand: p.categoria?.nombre || 'Kendall',
-          category: p.categoria?.nombre || 'General',
-          price: p.precio,
-          originalPrice: p.precioOriginal,
-          discount: p.descuento,
-          rating: 4.5,
-          reviewCount: 0,
-          image: p.imagen || 'https://images.unsplash.com/photo-1648712789651-67268f1bb4bd?auto=format&fit=crop&w=900&q=80',
-          crops: [],
-          inStock: p.stock > 0,
-          lowStock: p.stock < 10,
-          unit: 'Por unidad',
-        }))
+        const productsFormatted: Product[] = productosData.map((p) => {
+          const categoriaNombre = getCategoriaNombre(p.categoria)
+
+          return {
+            id: String(p.id),
+            name: p.nombre,
+            brand: categoriaNombre || 'Kendall',
+            category: categoriaNombre || 'General',
+            price: p.precio,
+            originalPrice: p.precioOriginal,
+            discount: p.descuento,
+            rating: 4.5,
+            reviewCount: 0,
+            image: p.imagen || 'https://images.unsplash.com/photo-1648712789651-67268f1bb4bd?auto=format&fit=crop&w=900&q=80',
+            crops: [],
+            inStock: p.stock > 0,
+            lowStock: p.stock < 10,
+            unit: 'Por unidad',
+          }
+        })
 
         setProducts(productsFormatted)
         setOrderHistory(pedidosData)
@@ -215,7 +223,7 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
     }
 
     return products.filter((product) => product.category.toLowerCase() === activeCategory.toLowerCase())
-  }, [activeCategory])
+  }, [activeCategory, products])
 
   const cartCount = variant === 'guest' ? 0 : cartItems.reduce((total, item) => total + item.quantity, 0)
 
@@ -261,14 +269,15 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
       // Crear pedido en el backend
       const pedidoPayload = {
         clienteId: usuario.id,
+        direccionEntrega: usuario.direccion || 'Direccion no registrada',
+        zonaId: usuario.zonaId || 1,
         items: cartItems.map((item) => ({
           productoId: parseInt(item.product.id),
           cantidad: item.quantity,
-          precio: item.product.price,
         })),
       }
 
-      const pedidoCreado = await PedidosService.crearPedido(pedidoPayload)
+      await PedidosService.crearPedido(pedidoPayload)
 
       // Generar recibo
       const serial = buildReceiptStamp()
