@@ -833,7 +833,17 @@ Response `200`:
 
 - El frontend debe enviar `Authorization: Bearer <token>` en todas las rutas protegidas.
 - Los endpoints de catálogo como `/api/productos` y `/api/categorias` pueden usarse sin autenticación para cargar el catálogo.
+- Los endpoints de administración e inventario requieren rol `ADMIN`.
+- Los endpoints de pedidos y pagos requieren rol `CLIENTE` o `EMPLEADO` según corresponda.
+- El endpoint de solicitud de empleado es público, pero el registro de usuario normal requiere rol `CLIENTE` por defecto al momento de registrarse por primera vez.
+- Solo el admin puede cambiar el rol de un usuario a `EMPLEADO` o `ADMIN` desde la ruta de actualización de usuario.
+- El cliente debe poder chatear con el empleado asignado a su pedido, pero esto se implementaría en el frontend usando WebSockets o similar, no es parte de esta API REST.
+- Solo el admin puede aceptar o rechazar solicitudes de empleado, lo que cambia el rol del usuario a `EMPLEADO` si es aceptado.
+- El endpoint de IA es público para que el frontend pueda usarlo para recomendaciones sin necesidad de autenticación, pero se puede proteger si se desea limitar su uso.
+- La IA es solo para el rol `CLIENTE` pero no guarda historial de consultas, es decir, no se asocia a un usuario específico.
 - Los pedidos y pagos dependen de la sesión de usuario autenticada.
 - Los roles y zonas se usan para el registro y para filtrar/validar usuarios.
 
+## Tecnologías del backend
 
+-
