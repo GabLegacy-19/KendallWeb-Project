@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import './Empleados.css'
-import { employees, formatDate, type EmployeeRecord } from './adminData'
+import { formatDate, type EmployeeRecord } from './adminData'
+import { UsuariosService } from '../../api'
 
 function EmployeeIcon() {
 	return (
@@ -47,8 +48,27 @@ const statusClassMap: Record<EmployeeRecord['status'], string> = {
 }
 
 export default function Empleados() {
-	const [employeeList, setEmployeeList] = useState(employees)
+	const [employeeList, setEmployeeList] = useState<any[]>([])
 	const [query, setQuery] = useState('')
+	const [loading, setLoading] = useState(true)
+	const [error, setError] = useState<string | null>(null)
+
+	useEffect(() => {
+		async function loadEmployees() {
+			try {
+				const empleados = await UsuariosService.getUsuariosPorRol('EMPLEADO')
+				setEmployeeList(empleados || [])
+				setError(null)
+			} catch (err) {
+				setError(err instanceof Error ? err.message : 'Error cargando empleados')
+				console.error('Error loading employees:', err)
+			} finally {
+				setLoading(false)
+			}
+		}
+
+		loadEmployees()
+	}, [])
 
 	const filteredEmployees = useMemo(() => {
 		const normalizedQuery = query.trim().toLowerCase()
@@ -59,30 +79,32 @@ export default function Empleados() {
 
 		return employeeList.filter((employee) => {
 			const searchableText = [
-				employee.name,
-				employee.position,
-				employee.area,
-				employee.branch,
+				employee.nombres,
+				employee.apellidos,
 				employee.email,
-				employee.status,
+				employee.estado,
 			].join(' ').toLowerCase()
 
 			return searchableText.includes(normalizedQuery)
 		})
 	}, [employeeList, query])
 
-	const activeEmployees = employeeList.filter((employee) => employee.status === 'Activo').length
-	const reviewedEmployees = employeeList.filter((employee) => employee.status === 'En evaluación').length
-	const vacationEmployees = employeeList.filter((employee) => employee.status === 'Vacaciones').length
+	const activeEmployees = employeeList.filter((employee) => employee.estado === 'ACTIVO').length
+	const inactiveEmployees = employeeList.filter((employee) => employee.estado !== 'ACTIVO').length
 
-	const handleDelete = (id: number) => {
+	const handleDelete = async (id: number) => {
 		const employee = employeeList.find((item) => item.id === id)
 		if (!employee) {
 			return
 		}
 
-		if (confirm(`¿Eliminar a ${employee.name} de la lista de empleados?`)) {
-			setEmployeeList((current) => current.filter((item) => item.id !== id))
+		if (confirm(`¿Eliminar a ${employee.nombres} de la lista de empleados?`)) {
+			try {
+				await UsuariosService.eliminarUsuario(id)
+				setEmployeeList((current) => current.filter((item) => item.id !== id))
+			} catch (err) {
+				alert('Error al eliminar empleado: ' + (err instanceof Error ? err.message : 'Error desconocido'))
+			}
 		}
 	}
 
@@ -111,12 +133,12 @@ export default function Empleados() {
 					<strong>{activeEmployees}</strong>
 				</article>
 				<article>
-					<span>En evaluación</span>
-					<strong>{reviewedEmployees}</strong>
+					<span>Inactivos</span>
+					<strong>{inactiveEmployees}</strong>
 				</article>
 				<article>
-					<span>Vacaciones</span>
-					<strong>{vacationEmployees}</strong>
+					<span>Total</span>
+					<strong>{employeeList.length}</strong>
 				</article>
 			</div>
 
@@ -131,54 +153,66 @@ export default function Empleados() {
 			</label>
 
 			<div className="admin-employees__table-wrap">
-				<table className="admin-employees__table">
-					<thead>
-						<tr>
-							<th>Empleado</th>
-							<th>Área</th>
-							<th>Sede</th>
-							<th>Turno</th>
-							<th>Ingreso</th>
-							<th>Estado</th>
-							<th>Acciones</th>
-						</tr>
-					</thead>
-					<tbody>
-						{filteredEmployees.map((employee) => (
-							<tr key={employee.id}>
-								<td>
-									<div className="admin-employees__person">
-										<span className="admin-employees__avatar">{employeeInitials(employee.name)}</span>
-										<div>
-											<strong>{employee.name}</strong>
-											<span>{employee.position}</span>
-											<small>{employee.email}</small>
-										</div>
-									</div>
-								</td>
-								<td>{employee.area}</td>
-								<td>{employee.branch}</td>
-								<td>{employee.shift}</td>
-								<td>{formatDate(employee.startDate)}</td>
-								<td>
-									<span className={`admin-employees__status ${statusClassMap[employee.status]}`}>
-										{employee.status}
-									</span>
-								</td>
-								<td>
-									<button
-										type="button"
-										className="admin-employees__delete"
-										onClick={() => handleDelete(employee.id)}
-									>
-										<TrashIcon />
-										Eliminar
-									</button>
-								</td>
+				{loading ? (
+					<p style={{ textAlign: 'center', padding: '20px' }}>Cargando empleados...</p>
+				) : error ? (
+					<p style={{ textAlign: 'center', padding: '20px', color: 'red' }}>Error: {error}</p>
+				) : filteredEmployees.length === 0 ? (
+					<p style={{ textAlign: 'center', padding: '20px' }}>No hay empleados registrados</p>
+				) : (
+					<table className="admin-employees__table">
+						<thead>
+							<tr>
+								<th>Empleado</th>
+								<th>Email</th>
+								<th>Teléfono</th>
+								<th>Registrado</th>
+								<th>Estado</th>
+								<th>Acciones</th>
 							</tr>
-						))}
-					</tbody>
-				</table>
+						</thead>
+						<tbody>
+							{filteredEmployees.map((employee) => (
+								<tr key={employee.id}>
+									<td>
+										<div className="admin-employees__person">
+											<span className="admin-employees__avatar">{employeeInitials(`${employee.nombres} ${employee.apellidos}`)}</span>
+											<div>
+												<strong>{employee.nombres} {employee.apellidos}</strong>
+												<span>ID: {employee.id}</span>
+											</div>
+										</div>
+									</td>
+									<td>{employee.email}</td>
+									<td>{employee.telefono || '-'}</td>
+									<td>{formatDate(employee.createdAt || new Date().toISOString())}</td>
+									<td>
+										<span style={{
+											padding: '4px 8px',
+											borderRadius: '4px',
+											fontSize: '0.85rem',
+											fontWeight: '600',
+											background: employee.estado === 'ACTIVO' ? '#dcfce7' : '#fecaca',
+											color: employee.estado === 'ACTIVO' ? '#16a34a' : '#dc2626',
+										}}>
+											{employee.estado}
+										</span>
+									</td>
+									<td>
+										<button
+											type="button"
+											className="admin-employees__delete"
+											onClick={() => handleDelete(employee.id)}
+										>
+											<TrashIcon />
+											Eliminar
+										</button>
+									</td>
+								</tr>
+							))}
+						</tbody>
+					</table>
+				)}
 			</div>
 		</section>
 	)

@@ -843,7 +843,15 @@ Response `200`:
 - La IA es solo para el rol `CLIENTE` pero no guarda historial de consultas, es decir, no se asocia a un usuario específico.
 - Los pedidos y pagos dependen de la sesión de usuario autenticada.
 - Los roles y zonas se usan para el registro y para filtrar/validar usuarios.
+- Existe un modo invitado para el catálogo, pero no para pedidos o pagos, ya que se requiere autenticación para esas acciones.
 
 ## Tecnologías del backend
 
--
+- Spring Boot
+- Spring Security con JWT
+- Spring Data JPA con Hibernate
+- PostgreSQL
+- Spring devtools
+- Spring Web
+- Spring websocket
+- Spring Actuator

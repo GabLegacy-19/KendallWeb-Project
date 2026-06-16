@@ -1,5 +1,6 @@
-import type { FormEvent } from 'react'
+﻿import type { FormEvent } from 'react'
 import { useState } from 'react'
+import { AuthService } from '../api'
 import './Login.css'
 
 type LoginProps = {
@@ -41,51 +42,11 @@ function LockIcon() {
 	)
 }
 
-function ShieldIcon() {
-	return (
-		<svg viewBox="0 0 24 24" aria-hidden="true">
-			<path d="M12 3 5 6v5c0 4.65 3.04 8.95 7 10 3.96-1.05 7-5.35 7-10V6l-7-3Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-			<path d="m9.2 12.2 1.8 1.8 3.8-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-		</svg>
-	)
-}
-
-function ClockIcon() {
-	return (
-		<svg viewBox="0 0 24 24" aria-hidden="true">
-			<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
-			<path d="M12 7.5V12l3 1.8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-		</svg>
-	)
-}
-
-function ChartIcon() {
-	return (
-		<svg viewBox="0 0 24 24" aria-hidden="true">
-			<path d="M4 19h16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-			<path d="M7 16v-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-			<path d="M12 16V8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-			<path d="M17 16v-3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-		</svg>
-	)
-}
-
 function LeafIcon() {
 	return (
 		<svg viewBox="0 0 24 24" aria-hidden="true">
 			<path d="M20 4c-7.5 0-14 4.5-14 11 0 3.2 2.3 5 5 5 6.5 0 11-6.5 11-16Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
 			<path d="M7 18c2-3.2 5.5-6.5 11-10" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-		</svg>
-	)
-}
-
-function GoogleMark() {
-	return (
-		<svg viewBox="0 0 24 24" aria-hidden="true">
-			<path d="M21.35 11.1H12v2.95h5.36a4.58 4.58 0 0 1-2.01 2.98v2.47h3.25c1.9-1.75 2.98-4.32 2.98-7.34 0-.7-.07-1.25-.23-2.06Z" fill="#4285F4" />
-			<path d="M12 21c2.7 0 4.96-.89 6.62-2.42l-3.25-2.47c-.9.6-2.05.96-3.37.96-2.58 0-4.78-1.74-5.56-4.1H3.06v2.58C4.7 18.76 8 21 12 21Z" fill="#34A853" />
-			<path d="M6.44 13.03A6.7 6.7 0 0 1 6.1 11c0-.72.12-1.42.34-2.03V6.39H3.06A10.98 10.98 0 0 0 1 11c0 1.77.43 3.44 1.18 4.9l4.26-2.87Z" fill="#FBBC05" />
-			<path d="M12 5.4c1.48 0 2.8.51 3.84 1.52l2.87-2.87C16.94 2.33 14.68 1.5 12 1.5c-4 0-7.3 2.24-8.94 5.5l3.38 2.62C7.22 6.86 9.42 5.4 12 5.4Z" fill="#EA4335" />
 		</svg>
 	)
 }
@@ -96,24 +57,86 @@ export default function Login({ onEnter }: LoginProps) {
 	const [password, setPassword] = useState('')
 	const [selectedRole, setSelectedRole] = useState<'cliente' | 'empleado' | 'admin'>('cliente')
 	const [showRegister, setShowRegister] = useState(false)
-	const [registerName, setRegisterName] = useState('')
+	const [registerNombres, setRegisterNombres] = useState('')
+	const [registerApellidos, setRegisterApellidos] = useState('')
 	const [registerEmail, setRegisterEmail] = useState('')
 	const [registerPassword, setRegisterPassword] = useState('')
+	const [registerDni, setRegisterDni] = useState('')
+	const [registerTelefono, setRegisterTelefono] = useState('')
+	const [registerDireccion, setRegisterDireccion] = useState('')
+	const [registerZonaId, setRegisterZonaId] = useState<number>(1)
+	const [loading, setLoading] = useState(false)
+	const [error, setError] = useState<string | null>(null)
 
-	function handleSubmit(event: FormEvent<HTMLFormElement>) {
+	async function handleSubmit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault()
-		onEnter?.(selectedRole)
+		setLoading(true)
+		setError(null)
+
+		try {
+			if (!email || !password) {
+				setError('Por favor ingresa email y contraseÃ±a')
+				return
+			}
+
+			const authResponse = await AuthService.login(email, password)
+			const usuario = authResponse?.usuario || AuthService.getUsuario()
+			const roleMap: Record<string, 'cliente' | 'empleado' | 'admin'> = {
+				'CLIENTE': 'cliente',
+				'EMPLEADO': 'empleado',
+				'ADMIN': 'admin',
+			}
+			const userRole = roleMap[usuario?.rol || 'CLIENTE'] || 'cliente'
+
+			// Si el rol seleccionado por el usuario no coincide con el rol real, rechazar el inicio de sesión
+			if (selectedRole !== userRole) {
+				AuthService.logout()
+				setError('El rol seleccionado no coincide con su cuenta. Inicio de sesión rechazado.')
+				return
+			}
+
+			onEnter?.(userRole)
+		} catch (err) {
+			setError(err instanceof Error ? err.message : 'Error al iniciar sesion')
+		} finally {
+			setLoading(false)
+		}
 	}
 
-	function handleRegisterSubmit(event: FormEvent<HTMLFormElement>) {
+	async function handleRegisterSubmit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault()
-		onEnter?.('cliente')
+		setLoading(true)
+		setError(null)
+
+		try {
+			if (!registerNombres || !registerApellidos || !registerEmail || !registerPassword || !registerDni || !registerTelefono || !registerDireccion || !registerZonaId) {
+				setError('Por favor completa todos los campos')
+				return
+			}
+
+			await AuthService.register(
+				registerNombres,
+				registerApellidos,
+				registerEmail,
+				registerPassword,
+				registerDni,
+				registerTelefono,
+				registerDireccion,
+				registerZonaId,
+			)
+
+			onEnter?.('cliente')
+		} catch (err) {
+			setError(err instanceof Error ? err.message : 'Error al registrarse')
+		} finally {
+			setLoading(false)
+		}
 	}
 
 	return (
 		<div className="login-page">
 			<main className="login-shell">
-				<section className="login-hero" aria-label="Presentación de Kendall Crop Chemical">
+				<section className="login-hero" aria-label="PresentaciÃ³n de Kendall Crop Chemical">
 					<div className="login-brand">
 						<div className="login-brand__swoosh" aria-hidden="true">
 							<svg viewBox="0 0 140 36">
@@ -127,9 +150,9 @@ export default function Login({ onEnter }: LoginProps) {
 					</div>
 
 					<div className="login-hero__copy">
-						<p className="login-kicker">Acceso centralizado</p>
-						<h2>Controla tus operaciones con una vista clara y segura.</h2>
-						<p>Inicia sesión para revisar datos, administrar procesos y seguir el ritmo del campo en un solo lugar.</p>
+						<p className="login-kicker">Te ayudamos a cuidar tu campo</p>
+						<h2>Agroquimicos y fertilizantes</h2>
+						<p>Inicia sesiÃ³n para revisar datos, administrar procesos y seguir el ritmo del campo en un solo lugar.</p>
 					</div>
 
 					<div className="login-badge" aria-hidden="true">
@@ -137,7 +160,7 @@ export default function Login({ onEnter }: LoginProps) {
 					</div>
 				</section>
 
-				<section className="login-card" aria-label="Formulario de inicio de sesión">
+				<section className="login-card" aria-label="Formulario de inicio de sesiÃ³n">
 					<div className="login-card__icon" aria-hidden="true">
 						<span>
 							<LeafIcon />
@@ -146,20 +169,40 @@ export default function Login({ onEnter }: LoginProps) {
 
 					<h2>{showRegister ? 'Crear cuenta' : 'Bienvenido'}</h2>
 					<p className="login-card__subtitle">
-						{showRegister ? 'Regístrate para empezar a comprar' : 'Elige tu acceso y continúa'}
+						{showRegister ? 'RegÃ­strate para empezar a comprar' : 'Elige tu acceso y continÃºa'}
 					</p>
 
-					<div className="login-role-switch" role="tablist" aria-label="Tipo de acceso">
-						<button type="button" className={selectedRole === 'cliente' ? 'login-role-switch__active' : ''} onClick={() => setSelectedRole('cliente')}>
-							Cliente
-						</button>
-						<button type="button" className={selectedRole === 'empleado' ? 'login-role-switch__active' : ''} onClick={() => setSelectedRole('empleado')}>
-							Empleado
-						</button>
-						<button type="button" className={selectedRole === 'admin' ? 'login-role-switch__active' : ''} onClick={() => setSelectedRole('admin')}>
-							Admin
-						</button>
-					</div>
+					{error && (
+						<div style={{
+							background: '#fee2e2',
+							color: '#991b1b',
+							padding: '12px',
+							borderRadius: '8px',
+							marginBottom: '12px',
+							fontSize: '0.9rem',
+							textAlign: 'center',
+						}}>
+							{error}
+						</div>
+					)}
+
+					{!showRegister && (
+						<div className="login-role-switch" role="tablist" aria-label="Tipo de acceso">
+							<div
+								className="login-role-switch__indicator"
+								style={{ left: selectedRole === 'cliente' ? '0%' : selectedRole === 'empleado' ? '33.333%' : '66.666%' }}
+							/>
+							<button type="button" aria-pressed={selectedRole === 'cliente'} className={selectedRole === 'cliente' ? 'login-role-switch__item login-role-switch__item--active' : 'login-role-switch__item'} onClick={() => setSelectedRole('cliente')}>
+								Cliente
+							</button>
+							<button type="button" aria-pressed={selectedRole === 'empleado'} className={selectedRole === 'empleado' ? 'login-role-switch__item login-role-switch__item--active' : 'login-role-switch__item'} onClick={() => setSelectedRole('empleado')}>
+								Empleado
+							</button>
+							<button type="button" aria-pressed={selectedRole === 'admin'} className={selectedRole === 'admin' ? 'login-role-switch__item login-role-switch__item--active' : 'login-role-switch__item'} onClick={() => setSelectedRole('admin')}>
+								Admin
+							</button>
+						</div>
+					)}
 
 					{showRegister ? (
 						<form className="login-form" onSubmit={handleRegisterSubmit}>
@@ -169,9 +212,23 @@ export default function Login({ onEnter }: LoginProps) {
 								</span>
 								<input
 									type="text"
-									placeholder="Nombre completo"
-									value={registerName}
-									onChange={(event) => setRegisterName(event.target.value)}
+									placeholder="Nombre(s)"
+									value={registerNombres}
+									onChange={(event) => setRegisterNombres(event.target.value)}
+									disabled={loading}
+								/>
+							</label>
+
+							<label className="login-field">
+								<span className="login-field__icon" aria-hidden="true">
+									<UserIcon />
+								</span>
+								<input
+									type="text"
+									placeholder="Apellido(s)"
+									value={registerApellidos}
+									onChange={(event) => setRegisterApellidos(event.target.value)}
+									disabled={loading}
 								/>
 							</label>
 
@@ -184,7 +241,62 @@ export default function Login({ onEnter }: LoginProps) {
 									placeholder="Correo electrónico"
 									value={registerEmail}
 									onChange={(event) => setRegisterEmail(event.target.value)}
+									disabled={loading}
 								/>
+							</label>
+
+							<label className="login-field">
+								<span className="login-field__icon" aria-hidden="true">
+									<UserIcon />
+								</span>
+								<input
+									type="text"
+									placeholder="DNI"
+									value={registerDni}
+									onChange={(event) => setRegisterDni(event.target.value)}
+									disabled={loading}
+								/>
+							</label>
+
+							<label className="login-field">
+								<span className="login-field__icon" aria-hidden="true">
+									<UserIcon />
+								</span>
+								<input
+									type="tel"
+									placeholder="Teléfono"
+									value={registerTelefono}
+									onChange={(event) => setRegisterTelefono(event.target.value)}
+									disabled={loading}
+								/>
+							</label>
+
+							<label className="login-field">
+								<span className="login-field__icon" aria-hidden="true">
+									<UserIcon />
+								</span>
+								<input
+									type="text"
+									placeholder="Dirección"
+									value={registerDireccion}
+									onChange={(event) => setRegisterDireccion(event.target.value)}
+									disabled={loading}
+								/>
+							</label>
+
+							<label className="login-field">
+								<span className="login-field__icon" aria-hidden="true">
+									<UserIcon />
+								</span>
+								<select
+									value={registerZonaId}
+									onChange={(event) => setRegisterZonaId(Number(event.target.value))}
+									disabled={loading}
+								>
+									<option value={1}>Norte chico</option>
+									<option value={2}>La libertad</option>
+									<option value={3}>Ancash</option>
+								</select>
 							</label>
 
 							<label className="login-field">
@@ -196,11 +308,24 @@ export default function Login({ onEnter }: LoginProps) {
 									placeholder="Contraseña"
 									value={registerPassword}
 									onChange={(event) => setRegisterPassword(event.target.value)}
+									disabled={loading}
 								/>
 							</label>
 
-							<button type="submit" className="login-button">
-								Crear cuenta
+							<button type="submit" className="login-button" disabled={loading}>
+								{loading ? 'Creando cuenta...' : 'Crear cuenta'}
+							</button>
+
+							<button
+								type="button"
+								onClick={() => {
+									setShowRegister(false)
+									setError(null)
+								}}
+								style={{ background: 'transparent', border: 'none', color: '#2f7a3e', cursor: 'pointer', marginTop: '8px' }}
+								disabled={loading}
+							>
+								Volver al login
 							</button>
 						</form>
 					) : (
@@ -215,6 +340,7 @@ export default function Login({ onEnter }: LoginProps) {
 									value={email}
 									onChange={(event) => setEmail(event.target.value)}
 									autoComplete="email"
+									disabled={loading}
 								/>
 							</label>
 
@@ -228,12 +354,14 @@ export default function Login({ onEnter }: LoginProps) {
 									value={password}
 									onChange={(event) => setPassword(event.target.value)}
 									autoComplete="current-password"
+									disabled={loading}
 								/>
 								<button
 									type="button"
 									className="login-field__toggle"
 									onClick={() => setShowPassword((currentValue) => !currentValue)}
 									aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+									disabled={loading}
 								>
 									<EyeIcon hidden={showPassword} />
 								</button>
@@ -241,77 +369,42 @@ export default function Login({ onEnter }: LoginProps) {
 
 							<div className="login-actions">
 								<label className="login-remember">
-									<input type="checkbox" />
+									<input type="checkbox" disabled={loading} />
 									<span>Recordarme</span>
 								</label>
 
-								<a href="#" className="login-link">
+								<a href="#" className="login-link" onClick={(e) => { e.preventDefault() }}>
 									¿Olvidaste tu contraseña?
 								</a>
 							</div>
 
-							<button type="submit" className="login-button">
-								{selectedRole === 'empleado' ? 'Ingresar como empleado' : selectedRole === 'admin' ? 'Ingresar como admin' : 'Iniciar sesión'}
+							<button type="submit" className="login-button" disabled={loading}>
+								{loading ? 'Iniciando sesion...' : selectedRole === 'empleado' ? 'Ingresar como empleado' : selectedRole === 'admin' ? 'Ingresar como admin' : 'Iniciar sesion'}
 							</button>
 						</form>
 					)}
 
-					<div className="login-divider">
-						<span />
-						<p>o continúa con</p>
-						<span />
-					</div>
-
-					<button type="button" className="login-google">
-						<GoogleMark />
-						<span>Continuar con Google</span>
+			{!showRegister && (
+				<div className="login-bottom-row">
+					<button
+						type="button"
+						className="login-register-link"
+						onClick={() => {
+							setShowRegister(true)
+							setError(null)
+						}}
+						disabled={loading}
+					>
+						Crear cuenta
 					</button>
 
-					<div className="login-bottom-row">
-						<button type="button" className="login-register-link" onClick={() => setShowRegister(true)}>
-							Crear cuenta
-						</button>
-
-						<button type="button" className="login-guest" onClick={() => onEnter?.('invitado')}>
-							Entrar como invitado
-						</button>
-					</div>
-				</section>
-			</main>
-
-			<footer className="login-footer">
-				<article>
-					<ShieldIcon />
-					<div>
-						<h3>Seguro</h3>
-						<p>Tu información está protegida</p>
-					</div>
-				</article>
-
-				<article>
-					<ClockIcon />
-					<div>
-						<h3>En tiempo real</h3>
-						<p>Datos actualizados al instante</p>
-					</div>
-				</article>
-
-				<article>
-					<ChartIcon />
-					<div>
-						<h3>Eficiente</h3>
-						<p>Gestiona tu negocio de forma simple</p>
-					</div>
-				</article>
-
-				<article>
-					<LeafIcon />
-					<div>
-						<h3>Sostenible</h3>
-						<p>Cuidamos el campo y el futuro</p>
-					</div>
-				</article>
-			</footer>
-		</div>
-	)
+					<button type="button" className="login-guest" onClick={() => onEnter?.('invitado')} disabled={loading}>
+						Entrar como invitado
+					</button>
+				</div>
+			)}
+		</section>
+		</main>
+	</div>
+)
 }

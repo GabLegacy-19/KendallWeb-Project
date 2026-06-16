@@ -1,7 +1,7 @@
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import ChatIA from './ChatIA'
-import { initialAiChat, initialTracking, initialVendorChat, orderHistory, products } from './mockData'
+import { initialAiChat, initialTracking, initialVendorChat } from './mockData'
 import Navbar from './Navbar'
 import Perfil from './Perfil'
 import ProductCart from './ProductCart'
@@ -12,6 +12,8 @@ import './SeccionPago.css'
 import './Perfil.css'
 import SeccionPago from './SeccionPago'
 import type { CartItem, ChatMessage, ClientSection, Product, PurchaseReceipt, TrackingStep } from './types'
+import type { Usuario } from '../../api/types'
+import { ProductosService, PedidosService, AuthService } from '../../api'
 
 type PrincipalProps = {
   variant?: 'cliente' | 'guest'
@@ -141,6 +143,67 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
   const [currentReceipt, setCurrentReceipt] = useState<PurchaseReceipt | null>(null)
   const [vendorMessages, setVendorMessages] = useState<ChatMessage[]>(initialVendorChat)
   const [aiMessages, setAiMessages] = useState<ChatMessage[]>(initialAiChat)
+  const [products, setProducts] = useState<Product[]>([])
+  const [orderHistory, setOrderHistory] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [usuario, setUsuario] = useState<Usuario | null>(AuthService.getUsuario())
+
+  function getZonaNombre(zonaId?: number) {
+    switch (zonaId) {
+      case 1:
+        return 'Norte chico'
+      case 2:
+        return 'La libertad'
+      case 3:
+        return 'Ancash'
+      default:
+        return 'Zona no registrada'
+    }
+  }
+
+  // Cargar productos del backend
+  useEffect(() => {
+    async function loadData() {
+      try {
+        setLoading(true)
+        const [productosData, pedidosData] = await Promise.all([
+          ProductosService.getProductos(),
+          variant !== 'guest' ? PedidosService.getMisPedidos() : Promise.resolve([]),
+        ])
+
+        // Convertir productos del backend al formato esperado
+        const productsFormatted: Product[] = productosData.map((p) => ({
+          id: String(p.id),
+          name: p.nombre,
+          brand: p.categoria?.nombre || 'Kendall',
+          category: p.categoria?.nombre || 'General',
+          price: p.precio,
+          originalPrice: p.precioOriginal,
+          discount: p.descuento,
+          rating: 4.5,
+          reviewCount: 0,
+          image: p.imagen || 'https://images.unsplash.com/photo-1648712789651-67268f1bb4bd?auto=format&fit=crop&w=900&q=80',
+          crops: [],
+          inStock: p.stock > 0,
+          lowStock: p.stock < 10,
+          unit: 'Por unidad',
+        }))
+
+        setProducts(productsFormatted)
+        setOrderHistory(pedidosData)
+        setError(null)
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Error cargando datos')
+        console.error('Error loading data:', err)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    loadData()
+    setUsuario(AuthService.getUsuario())
+  }, [variant])
 
   const filteredProducts = useMemo(() => {
     if (activeCategory === 'Todos') {
@@ -187,23 +250,47 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
     setCartItems((currentItems) => currentItems.filter((item) => item.product.id !== productId))
   }
 
-  function handleConfirmPayment(receiptData: Omit<PurchaseReceipt, 'receiptId' | 'orderId' | 'purchaseDate'>) {
-    const serial = buildReceiptStamp()
-    const orderId = `KD-${serial}`
-    const receiptId = `RCPT-${serial}`
+  async function handleConfirmPayment(receiptData: Omit<PurchaseReceipt, 'receiptId' | 'orderId' | 'purchaseDate'>) {
+    try {
+      const usuario = AuthService.getUsuario()
+      if (!usuario) {
+        setError('Usuario no autenticado')
+        return
+      }
 
-    setCurrentOrderId(orderId)
-    setCurrentReceipt({
-      receiptId,
-      orderId,
-      purchaseDate: formatReceiptDate(),
-      ...receiptData,
-    })
-    setTrackingSteps((steps) =>
-      steps.map((step, index) => (index < 2 ? { ...step, done: true } : { ...step, done: false })),
-    )
-    setCartItems([])
-    setCurrentSection('recibo')
+      // Crear pedido en el backend
+      const pedidoPayload = {
+        clienteId: usuario.id,
+        items: cartItems.map((item) => ({
+          productoId: parseInt(item.product.id),
+          cantidad: item.quantity,
+          precio: item.product.price,
+        })),
+      }
+
+      const pedidoCreado = await PedidosService.crearPedido(pedidoPayload)
+
+      // Generar recibo
+      const serial = buildReceiptStamp()
+      const orderId = `KD-${serial}`
+      const receiptId = `RCPT-${serial}`
+
+      setCurrentOrderId(orderId)
+      setCurrentReceipt({
+        receiptId,
+        orderId,
+        purchaseDate: formatReceiptDate(),
+        ...receiptData,
+      })
+      setTrackingSteps((steps) =>
+        steps.map((step, index) => (index < 2 ? { ...step, done: true } : { ...step, done: false })),
+      )
+      setCartItems([])
+      setCurrentSection('recibo')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error al procesar el pago')
+      console.error('Error confirming payment:', err)
+    }
   }
 
   function handleSendVendorMessage(text: string) {
@@ -233,6 +320,27 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
   }
 
   function renderSection() {
+    if (loading && currentSection === 'catalogo') {
+      return (
+        <main className="client-shell client-main-single" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '600px' }}>
+          <p>Cargando productos...</p>
+        </main>
+      )
+    }
+
+    if (error && currentSection === 'catalogo') {
+      return (
+        <main className="client-shell client-main-single" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '600px' }}>
+          <div style={{ textAlign: 'center', padding: '20px', background: '#fee2e2', color: '#991b1b', borderRadius: '8px' }}>
+            <p><strong>Error:</strong> {error}</p>
+            <button onClick={() => window.location.reload()} style={{ marginTop: '10px', padding: '8px 16px', background: '#991b1b', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
+              Reintentar
+            </button>
+          </div>
+        </main>
+      )
+    }
+
     if (variant === 'guest') {
       return (
         <ProductGrid
@@ -247,12 +355,29 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
 
     if (currentSection === 'catalogo') {
       return (
-        <ProductGrid
-          products={filteredProducts}
-          activeCategory={activeCategory}
-          onCategoryChange={setActiveCategory}
-          onAddToCart={handleAddToCart}
-        />
+        <main className="client-shell client-main-single">
+          <section className="client-welcome" style={{ marginBottom: '24px' }}>
+            <div>
+              <h1>Bienvenido{usuario ? `, ${usuario.nombres} ${usuario.apellidos}` : ''}</h1>
+              {usuario ? (
+                <p>
+                  <strong>Email:</strong> {usuario.email} · <strong>Teléfono:</strong> {usuario.telefono || 'No especificado'} ·{' '}
+                  <strong>Zona:</strong> {getZonaNombre(usuario.zonaId)} ·{' '}
+                  <strong>Dirección:</strong> {usuario.direccion || 'No especificada'}
+                </p>
+              ) : (
+                <p>Explora productos de campo y administra tus pedidos desde tu cuenta.</p>
+              )}
+            </div>
+          </section>
+
+          <ProductGrid
+            products={filteredProducts}
+            activeCategory={activeCategory}
+            onCategoryChange={setActiveCategory}
+            onAddToCart={handleAddToCart}
+          />
+        </main>
       )
     }
 
@@ -310,6 +435,7 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
       <main className="client-shell client-main-single">
         <Perfil
           mode={currentSection}
+          usuario={usuario}
           products={products}
           orders={orderHistory}
           trackingOrderId={currentOrderId}
