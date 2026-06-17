@@ -1,5 +1,5 @@
 import './ProductCart.css'
-import type { CartItem } from './types'
+import type { CartItem } from '../../api/types'
 
 type ProductCartProps = {
 	items: CartItem[]

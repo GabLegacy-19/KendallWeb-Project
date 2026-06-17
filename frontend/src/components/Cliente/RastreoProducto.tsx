@@ -1,5 +1,5 @@
 import './RastreoProducto.css'
-import type { TrackingStep } from './types'
+import type { TrackingStep } from '../../api/types'
 
 type RastreoProductoProps = {
 	orderId: string

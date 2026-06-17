@@ -1,29 +1,34 @@
 import { useState } from 'react'
+import type { FormEvent } from 'react'
 import './ChatIA.css'
-import type { ChatMessage } from './types'
+import type { ChatMessage } from '../../api/types'
 
 type ChatIAProps = {
   messages: ChatMessage[]
-  onSend: (text: string) => void
+  onSend: (text: string) => Promise<void>
   onBackToCatalog: () => void
 }
 
 export default function ChatIA({ messages, onSend, onBackToCatalog }: ChatIAProps) {
   const [input, setInput] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!input.trim()) {
+    if (!input.trim() || submitting) {
       return
     }
-    onSend(input.trim())
+
+    setSubmitting(true)
+    await onSend(input.trim())
     setInput('')
+    setSubmitting(false)
   }
 
   return (
     <section className="client-section-panel">
       <header className="client-section-header">
-        <h2>Chat IA (simulado)</h2>
+        <h2>Chat IA</h2>
         <p>Consulta recomendaciones de productos y uso agricola.</p>
       </header>
 
@@ -44,11 +49,16 @@ export default function ChatIA({ messages, onSend, onBackToCatalog }: ChatIAProp
           value={input}
           onChange={(event) => setInput(event.target.value)}
           placeholder="Escribe tu consulta para la IA..."
+          disabled={submitting}
         />
-        <button type="submit">Enviar</button>
+        <button type="submit" disabled={submitting}>
+          {submitting ? 'Enviando...' : 'Enviar'}
+        </button>
       </form>
 
-      <button type="button" className="ia-back" onClick={onBackToCatalog}>Volver al catalogo</button>
+      <button type="button" className="ia-back" onClick={onBackToCatalog} disabled={submitting}>
+        Volver al catalogo
+      </button>
     </section>
   )
 }

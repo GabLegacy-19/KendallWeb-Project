@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import './SeccionPago.css'
-import type { CartItem, PurchaseReceipt } from './types'
+import type { CartItem, PurchaseReceipt } from '../../api/types'
 
 type SeccionPagoProps = {
 	items: CartItem[]
