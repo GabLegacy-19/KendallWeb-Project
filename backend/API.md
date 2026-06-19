@@ -393,7 +393,29 @@ Response `200`: lista de productos de la categoría.
 
 ---
 
-#### 3.6 Crear producto
+#### 3.6 Subir imagen de producto
+
+```
+POST /api/productos/imagen
+```
+
+Content-Type: multipart/form-data
+
+Form field:
+
+- `imagen`: archivo de imagen
+
+Response `200`:
+
+```json
+{
+  "imagenUrl": "https://res.cloudinary.com/tu-cloud-name/image/upload/v1234567890/kendallweb/imagen.jpg"
+}
+```
+
+---
+
+#### 3.7 Crear producto
 
 ```
 POST /api/productos
@@ -403,11 +425,17 @@ Body (JSON):
 
 ```json
 {
+  "categoriaId": 1,
   "nombre": "Fertilizante ABC",
+  "marca": "Marca XYZ",
   "descripcion": "Fertilizante para cultivos",
+  "presentacion": "Bolsa 5kg",
+  "unidad": "kg",
   "precio": 120.50,
-  "stock": 50,
-  "categoriaId": 1
+  "precioOriginal": 150.00,
+  "descuentoPorcentaje": 20.0,
+  "imagenUrl": "https://res.cloudinary.com/tu-cloud-name/image/upload/v1234567890/kendallweb/imagen.jpg",
+  "activo": true
 }
 ```
 
@@ -415,7 +443,7 @@ Response `201`: objeto `ProductoResponse` creado.
 
 ---
 
-#### 3.7 Actualizar producto
+#### 3.8 Actualizar producto
 
 ```
 PUT /api/productos/{id}

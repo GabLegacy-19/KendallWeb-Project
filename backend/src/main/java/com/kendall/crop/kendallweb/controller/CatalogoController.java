@@ -5,7 +5,9 @@ import com.kendall.crop.kendallweb.dto.CategoriaResponse;
 import com.kendall.crop.kendallweb.dto.CrearProductoRequest;
 import com.kendall.crop.kendallweb.dto.ProductoResponse;
 import com.kendall.crop.kendallweb.service.CatalogoService;
+import com.kendall.crop.kendallweb.service.CloudinaryService;
 import java.util.List;
+import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -18,15 +20,18 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api")
 public class CatalogoController {
 
     private final CatalogoService catalogoService;
+    private final CloudinaryService cloudinaryService;
 
-    public CatalogoController(CatalogoService catalogoService) {
+    public CatalogoController(CatalogoService catalogoService, CloudinaryService cloudinaryService) {
         this.catalogoService = catalogoService;
+        this.cloudinaryService = cloudinaryService;
     }
 
     @GetMapping("/categorias")
@@ -63,6 +68,14 @@ public class CatalogoController {
     ) {
         return ResponseEntity.status(HttpStatus.CREATED)
             .body(catalogoService.crearProducto(request));
+    }
+
+    @PostMapping("/productos/imagen")
+    public ResponseEntity<Map<String, String>> subirImagenProducto(
+        @RequestParam("imagen") MultipartFile imagen
+    ) {
+        String imagenUrl = cloudinaryService.uploadImage(imagen);
+        return ResponseEntity.ok(Map.of("imagenUrl", imagenUrl));
     }
 
     @PutMapping("/productos/{id}")

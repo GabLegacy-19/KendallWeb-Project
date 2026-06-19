@@ -53,6 +53,16 @@ export class ProductosService {
     return ApiClient.get<Categoria[]>('/categorias')
   }
 
+  static async subirImagen(imagen: File): Promise<string> {
+    const formData = new FormData()
+    formData.append('imagen', imagen)
+    const result = await ApiClient.postForm<{ imagenUrl: string }>('/productos/imagen', formData)
+    if (!result?.imagenUrl) {
+      throw new Error('No se pudo obtener la URL de la imagen subida')
+    }
+    return result.imagenUrl
+  }
+
   static async crearProducto(producto: Omit<Producto, 'id'>): Promise<Producto> {
     const created = await ApiClient.post<BackendProducto>('/productos', toBackendProductoPayload(producto))
     return normalizeProducto(created)

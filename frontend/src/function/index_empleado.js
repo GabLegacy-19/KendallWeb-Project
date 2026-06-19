@@ -1,0 +1,1 @@
+//Animaciones especiales para empleado

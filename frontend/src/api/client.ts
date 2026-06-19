@@ -3,25 +3,23 @@ const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api'
 export class ApiClient {
   private static baseUrl = BASE_URL
 
-  static async request<T>(
-    endpoint: string,
-    options: RequestInit = {},
-  ): Promise<T> {
+  static async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
     const url = `${this.baseUrl}${endpoint}`
     const token = localStorage.getItem('token')
+    const isFormData = options.body instanceof FormData
 
-    const headers: HeadersInit = {
-      'Content-Type': 'application/json',
+    const headers: HeadersInit = {}
+    if (!isFormData) {
+      headers['Content-Type'] = 'application/json'
     }
 
     if (token) {
       headers['Authorization'] = `Bearer ${token}`
     }
 
-    // Merge with provided headers, but not overwriting our defaults
     const providedHeaders = options.headers
     if (providedHeaders) {
-      const headersToAdd = providedHeaders instanceof Headers 
+      const headersToAdd = providedHeaders instanceof Headers
         ? Object.fromEntries(providedHeaders.entries())
         : providedHeaders as Record<string, string>
       Object.assign(headers, headersToAdd)
@@ -44,7 +42,7 @@ export class ApiClient {
           errorMessage = text || errorMessage
         }
       } catch {
-        // Keep the generic HTTP error if the response body cannot be read.
+
       }
       throw new Error(errorMessage)
     }
@@ -82,5 +80,12 @@ export class ApiClient {
 
   static delete<T>(endpoint: string) {
     return this.request<T>(endpoint, { method: 'DELETE' })
+  }
+
+  static postForm<T>(endpoint: string, body: FormData) {
+    return this.request<T>(endpoint, {
+      method: 'POST',
+      body,
+    })
   }
 }

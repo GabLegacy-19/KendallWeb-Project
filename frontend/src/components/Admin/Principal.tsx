@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import './Principal.css'
+import CrearProducto from './CrearProducto'
 import Empleados from './Empleados'
 import InventarioGlobal from './Inventario_Global'
 import Solicitudes from './Solicitudes'
@@ -88,7 +89,6 @@ function MetricCard({ icon, label, value, change, trend, color }: { icon: ReactN
 	)
 }
 
-// Sidebar Component
 interface NavItemProps {
 	icon: ReactNode
 	label: string
@@ -111,37 +111,37 @@ function NavItem({ icon, label, badge, active, onClick }: NavItemProps) {
 
 // Main Admin Component
 export default function AdminPrincipal() {
-	const [section, setSection] = useState<'dashboard' | 'empleados' | 'inventario' | 'solicitudes' | 'clientes'>('dashboard')
+	const [section, setSection] = useState<'dashboard' | 'productos' | 'empleados' | 'inventario' | 'solicitudes' | 'clientes'>('dashboard')
 	const [usuarios, setUsuarios] = useState<Usuario[]>([])
 	const [productos, setProductos] = useState<Producto[]>([])
 	const [pendingRequestsCount, setPendingRequestsCount] = useState(0)
 	const [loading, setLoading] = useState(true)
 	const [error, setError] = useState<string | null>(null)
 
-	useEffect(() => {
-		async function loadData() {
-			try {
-				setLoading(true)
-				const [usuariosData, productosData, inactivosData] = await Promise.all([
-					UsuariosService.getUsuarios(),
-					ProductosService.getProductos(),
-					UsuariosService.getUsuariosPorEstado('INACTIVO'),
-				])
+	const loadData = async () => {
+		try {
+			setLoading(true)
+			const [usuariosData, productosData, inactivosData] = await Promise.all([
+				UsuariosService.getUsuarios(),
+				ProductosService.getProductos(),
+				UsuariosService.getUsuariosPorEstado('INACTIVO'),
+			])
 
-				setUsuarios(usuariosData || [])
-				setProductos(productosData || [])
-				setPendingRequestsCount(
-					(inactivosData || []).filter((user) => user.rol === 'EMPLEADO').length,
-				)
-				setError(null)
-			} catch (err) {
-				setError(err instanceof Error ? err.message : 'Error cargando datos')
-				console.error('Error loading admin data:', err)
-			} finally {
-				setLoading(false)
-			}
+			setUsuarios(usuariosData || [])
+			setProductos(productosData || [])
+			setPendingRequestsCount(
+				(inactivosData || []).filter((user) => user.rol === 'EMPLEADO').length,
+			)
+			setError(null)
+		} catch (err) {
+			setError(err instanceof Error ? err.message : 'Error cargando datos')
+			console.error('Error loading admin data:', err)
+		} finally {
+			setLoading(false)
 		}
+	}
 
+	useEffect(() => {
 		loadData()
 	}, [])
 
@@ -166,6 +166,10 @@ export default function AdminPrincipal() {
 			title: 'Usuarios',
 			subtitle: 'Administra usuarios clientes en este panel.',
 		},
+		productos: {
+			title: 'Productos',
+			subtitle: 'Crea y administra los productos disponibles en el catálogo.',
+		},
 	} as const
 
 	const totalUsers = usuarios.length
@@ -178,6 +182,8 @@ export default function AdminPrincipal() {
 		switch (section) {
 			case 'empleados':
 				return <Empleados />
+			case 'productos':
+				return <CrearProducto onCreated={loadData} />
 			case 'inventario':
 				return <InventarioGlobal />
 			case 'solicitudes':
@@ -266,8 +272,7 @@ export default function AdminPrincipal() {
 					<div className="admin-nav__section">
 						<p className="admin-nav__title">GESTIÓN</p>
 						<ul className="admin-nav__list">
-							<NavItem icon={<UserIcon />} label="Usuarios" badge={totalUsers.toString()} active={section === 'clientes'} onClick={() => setSection('clientes')} />
-							<NavItem icon={<DashboardIcon />} label="Empleados" badge={activeEmployees.toString()} active={section === 'empleados'} onClick={() => setSection('empleados')} />
+							<NavItem icon={<UserIcon />} label="Usuarios" badge={totalUsers.toString()} active={section === 'clientes'} onClick={() => setSection('clientes')} />					<NavItem icon={<DashboardIcon />} label="Productos" badge={totalProducts.toString()} active={section === 'productos'} onClick={() => setSection('productos')} />							<NavItem icon={<DashboardIcon />} label="Empleados" badge={activeEmployees.toString()} active={section === 'empleados'} onClick={() => setSection('empleados')} />
 							<NavItem icon={<InventoryIcon />} label="Inventario global" badge={totalProducts.toString()} active={section === 'inventario'} onClick={() => setSection('inventario')} />
 						</ul>
 					</div>
