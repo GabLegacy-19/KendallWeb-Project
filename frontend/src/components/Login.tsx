@@ -136,7 +136,7 @@ export default function Login({ onEnter }: LoginProps) {
 	return (
 		<div className="login-page">
 			<main className="login-shell">
-				<section className="login-hero" aria-label="PresentaciÃ³n de Kendall Crop Chemical">
+				<section className="login-hero" aria-label="Presentacion de Kendall Crop Chemical">
 					<div className="login-brand">
 						<div className="login-brand__swoosh" aria-hidden="true">
 							<svg viewBox="0 0 140 36">
@@ -152,7 +152,7 @@ export default function Login({ onEnter }: LoginProps) {
 					<div className="login-hero__copy">
 						<p className="login-kicker">Te ayudamos a cuidar tu campo</p>
 						<h2>Agroquimicos y fertilizantes</h2>
-						<p>Inicia sesiÃ³n para revisar datos, administrar procesos y seguir el ritmo del campo en un solo lugar.</p>
+						<p>Inicia sesion para revisar datos, administrar procesos y seguir el ritmo del campo en un solo lugar.</p>
 					</div>
 
 					<div className="login-badge" aria-hidden="true">
@@ -160,7 +160,7 @@ export default function Login({ onEnter }: LoginProps) {
 					</div>
 				</section>
 
-				<section className="login-card" aria-label="Formulario de inicio de sesiÃ³n">
+				<section className="login-card" aria-label="Formulario de inicio de sesion">
 					<div className="login-card__icon" aria-hidden="true">
 						<span>
 							<LeafIcon />
@@ -169,7 +169,7 @@ export default function Login({ onEnter }: LoginProps) {
 
 					<h2>{showRegister ? 'Crear cuenta' : 'Bienvenido'}</h2>
 					<p className="login-card__subtitle">
-						{showRegister ? 'RegÃ­strate para empezar a comprar' : 'Elige tu acceso y continÃºa'}
+						{showRegister ? 'Regi­strate para empezar a comprar' : 'Elige tu acceso y continuar'}
 					</p>
 
 					{error && (

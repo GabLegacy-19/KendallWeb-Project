@@ -1,5 +1,4 @@
 import { ApiClient } from './client'
-import type { Categoria, Producto } from './types'
 
 export interface Role {
   id: number

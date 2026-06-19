@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import './CrearEmpleado.css'
+import './Solicitudes.css'
 import { formatDate } from './adminData'
 import { UsuariosService } from '../../api'
 import type { Usuario } from '../../api'

@@ -4,7 +4,6 @@ import './Principal.css'
 import Empleados from './Empleados'
 import InventarioGlobal from './Inventario_Global'
 import Solicitudes from './Solicitudes'
-import CrearEmpleado from './CrearEmpleado'
 import Usuarios from './Usuarios'
 import { UsuariosService, ProductosService } from '../../api'
 import type { Usuario, Producto } from '../../api'
@@ -112,7 +111,7 @@ function NavItem({ icon, label, badge, active, onClick }: NavItemProps) {
 
 // Main Admin Component
 export default function AdminPrincipal() {
-	const [section, setSection] = useState<'dashboard' | 'empleados' | 'inventario' | 'solicitudes' | 'clientes' | 'crearEmpleado'>('dashboard')
+	const [section, setSection] = useState<'dashboard' | 'empleados' | 'inventario' | 'solicitudes' | 'clientes'>('dashboard')
 	const [usuarios, setUsuarios] = useState<Usuario[]>([])
 	const [productos, setProductos] = useState<Producto[]>([])
 	const [pendingRequestsCount, setPendingRequestsCount] = useState(0)
@@ -164,12 +163,8 @@ export default function AdminPrincipal() {
 			subtitle: 'Peticiones de registro de empleados pendientes de aprobación.',
 		},
 		clientes: {
-			title: 'Usuarios y admins',
-			subtitle: 'Clientes con beneficios y administradores que operan el sistema.',
-		},
-		crearEmpleado: {
-			title: 'Crear empleado',
-			subtitle: 'Registra un nuevo empleado activo desde el panel de administración.',
+			title: 'Usuarios',
+			subtitle: 'Administra usuarios clientes en este panel.',
 		},
 	} as const
 
@@ -187,8 +182,6 @@ export default function AdminPrincipal() {
 				return <InventarioGlobal />
 			case 'solicitudes':
 				return <Solicitudes />
-			case 'crearEmpleado':
-				return <CrearEmpleado />
 			case 'clientes':
 				return <Usuarios />
 			default:
@@ -273,7 +266,7 @@ export default function AdminPrincipal() {
 					<div className="admin-nav__section">
 						<p className="admin-nav__title">GESTIÓN</p>
 						<ul className="admin-nav__list">
-							<NavItem icon={<UserIcon />} label="Usuarios y admins" badge={totalUsers.toString()} active={section === 'clientes'} onClick={() => setSection('clientes')} />
+							<NavItem icon={<UserIcon />} label="Usuarios" badge={totalUsers.toString()} active={section === 'clientes'} onClick={() => setSection('clientes')} />
 							<NavItem icon={<DashboardIcon />} label="Empleados" badge={activeEmployees.toString()} active={section === 'empleados'} onClick={() => setSection('empleados')} />
 							<NavItem icon={<InventoryIcon />} label="Inventario global" badge={totalProducts.toString()} active={section === 'inventario'} onClick={() => setSection('inventario')} />
 						</ul>
