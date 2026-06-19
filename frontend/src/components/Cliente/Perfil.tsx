@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import RastreoProducto from './RastreoProducto'
 import './Perfil.css'
-import type { ChatMessage, ClientSection, OrderHistoryItem, Product, TrackingStep } from './types'
+import type { ChatMessage, ClientSection, OrderHistoryItem, Product, TrackingStep } from '../../api/types'
 
 	type PerfilProps = {
 		mode: Extract<ClientSection, 'perfil' | 'mis-productos' | 'historial' | 'chat-vendedor' | 'rastreo'>

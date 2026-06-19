@@ -75,7 +75,7 @@ export default function Login({ onEnter }: LoginProps) {
 
 		try {
 			if (!email || !password) {
-				setError('Por favor ingresa email y contraseÃ±a')
+				setError('Por favor ingresa email y contraseña')
 				return
 			}
 

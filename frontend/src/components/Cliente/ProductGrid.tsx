@@ -1,7 +1,7 @@
-import { categories } from './mockData'
-import type { Product } from './types'
+import type { Product } from '../../api/types'
 
 type ProductGridProps = {
+	categories: string[]
 	products: Product[]
 	activeCategory: string
 	onCategoryChange: (value: string) => void
@@ -40,7 +40,7 @@ function ProductCard({ product, onAddToCart, readOnly }: { product: Product; onA
 	)
 }
 
-export default function ProductGrid({ products, activeCategory, onCategoryChange, onAddToCart, readOnly }: ProductGridProps) {
+export default function ProductGrid({ categories, products, activeCategory, onCategoryChange, onAddToCart, readOnly }: ProductGridProps) {
 	return (
 		<>
 			<div className="category-bar-wrap">

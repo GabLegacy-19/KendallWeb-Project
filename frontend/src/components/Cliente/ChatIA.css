@@ -69,3 +69,26 @@
 .ia-back {
   margin-top: 12px;
 }
+
+.ia-recommendations {
+  margin-top: 12px;
+  display: grid;
+  gap: 12px;
+}
+
+.ia-recommendation-card {
+  background: #ffffff;
+  border: 1px solid #d8ded9;
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.ia-recommendation-card h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.ia-recommendation-card p {
+  margin: 4px 0;
+  line-height: 1.4;
+}

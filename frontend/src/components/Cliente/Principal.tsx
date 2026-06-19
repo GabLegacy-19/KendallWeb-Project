@@ -1,7 +1,6 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import ChatIA from './ChatIA'
-import { initialAiChat, initialTracking, initialVendorChat } from './mockData'
 import Navbar from './Navbar'
 import Perfil from './Perfil'
 import ProductCart from './ProductCart'
@@ -11,9 +10,9 @@ import './ProductCart.css'
 import './SeccionPago.css'
 import './Perfil.css'
 import SeccionPago from './SeccionPago'
-import type { CartItem, ChatMessage, ClientSection, Product, PurchaseReceipt, TrackingStep } from './types'
+import type { CartItem, ChatMessage, ClientSection, Product, PurchaseReceipt, TrackingStep } from '../../api/types'
 import type { Usuario } from '../../api/types'
-import { ProductosService, PedidosService, AuthService } from '../../api'
+import { ProductosService, PedidosService, AuthService, AiService } from '../../api'
 
 type PrincipalProps = {
   variant?: 'cliente' | 'guest'
@@ -142,13 +141,21 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
   const [activeCategory, setActiveCategory] = useState('Todos')
   const [currentSection, setCurrentSection] = useState<ClientSection>('catalogo')
   const [cartItems, setCartItems] = useState<CartItem[]>([])
-  const [trackingSteps, setTrackingSteps] = useState<TrackingStep[]>(initialTracking)
+  const [trackingSteps, setTrackingSteps] = useState<TrackingStep[]>([])
   const [currentOrderId, setCurrentOrderId] = useState('KD-2026-0500')
   const [currentReceipt, setCurrentReceipt] = useState<PurchaseReceipt | null>(null)
-  const [vendorMessages, setVendorMessages] = useState<ChatMessage[]>(initialVendorChat)
-  const [aiMessages, setAiMessages] = useState<ChatMessage[]>(initialAiChat)
+  const [vendorMessages, setVendorMessages] = useState<ChatMessage[]>([])
+  const [aiMessages, setAiMessages] = useState<ChatMessage[]>([
+    {
+      id: 'ai-1',
+      role: 'assistant',
+      text: 'Bienvenido a Kendall IA. Pregunta lo que necesites sobre productos, cultivos o recomendaciones.',
+      timestamp: 'Ahora',
+    },
+  ])
   const [products, setProducts] = useState<Product[]>([])
   const [orderHistory, setOrderHistory] = useState<any[]>([])
+  const [categories, setCategories] = useState<string[]>(['Todos', 'Ofertas'])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [usuario, setUsuario] = useState<Usuario | null>(AuthService.getUsuario())
@@ -171,10 +178,14 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
     async function loadData() {
       try {
         setLoading(true)
-        const [productosData, pedidosData] = await Promise.all([
+        const [productosData, pedidosData, categoriasData] = await Promise.all([
           ProductosService.getProductos(),
           variant !== 'guest' ? PedidosService.getMisPedidos() : Promise.resolve([]),
+          ProductosService.getCategorias(),
         ])
+
+        const apiCategories = ['Todos', ...categoriasData.map((categoria) => categoria.nombre), 'Ofertas']
+        setCategories(Array.from(new Set(apiCategories)))
 
         // Convertir productos del backend al formato esperado
         const productsFormatted: Product[] = productosData.map((p) => {
@@ -315,17 +326,44 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
     ])
   }
 
-  function handleSendAiMessage(text: string) {
+  async function handleSendAiMessage(text: string) {
     setAiMessages((messages) => [
       ...messages,
       { id: nextId('ai-user'), role: 'user', text, timestamp: 'Ahora' },
-      {
-        id: nextId('ai-reply'),
-        role: 'assistant',
-        text: 'Respuesta simulada: valida dosis, modo de aplicacion y compatibilidad con tu cultivo.',
-        timestamp: 'Ahora',
-      },
     ])
+
+    try {
+      const answer = await AiService.recommend(text)
+      const hasRecommendations = Boolean(answer.recomendaciones?.length)
+      const assistantMessage = {
+        id: nextId('ai-reply'),
+        role: 'assistant' as const,
+        text: hasRecommendations
+          ? answer.resumen ?? 'Aquí tienes las recomendaciones:'
+          : answer.rawText ?? 'Respuesta de IA',
+        timestamp: 'Ahora',
+        aiRecommendations: answer.recomendaciones,
+        aiResumen: answer.resumen,
+      }
+
+      setAiMessages((messages) => [
+        ...messages,
+        assistantMessage,
+      ])
+    } catch (err) {
+      const errorText = err instanceof Error ? err.message : 'Error al consultar la IA'
+      setAiMessages((messages) => [
+        ...messages,
+        {
+          id: nextId('ai-reply'),
+          role: 'assistant' as const,
+          text: `Lo siento, no pude obtener la respuesta de IA: ${errorText}`,
+          timestamp: 'Ahora',
+        },
+      ])
+      setError(errorText)
+      console.error('Error sending AI message:', err)
+    }
   }
 
   function renderSection() {
@@ -353,6 +391,7 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
     if (variant === 'guest') {
       return (
         <ProductGrid
+          categories={categories}
           products={filteredProducts}
           activeCategory={activeCategory}
           onCategoryChange={setActiveCategory}
@@ -381,6 +420,7 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
           </section>
 
           <ProductGrid
+            categories={categories}
             products={filteredProducts}
             activeCategory={activeCategory}
             onCategoryChange={setActiveCategory}

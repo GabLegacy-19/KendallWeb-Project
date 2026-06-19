@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { ClientSection } from './types'
+import type { ClientSection } from '../../api/types'
 
 type NavbarProps = {
 	cartCount: number
