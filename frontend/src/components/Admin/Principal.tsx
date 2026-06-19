@@ -68,6 +68,17 @@ function MenuIcon() {
 	)
 }
 
+function FertilizerBagIcon() {
+	return (
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+			<path d="M6 21h12a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-1v-3a5 5 0 0 0-10 0v3H6a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1z" />
+			<path d="M8 10V7a4 4 0 0 1 8 0v3" />
+			<path d="M9 15h6" />
+			<path d="M9 18h6" />
+		</svg>
+	)
+}
+
 function ChevronDownIcon() {
 	return (
 		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -272,7 +283,9 @@ export default function AdminPrincipal() {
 					<div className="admin-nav__section">
 						<p className="admin-nav__title">GESTIÓN</p>
 						<ul className="admin-nav__list">
-							<NavItem icon={<UserIcon />} label="Usuarios" badge={totalUsers.toString()} active={section === 'clientes'} onClick={() => setSection('clientes')} />					<NavItem icon={<DashboardIcon />} label="Productos" badge={totalProducts.toString()} active={section === 'productos'} onClick={() => setSection('productos')} />							<NavItem icon={<DashboardIcon />} label="Empleados" badge={activeEmployees.toString()} active={section === 'empleados'} onClick={() => setSection('empleados')} />
+<NavItem icon={<UserIcon />} label="Usuarios" badge={totalUsers.toString()} active={section === 'clientes'} onClick={() => setSection('clientes')} />
+				<NavItem icon={<FertilizerBagIcon />} label="Productos" badge={totalProducts.toString()} active={section === 'productos'} onClick={() => setSection('productos')} />
+				<NavItem icon={<DashboardIcon />} label="Empleados" badge={activeEmployees.toString()} active={section === 'empleados'} onClick={() => setSection('empleados')} />
 							<NavItem icon={<InventoryIcon />} label="Inventario global" badge={totalProducts.toString()} active={section === 'inventario'} onClick={() => setSection('inventario')} />
 						</ul>
 					</div>
