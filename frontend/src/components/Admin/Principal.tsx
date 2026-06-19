@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react'
 import './Principal.css'
 import Empleados from './Empleados'
 import InventarioGlobal from './Inventario_Global'
-import Solicitudes from './Solicitudes.tsx'
+import Solicitudes from './Solicitudes'
+import CrearEmpleado from './CrearEmpleado'
 import Usuarios from './Usuarios'
 import { UsuariosService, ProductosService } from '../../api'
 import type { Usuario, Producto } from '../../api'
@@ -111,7 +112,7 @@ function NavItem({ icon, label, badge, active, onClick }: NavItemProps) {
 
 // Main Admin Component
 export default function AdminPrincipal() {
-	const [section, setSection] = useState<'dashboard' | 'empleados' | 'inventario' | 'solicitudes' | 'clientes'>('dashboard')
+	const [section, setSection] = useState<'dashboard' | 'empleados' | 'inventario' | 'solicitudes' | 'clientes' | 'crearEmpleado'>('dashboard')
 	const [usuarios, setUsuarios] = useState<Usuario[]>([])
 	const [productos, setProductos] = useState<Producto[]>([])
 	const [pendingRequestsCount, setPendingRequestsCount] = useState(0)
@@ -166,6 +167,10 @@ export default function AdminPrincipal() {
 			title: 'Usuarios y admins',
 			subtitle: 'Clientes con beneficios y administradores que operan el sistema.',
 		},
+		crearEmpleado: {
+			title: 'Crear empleado',
+			subtitle: 'Registra un nuevo empleado activo desde el panel de administración.',
+		},
 	} as const
 
 	const totalUsers = usuarios.length
@@ -182,6 +187,8 @@ export default function AdminPrincipal() {
 				return <InventarioGlobal />
 			case 'solicitudes':
 				return <Solicitudes />
+			case 'crearEmpleado':
+				return <CrearEmpleado />
 			case 'clientes':
 				return <Usuarios />
 			default:

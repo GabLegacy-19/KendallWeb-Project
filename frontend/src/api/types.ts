@@ -23,6 +23,10 @@ export interface Usuario {
   actualizadoEn?: string
 }
 
+export type CrearUsuarioPayload = Omit<Usuario, 'id'> & {
+  password: string
+}
+
 export interface Producto {
   id: number
   nombre: string

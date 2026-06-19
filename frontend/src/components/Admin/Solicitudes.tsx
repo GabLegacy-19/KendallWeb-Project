@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import './Solicitudes.css'
+import './CrearEmpleado.css'
 import { formatDate } from './adminData'
 import { UsuariosService } from '../../api'
 import type { Usuario } from '../../api'
@@ -57,7 +57,7 @@ export default function Solicitudes() {
 
   const handleApprove = async (id: number) => {
     try {
-      await UsuariosService.actualizarUsuario(id, { rol: 'EMPLEADO', estado: 'ACTIVO' })
+      await UsuariosService.actualizarUsuario(id, { rolId: undefined, rol: 'EMPLEADO', estado: 'ACTIVO' })
       setRequests((current) => current.filter((user) => user.id !== id))
     } catch (err) {
       alert('Error aprobando solicitud: ' + (err instanceof Error ? err.message : 'error'))
