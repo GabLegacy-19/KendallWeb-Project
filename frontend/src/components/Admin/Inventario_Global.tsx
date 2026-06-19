@@ -1,18 +1,16 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import './Inventario_Global.css'
 import {
 	formatCurrency,
 	formatCurrencyWithDecimals,
 	formatDate,
 	getInventoryAvailable,
-	getTotalInventoryUnits,
-	inventoryItems,
-	supplierRequests,
-	stockEntries,
 	type InventoryItem,
 	type StockEntryRecord,
 	type SupplierReplenishmentRequest,
 } from './adminData'
+import { InventariosService } from '../../api'
+import type { InventarioResponse } from '../../api'
 
 function AlertIcon() {
 	return (
@@ -68,10 +66,10 @@ function nextSequence(length: number) {
 }
 
 export default function InventarioGlobal() {
-	const [items, setItems] = useState(inventoryItems)
-	const [replenishmentRequests, setReplenishmentRequests] = useState(supplierRequests)
-	const [incomingStock, setIncomingStock] = useState(stockEntries)
-	const [selectedProductId, setSelectedProductId] = useState(String(inventoryItems[0]?.id ?? ''))
+	const [items, setItems] = useState<InventoryItem[]>([])
+	const [replenishmentRequests, setReplenishmentRequests] = useState<SupplierReplenishmentRequest[]>([])
+	const [incomingStock, setIncomingStock] = useState<StockEntryRecord[]>([])
+	const [selectedProductId, setSelectedProductId] = useState('')
 	const [quantity, setQuantity] = useState(0)
 	const [receivedFrom, setReceivedFrom] = useState('')
 	const [warehouse, setWarehouse] = useState('Huaraz')
@@ -81,45 +79,79 @@ export default function InventarioGlobal() {
 		() => items.filter((item) => item.total <= item.minimum || getInventoryAvailable(item) <= item.minimum * 0.5),
 		[items],
 	)
-	const totalValue = items.reduce((sum, item) => sum + item.unitPrice * item.total, 0)
+	const totalValue = items.reduce((sum, item) => sum + (item.unitPrice || 0) * item.total, 0)
 	const totalReserved = items.reduce((sum, item) => sum + item.reserved, 0)
 	const categories = new Set(items.map((item) => item.category))
 
 	const selectedProduct = items.find((item) => item.id === Number(selectedProductId)) ?? items[0]
 
-	function registerStockEntry(event: React.FormEvent<HTMLFormElement>) {
+	useEffect(() => {
+		async function loadInventory() {
+			try {
+				const inventarios = await InventariosService.getInventarios()
+
+				const mapped: InventoryItem[] = inventarios.map((item: InventarioResponse) => ({
+					id: item.id,
+					name: item.producto || `Inventario ${item.id}`,
+					category: item.zona || item.almacen || 'General',
+					sku: `INV-${item.id}`,
+					warehouse: item.almacen || 'Central',
+					total: item.stockActual ?? 0,
+					reserved: 0,
+					minimum: item.stockMinimo ?? 0,
+					unit: 'unid.',
+					unitPrice: 0,
+				}))
+
+				setItems(mapped)
+				setSelectedProductId(String(mapped[0]?.id ?? ''))
+			} catch (err) {
+				console.error('Error cargando inventario desde API:', err)
+			}
+		}
+
+		loadInventory()
+	}, [])
+
+	async function registerStockEntry(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault()
 		if (!selectedProduct || quantity < 1) {
 			return
 		}
 
-		const updatedStock = selectedProduct.total + quantity
-		const nextEntry: StockEntryRecord = {
-			id: nextSequence(incomingStock.length),
-			productName: selectedProduct.name,
-			sku: selectedProduct.sku,
-			quantity,
-			receivedFrom: receivedFrom.trim() || supplierNameForCategory(selectedProduct.category),
-			receivedAt: new Date().toISOString().slice(0, 10),
-			warehouse,
-			updatedStock,
-			notedBy,
-		}
+		try {
+			await InventariosService.reposicionar(selectedProduct.id, quantity, 'Ingreso desde admin', `Ingreso por ${notedBy}`)
+			const updatedStock = selectedProduct.total + quantity
+			const nextEntry: StockEntryRecord = {
+					id: nextSequence(incomingStock.length),
+					productName: selectedProduct.name,
+					sku: selectedProduct.sku,
+					quantity,
+					receivedFrom: receivedFrom.trim() || supplierNameForCategory(selectedProduct.category),
+					receivedAt: new Date().toISOString().slice(0, 10),
+					warehouse,
+					updatedStock,
+					notedBy,
+				}
 
-		setItems((current) =>
-			current.map((item) =>
-				item.id === selectedProduct.id
-					? {
-						...item,
-						total: updatedStock,
-					}
-					: item,
-			),
-		)
-		setIncomingStock((current) => [nextEntry, ...current])
-		setQuantity(0)
-		setReceivedFrom('')
-	}
+				setItems((current) =>
+					current.map((item) =>
+						item.id === selectedProduct.id
+							? {
+									...item,
+									total: updatedStock,
+								}
+							: item,
+					),
+				)
+				setIncomingStock((current) => [nextEntry, ...current])
+				setQuantity(0)
+				setReceivedFrom('')
+			} catch (err) {
+				console.error('Error registrando ingreso:', err)
+				alert('Error registrando ingreso: ' + (err instanceof Error ? err.message : 'error'))
+			}
+		}
 
 	function requestReplenishment(item: InventoryItem) {
 		setReplenishmentRequests((current) => {
@@ -158,7 +190,7 @@ export default function InventarioGlobal() {
 				<div className="admin-inventory__hero-card">
 					<InventoryIcon />
 					<div>
-						<strong>{getTotalInventoryUnits()}</strong>
+						<strong>{items.reduce((s, it) => s + (it.total || 0), 0)}</strong>
 						<span>unidades registradas</span>
 					</div>
 				</div>

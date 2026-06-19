@@ -98,7 +98,7 @@ public class ApiGemini {
 
         return productos.stream()
                 .map(p -> String.format(
-                        "- %s (Marca: %s, Precio: $%.2f, Categoría: %s)\n  Descripción: %s",
+                        "- %s (Marca: %s, Precio: S/%.2f, Categoría: %s)\n  Descripción: %s",
                         p.getNombre(),
                         p.getMarca() != null ? p.getMarca() : "N/A",
                         p.getPrecio(),

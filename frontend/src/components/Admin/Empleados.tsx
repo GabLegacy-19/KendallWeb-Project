@@ -179,7 +179,7 @@ export default function Empleados() {
 									</td>
 									<td>{employee.email}</td>
 									<td>{employee.telefono || '-'}</td>
-									<td>{formatDate(employee.createdAt || new Date().toISOString())}</td>
+									<td>{formatDate(employee.creadoEn || employee.createdAt || new Date().toISOString())}</td>
 									<td>
 										<span style={{
 											padding: '4px 8px',

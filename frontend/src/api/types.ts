@@ -55,6 +55,20 @@ export interface Categoria {
   descripcion?: string
 }
 
+export interface InventarioResponse {
+  id: number
+  productoId: number
+  producto: string
+  almacenId: number
+  almacen: string
+  zonaId: number
+  zona: string
+  stockActual: number
+  stockMinimo: number
+  bajoStock?: boolean
+  actualizadoEn?: string
+}
+
 export interface Pedido {
   id: number
   codigo?: string
