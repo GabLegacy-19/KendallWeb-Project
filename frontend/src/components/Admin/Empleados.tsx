@@ -4,7 +4,7 @@ import { formatDate } from './adminData'
 import { UsuariosService } from '../../api'
 import { AdministracionService } from '../../api/administracion'
 import type { Usuario, CrearUsuarioPayload } from '../../api'
-import type { Role } from '../../api/administracion'
+import type { Role, Zona } from '../../api/administracion'
 
 function EmployeeIcon() {
 	return (
@@ -60,6 +60,7 @@ export default function Empleados() {
 	const [editForm, setEditForm] = useState<Partial<Usuario> | null>(null)
 	const [showCreateForm, setShowCreateForm] = useState(false)
 	const [roles, setRoles] = useState<Role[]>([])
+	const [zonas, setZonas] = useState<Zona[]>([])
 	const [createForm, setCreateForm] = useState({
 		nombres: '',
 		apellidos: '',
@@ -70,6 +71,7 @@ export default function Empleados() {
 		direccion: '',
 		rol: 'EMPLEADO',
 		rolId: undefined as number | undefined,
+		zonaId: undefined as number | undefined,
 	})
 
 	useEffect(() => {
@@ -91,14 +93,23 @@ export default function Empleados() {
 	useEffect(() => {
 		const loadRoles = async () => {
 			try {
-				const data = await AdministracionService.getRoles()
-				setRoles(data)
-				const employeeRole = data.find((role) => role.nombre === 'EMPLEADO')
+				const [dataRoles, dataZonas] = await Promise.all([
+					AdministracionService.getRoles(),
+					AdministracionService.getZonas(),
+				])
+				setRoles(dataRoles)
+				setZonas(dataZonas)
+
+				const employeeRole = dataRoles.find((role) => role.nombre === 'EMPLEADO')
 				if (employeeRole) {
 					setCreateForm((current) => ({ ...current, rolId: employeeRole.id }))
 				}
+
+				if (dataZonas && dataZonas.length) {
+					setCreateForm((current) => ({ ...current, zonaId: dataZonas[0].id }))
+				}
 			} catch (err) {
-				console.error('Error loading roles:', err)
+				console.error('Error loading roles/zones:', err)
 			}
 		}
 
@@ -191,8 +202,9 @@ export default function Empleados() {
 				dni: createForm.dni,
 				telefono: createForm.telefono,
 				direccion: createForm.direccion,
-				rol: createForm.rol,
-				rolId: createForm.rolId,
+					rol: createForm.rol,
+					rolId: createForm.rolId,
+					zonaId: createForm.zonaId,
 				estado: 'ACTIVO',
 			}
 			await UsuariosService.crearUsuario(payload)
@@ -207,7 +219,8 @@ export default function Empleados() {
 				telefono: '',
 				direccion: '',
 				rol: 'EMPLEADO',
-				rolId: roles.find((role) => role.nombre === 'EMPLEADO')?.id,
+					rolId: roles.find((role) => role.nombre === 'EMPLEADO')?.id,
+					zonaId: zonas.find((z) => z.id === createForm.zonaId)?.id ?? zonas[0]?.id,
 			})
 			alert('Empleado creado correctamente')
 		} catch (err) {
@@ -357,6 +370,16 @@ export default function Empleados() {
 								<option value="EMPLEADO">Empleado</option>
 								<option value="ADMIN">Administrador</option>
 							</select>
+							<select
+								value={createForm.zonaId ?? ''}
+								onChange={(e) => setCreateForm({ ...createForm, zonaId: Number(e.target.value) })}
+								style={{ padding: '8px', border: '1px solid #ddd', borderRadius: '4px' }}
+							>
+								<option value="">Seleccionar zona</option>
+								{zonas.map((z) => (
+									<option key={z.id} value={z.id}>{z.nombre}</option>
+								))}
+							</select>
 						</div>
 						<div style={{ display: 'flex', gap: '10px' }}>
 							<button
@@ -449,11 +472,24 @@ export default function Empleados() {
 											/>
 											<select
 												value={editForm.rol || 'EMPLEADO'}
-												onChange={(e) => setEditForm({ ...editForm, rol: e.target.value })}
+												onChange={(e) => {
+												const sel = roles.find((r) => r.nombre === e.target.value)
+												setEditForm({ ...editForm, rol: e.target.value, rolId: sel?.id })
+											}}
 												style={{ padding: '8px', border: '1px solid #ddd', borderRadius: '4px' }}
 											>
 												<option value="EMPLEADO">Empleado</option>
 												<option value="ADMIN">Administrador</option>
+											</select>
+											<select
+												value={editForm.zonaId ?? ''}
+												onChange={(e) => setEditForm({ ...editForm, zonaId: Number(e.target.value) })}
+												style={{ padding: '8px', border: '1px solid #ddd', borderRadius: '4px' }}
+											>
+												<option value="">Seleccionar zona</option>
+												{zonas.map((z) => (
+													<option key={z.id} value={z.id}>{z.nombre}</option>
+												))}
 											</select>
 											<select
 												value={editForm.estado || 'ACTIVO'}

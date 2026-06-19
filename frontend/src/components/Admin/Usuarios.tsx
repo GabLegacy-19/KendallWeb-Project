@@ -3,7 +3,7 @@ import './Usuarios.css'
 import { UsuariosService } from '../../api'
 import { AdministracionService } from '../../api/administracion'
 import type { Usuario, CrearUsuarioPayload } from '../../api'
-import type { Role } from '../../api/administracion'
+import type { Role, Zona } from '../../api/administracion'
 
 function SearchIcon() {
 	return (
@@ -44,6 +44,7 @@ export default function Usuarios() {
 	const [editForm, setEditForm] = useState<Partial<Usuario> | null>(null)
 	const [showCreateForm, setShowCreateForm] = useState(false)
 	const [roles, setRoles] = useState<Role[]>([])
+	const [zonas, setZonas] = useState<Zona[]>([])
 	const [createForm, setCreateForm] = useState({
 		nombres: '',
 		apellidos: '',
@@ -54,6 +55,7 @@ export default function Usuarios() {
 		direccion: '',
 		rol: 'CLIENTE',
 		rolId: undefined as number | undefined,
+		zonaId: undefined as number | undefined,
 	})
 
 	useEffect(() => {
@@ -76,20 +78,29 @@ export default function Usuarios() {
 	}, [])
 
 	useEffect(() => {
-		const loadRoles = async () => {
+		const loadRolesAndZonas = async () => {
 			try {
-				const data = await AdministracionService.getRoles()
-				setRoles(data)
-				const clienteRole = data.find((role) => role.nombre === 'CLIENTE')
+				const [dataRoles, dataZonas] = await Promise.all([
+					AdministracionService.getRoles(),
+					AdministracionService.getZonas(),
+				])
+				setRoles(dataRoles)
+				setZonas(dataZonas)
+
+				const clienteRole = dataRoles.find((role) => role.nombre === 'CLIENTE')
 				if (clienteRole) {
 					setCreateForm((current) => ({ ...current, rolId: clienteRole.id }))
+				}
+
+				if (dataZonas && dataZonas.length) {
+					setCreateForm((current) => ({ ...current, zonaId: dataZonas[0].id }))
 				}
 			} catch (err) {
 				console.error(err)
 			}
 		}
 
-		loadRoles()
+		loadRolesAndZonas()
 	}, [])
 
 	const filteredClientes = useMemo(() => {
@@ -159,8 +170,9 @@ export default function Usuarios() {
 				dni: createForm.dni,
 				telefono: createForm.telefono,
 				direccion: createForm.direccion,
-				rol: createForm.rol,
-				rolId: createForm.rolId,
+					rol: createForm.rol,
+					rolId: createForm.rolId,
+					zonaId: createForm.zonaId,
 				estado: 'ACTIVO',
 			}
 			await UsuariosService.crearUsuario(payload)
@@ -175,7 +187,8 @@ export default function Usuarios() {
 				telefono: '',
 				direccion: '',
 				rol: 'CLIENTE',
-				rolId: roles.find((role) => role.nombre === 'CLIENTE')?.id,
+					rolId: roles.find((role) => role.nombre === 'CLIENTE')?.id,
+					zonaId: zonas.find((z) => z.id === createForm.zonaId)?.id ?? zonas[0]?.id,
 			})
 			alert('Cliente creado correctamente')
 		} catch (err) {
@@ -301,6 +314,16 @@ export default function Usuarios() {
 								disabled
 								style={{ padding: '8px', border: '1px solid #ddd', borderRadius: '4px', backgroundColor: '#f3f4f6', color: '#374151' }}
 							/>
+							<select
+								value={createForm.zonaId ?? ''}
+								onChange={(e) => setCreateForm({ ...createForm, zonaId: Number(e.target.value) })}
+								style={{ padding: '8px', border: '1px solid #ddd', borderRadius: '4px' }}
+							>
+								<option value="">Seleccionar zona</option>
+								{zonas.map((z) => (
+									<option key={z.id} value={z.id}>{z.nombre}</option>
+								))}
+							</select>
 							<input
 								type="text"
 								placeholder="DNI"
@@ -412,6 +435,16 @@ export default function Usuarios() {
 												<option value="ACTIVO">Activo</option>
 												<option value="INACTIVO">Inactivo</option>
 												<option value="BLOQUEADO">Bloqueado</option>
+											</select>
+											<select
+												value={editForm.zonaId ?? ''}
+												onChange={(e) => setEditForm({ ...editForm, zonaId: Number(e.target.value) })}
+												style={{ padding: '8px', border: '1px solid #ddd', borderRadius: '4px' }}
+											>
+												<option value="">Seleccionar zona</option>
+												{zonas.map((z) => (
+													<option key={z.id} value={z.id}>{z.nombre}</option>
+												))}
 											</select>
 										</div>
 										<div style={{ display: 'flex', gap: '10px' }}>
