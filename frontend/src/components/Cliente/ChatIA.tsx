@@ -38,7 +38,25 @@ export default function ChatIA({ messages, onSend, onBackToCatalog }: ChatIAProp
             key={message.id}
             className={message.role === 'user' ? 'ia-chat-bubble ia-chat-bubble--user' : 'ia-chat-bubble ia-chat-bubble--assistant'}
           >
-            <p>{message.text}</p>
+            {message.role === 'assistant' && message.aiRecommendations?.length ? (
+              <>
+                <p>{message.aiResumen ?? message.text}</p>
+                <div className="ia-recommendations">
+                  {message.aiRecommendations.map((item, index) => (
+                    <div key={index} className="ia-recommendation-card">
+                      <h3>{item.nombre}</h3>
+                      <p><strong>Marca:</strong> {item.marca}</p>
+                      <p><strong>Descripción:</strong> {item.descripcion}</p>
+                      <p><strong>Precio:</strong> {item.precio}</p>
+                      <p><strong>Por qué:</strong> {item.razon}</p>
+                      <p><strong>Asesoramiento:</strong> {item.asesoramiento}</p>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <p>{message.text}</p>
+            )}
             <span>{message.timestamp}</span>
           </article>
         ))}

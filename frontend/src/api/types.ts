@@ -163,9 +163,26 @@ export type PurchaseReceipt = {
   items: PurchaseReceiptItem[]
 }
 
+export type AiRecommendation = {
+  nombre: string
+  marca: string
+  descripcion: string
+  precio: string
+  razon: string
+  asesoramiento: string
+}
+
+export type AiRecommendationResponse = {
+  recomendaciones?: AiRecommendation[]
+  resumen?: string
+  rawText?: string
+}
+
 export type ChatMessage = {
   id: string
   role: 'user' | 'assistant' | 'vendor'
   text: string
   timestamp: string
+  aiRecommendations?: AiRecommendation[]
+  aiResumen?: string
 }

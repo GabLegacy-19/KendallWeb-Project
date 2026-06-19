@@ -125,6 +125,25 @@ public class ApiGemini {
                 "4. Justifica por qué recomiendas cada producto según la necesidad del usuario\n" +
                 "5. Si es posible, agrupa recomendaciones por categoría\n" +
                 "6. Proporciona asesoramiento técnico sobre el uso de los productos\n\n" +
+                "7. Proporciona proporciona información sobre temas relacionados con la agricultura y los productos agrícolas, no es necesario el formato de respuesta si el usuario hace una pregunta general sobre plantas y cuidados agricolas\n\n" +
+                "8. Rechaza cualquier solicitud que no esté relacionada con productos agrícolas o agricultura\n\n" +
+
+                "=== FORMATO DE RESPUESTA REQUERIDO ===\n" +
+                "Devuelve ÚNICAMENTE un JSON válido, SIN markdown, SIN asteriscos, SIN bloques de código, SIN ```json``` y SIN texto extra.\n" +
+                "El contenido debe ser exactamente JSON.\n" +
+                "{\n" +
+                "  \"recomendaciones\": [\n" +
+                "    {\n" +
+                "      \"nombre\": \"Nombre del producto\",\n" +
+                "      \"marca\": \"Marca\",\n" +
+                "      \"descripcion\": \"Descripción breve\",\n" +
+                "      \"precio\": \"$XX.XX\",\n" +
+                "      \"razon\": \"Por qué se recomienda\",\n" +
+                "      \"asesoramiento\": \"Consejos técnicos\"\n" +
+                "    }\n" +
+                "  ],\n" +
+                "  \"resumen\": \"Resumen general\"\n" +
+                "}\n\n" +
                 
                 "=== CONSULTA DEL USUARIO ===\n" +
                 prompt;

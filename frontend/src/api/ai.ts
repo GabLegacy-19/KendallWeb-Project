@@ -1,14 +1,11 @@
 import { ApiClient } from './client'
-
-export interface AiRecommendationResponse {
-  text: string
-}
+import type { AiRecommendationResponse } from './types'
 
 export class AiService {
-  static async recommend(prompt: string): Promise<string> {
+  static async recommend(prompt: string): Promise<AiRecommendationResponse> {
     const response = await ApiClient.post<AiRecommendationResponse>('/ai/recommend', {
       prompt,
     })
-    return response.text
+    return response
   }
 }

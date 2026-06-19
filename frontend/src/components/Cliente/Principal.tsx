@@ -334,9 +334,21 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
 
     try {
       const answer = await AiService.recommend(text)
+      const hasRecommendations = Boolean(answer.recomendaciones?.length)
+      const assistantMessage = {
+        id: nextId('ai-reply'),
+        role: 'assistant' as const,
+        text: hasRecommendations
+          ? answer.resumen ?? 'Aquí tienes las recomendaciones:'
+          : answer.rawText ?? 'Respuesta de IA',
+        timestamp: 'Ahora',
+        aiRecommendations: answer.recomendaciones,
+        aiResumen: answer.resumen,
+      }
+
       setAiMessages((messages) => [
         ...messages,
-        { id: nextId('ai-reply'), role: 'assistant', text: answer, timestamp: 'Ahora' },
+        assistantMessage,
       ])
     } catch (err) {
       const errorText = err instanceof Error ? err.message : 'Error al consultar la IA'
@@ -344,7 +356,7 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
         ...messages,
         {
           id: nextId('ai-reply'),
-          role: 'assistant',
+          role: 'assistant' as const,
           text: `Lo siento, no pude obtener la respuesta de IA: ${errorText}`,
           timestamp: 'Ahora',
         },
