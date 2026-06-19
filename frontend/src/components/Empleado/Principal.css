@@ -316,6 +316,88 @@
 	font-size: 0.85rem;
 }
 
+.emp-status--pendiente {
+	background: #fff7ed;
+	color: #c2410c;
+}
+
+.emp-status--en-proceso,
+.emp-status--despachado {
+	background: #eff6ff;
+	color: #2563eb;
+}
+
+.emp-status--en-ruta {
+	background: #f0fdf4;
+	color: #15803d;
+}
+
+.emp-status--entregado {
+	background: #dcfce7;
+	color: #166534;
+}
+
+.emp-status--solicitud-cancelacion,
+.emp-status--cancelado {
+	background: #fee2e2;
+	color: #b91c1c;
+}
+
+.emp-muted {
+	display: block;
+	margin-top: 4px;
+	color: #7b8794;
+	font-size: 0.84rem;
+	font-weight: 500;
+}
+
+.emp-error,
+.emp-success,
+.emp-empty {
+	border-radius: 12px;
+	padding: 12px 14px;
+	font-weight: 700;
+}
+
+.emp-error {
+	margin: 16px 0 0;
+	background: #fee2e2;
+	color: #b91c1c;
+}
+
+.emp-success {
+	margin: 16px 0 0;
+	background: #dcfce7;
+	color: #166534;
+}
+
+.emp-empty {
+	margin: 0;
+	background: #f8fafc;
+	color: #667085;
+	text-align: center;
+}
+
+.emp-action-button {
+	border: 0;
+	border-radius: 10px;
+	min-height: 36px;
+	padding: 0 12px;
+	background: #1e6b27;
+	color: #fff;
+	font-weight: 800;
+	cursor: pointer;
+}
+
+.emp-action-button:disabled {
+	opacity: 0.65;
+	cursor: wait;
+}
+
+.emp-action-button--danger {
+	background: #dc2626;
+}
+
 .emp-counter {
 	width: 30px;
 	height: 30px;
@@ -399,6 +481,205 @@
 	color: #1e6b27;
 }
 
+.emp-product-card__meta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 10px;
+}
+
+.emp-product-card__meta span {
+	padding: 5px 8px;
+	border-radius: 999px;
+	background: #edf7ef;
+}
+
+.emp-product-card--warn {
+	background: #fff7ed;
+	border-color: #fed7aa;
+}
+
+.emp-cancel-list {
+	display: grid;
+	gap: 12px;
+}
+
+.emp-cancel-card {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 14px;
+	padding: 14px;
+	border: 1px solid #edf2ef;
+	border-radius: 14px;
+	background: #f9fbf8;
+}
+
+.emp-cancel-card strong,
+.emp-cancel-card p {
+	margin: 0;
+}
+
+.emp-cancel-card p {
+	margin-top: 6px;
+	color: #667085;
+}
+
+.emp-cancel-card span {
+	display: inline-block;
+	margin-top: 8px;
+	font-size: 0.85rem;
+	font-weight: 800;
+	color: #b91c1c;
+}
+
+.emp-chat-layout {
+	display: grid;
+	grid-template-columns: 300px minmax(0, 1fr);
+	gap: 16px;
+	min-height: 520px;
+}
+
+.emp-chat-list {
+	display: grid;
+	align-content: start;
+	gap: 10px;
+	padding-right: 12px;
+	border-right: 1px solid #edf2ef;
+}
+
+.emp-chat-contact {
+	display: grid;
+	grid-template-columns: 42px minmax(0, 1fr);
+	gap: 10px;
+	align-items: center;
+	width: 100%;
+	padding: 10px;
+	border: 1px solid #edf2ef;
+	border-radius: 14px;
+	background: #fff;
+	text-align: left;
+	cursor: pointer;
+}
+
+.emp-chat-contact--active {
+	background: #edf9ef;
+	border-color: #b8dfbd;
+}
+
+.emp-chat-contact strong,
+.emp-chat-contact small {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.emp-chat-contact small {
+	margin-top: 4px;
+	color: #667085;
+}
+
+.emp-chat-window {
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr) auto;
+	min-height: 520px;
+	border: 1px solid #edf2ef;
+	border-radius: 16px;
+	overflow: hidden;
+	background: #fbfdfb;
+}
+
+.emp-chat-window__header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 14px 16px;
+	border-bottom: 1px solid #edf2ef;
+	background: #fff;
+}
+
+.emp-chat-window__header strong,
+.emp-chat-window__header span {
+	display: block;
+}
+
+.emp-chat-window__header span {
+	margin-top: 4px;
+	color: #667085;
+	font-size: 0.9rem;
+}
+
+.emp-chat-messages {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 16px;
+	overflow: auto;
+}
+
+.emp-chat-bubble {
+	max-width: min(620px, 82%);
+	border-radius: 16px;
+	padding: 10px 12px;
+}
+
+.emp-chat-bubble p,
+.emp-chat-bubble span {
+	margin: 0;
+}
+
+.emp-chat-bubble span {
+	display: block;
+	margin-top: 6px;
+	font-size: 0.78rem;
+}
+
+.emp-chat-bubble--client {
+	align-self: flex-start;
+	background: #eef6ea;
+	color: #12351a;
+}
+
+.emp-chat-bubble--employee {
+	align-self: flex-end;
+	background: #1e6b27;
+	color: #fff;
+}
+
+.emp-chat-bubble--employee span {
+	color: rgba(255, 255, 255, 0.76);
+}
+
+.emp-chat-form {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 10px;
+	padding: 12px;
+	border-top: 1px solid #edf2ef;
+	background: #fff;
+}
+
+.emp-chat-form input {
+	min-height: 42px;
+	border: 1px solid #dce4db;
+	border-radius: 12px;
+	padding: 0 12px;
+	font: inherit;
+	outline: 0;
+}
+
+.emp-chat-form button {
+	border: 0;
+	border-radius: 12px;
+	padding: 0 18px;
+	background: #1e6b27;
+	color: #fff;
+	font-weight: 800;
+	cursor: pointer;
+}
+
 @media (max-width: 1180px) {
 	.emp-shell {
 		grid-template-columns: 1fr;
@@ -410,7 +691,8 @@
 
 	.emp-metrics,
 	.emp-panels,
-	.emp-product-grid {
+	.emp-product-grid,
+	.emp-chat-layout {
 		grid-template-columns: 1fr 1fr;
 	}
 }
@@ -435,7 +717,14 @@
 
 	.emp-metrics,
 	.emp-panels,
-	.emp-product-grid {
+	.emp-product-grid,
+	.emp-chat-layout,
+	.emp-chat-form {
 		grid-template-columns: 1fr;
+	}
+
+	.emp-chat-list {
+		border-right: 0;
+		padding-right: 0;
 	}
 }

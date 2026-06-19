@@ -78,6 +78,8 @@ export interface Pedido {
   codigo?: string
   clienteId: number
   cliente?: string
+  empleadoId?: number
+  empleado?: string
   zonaId?: number
   zona?: string
   direccionEntrega?: string
@@ -93,6 +95,7 @@ export interface Pedido {
   fechaEntrega?: string
   motivo?: string
   comentario?: string
+  seguimiento?: SeguimientoPedido[]
 }
 
 export interface PedidoItem {
@@ -109,6 +112,15 @@ export interface PedidoDetalle {
   cantidad: number
   precioUnitario: number
   subtotal: number
+}
+
+export interface SeguimientoPedido {
+  id: number
+  titulo: string
+  descripcion?: string
+  estado: string
+  completado: boolean
+  creadoEn?: string
 }
 
 export interface CarritoItem {

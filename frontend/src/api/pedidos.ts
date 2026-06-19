@@ -80,8 +80,8 @@ export class PedidosService {
     return normalizePedido(pedido)
   }
 
-  static async actualizarEstado(id: number, estado: string): Promise<Pedido> {
-    const pedido = await ApiClient.put<Pedido>(`/pedidos/${id}/estado`, { estado })
+  static async actualizarEstado(id: number, estado: string, descripcion?: string): Promise<Pedido> {
+    const pedido = await ApiClient.put<Pedido>(`/pedidos/${id}/estado`, { estado, descripcion })
     return normalizePedido(pedido)
   }
 }

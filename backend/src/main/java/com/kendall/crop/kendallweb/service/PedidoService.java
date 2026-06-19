@@ -11,12 +11,14 @@ import com.kendall.crop.kendallweb.dto.SolicitudCancelacionRequest;
 import com.kendall.crop.kendallweb.entity.Pedido;
 import com.kendall.crop.kendallweb.entity.PedidoDetalle;
 import com.kendall.crop.kendallweb.entity.PedidoEstado;
+import com.kendall.crop.kendallweb.entity.PagoEstado;
 import com.kendall.crop.kendallweb.entity.Producto;
 import com.kendall.crop.kendallweb.entity.Inventario;
 import com.kendall.crop.kendallweb.entity.SeguimientoPedido;
 import com.kendall.crop.kendallweb.entity.Usuario;
 import com.kendall.crop.kendallweb.entity.Zona;
 import com.kendall.crop.kendallweb.repository.InventarioRepository;
+import com.kendall.crop.kendallweb.repository.PagoRepository;
 import com.kendall.crop.kendallweb.repository.PedidoDetalleRepository;
 import com.kendall.crop.kendallweb.repository.PedidoRepository;
 import com.kendall.crop.kendallweb.repository.ProductoRepository;
@@ -43,6 +45,7 @@ public class PedidoService {
     private final SeguimientoPedidoRepository seguimientoPedidoRepository;
     private final ProductoRepository productoRepository;
     private final InventarioRepository inventarioRepository;
+    private final PagoRepository pagoRepository;
     private final UsuarioRepository usuarioRepository;
     private final ZonaRepository zonaRepository;
 
@@ -52,6 +55,7 @@ public class PedidoService {
         SeguimientoPedidoRepository seguimientoPedidoRepository,
         ProductoRepository productoRepository,
         InventarioRepository inventarioRepository,
+        PagoRepository pagoRepository,
         UsuarioRepository usuarioRepository,
         ZonaRepository zonaRepository
     ) {
@@ -60,6 +64,7 @@ public class PedidoService {
         this.seguimientoPedidoRepository = seguimientoPedidoRepository;
         this.productoRepository = productoRepository;
         this.inventarioRepository = inventarioRepository;
+        this.pagoRepository = pagoRepository;
         this.usuarioRepository = usuarioRepository;
         this.zonaRepository = zonaRepository;
     }
@@ -242,18 +247,43 @@ public class PedidoService {
         Pedido pedido = pedidoRepository.findById(id)
             .orElseThrow(() -> new IllegalArgumentException("Pedido no encontrado."));
         pedido.setEstado(request.estado());
+        boolean pagoReembolsado = reembolsarPagoSiCorresponde(pedido, request.estado());
 
         SeguimientoPedido seguimiento = new SeguimientoPedido();
         seguimiento.setPedido(pedido);
         seguimiento.setTitulo(tituloPorEstado(request.estado()));
-        seguimiento.setDescripcion(request.descripcion() == null || request.descripcion().isBlank()
-            ? descripcionPorEstado(request.estado())
-            : request.descripcion().trim());
+        seguimiento.setDescripcion(descripcionSeguimiento(request, pagoReembolsado));
         seguimiento.setEstado(request.estado().name());
         seguimiento.setCompletado(true);
         seguimientoPedidoRepository.save(seguimiento);
 
         return toPedidoResponse(pedido);
+    }
+
+    private boolean reembolsarPagoSiCorresponde(Pedido pedido, PedidoEstado estado) {
+        if (estado != PedidoEstado.CANCELADO) {
+            return false;
+        }
+
+        return pagoRepository.findByPedido(pedido)
+            .filter(pago -> pago.getEstado() == PagoEstado.PAGADO)
+            .map(pago -> {
+                pago.setEstado(PagoEstado.REEMBOLSADO);
+                pagoRepository.save(pago);
+                return true;
+            })
+            .orElse(false);
+    }
+
+    private String descripcionSeguimiento(ActualizarPedidoEstadoRequest request, boolean pagoReembolsado) {
+        String descripcion = request.descripcion() == null || request.descripcion().isBlank()
+            ? descripcionPorEstado(request.estado())
+            : request.descripcion().trim();
+
+        if (pagoReembolsado) {
+            return descripcion + " El pago fue marcado como reembolsado.";
+        }
+        return descripcion;
     }
 
     @Transactional

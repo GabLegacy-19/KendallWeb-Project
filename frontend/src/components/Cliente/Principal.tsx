@@ -13,6 +13,7 @@ import SeccionPago from './SeccionPago'
 import type { CartItem, ChatMessage, ClientSection, Product, PurchaseReceipt, TrackingStep } from '../../api/types'
 import type { Usuario } from '../../api/types'
 import { ProductosService, PedidosService, AuthService, AiService } from '../../api'
+import { addVendorChatMessage, getVendorChatThread, subscribeVendorChatThreads } from '../../api/localChat'
 
 type PrincipalProps = {
   variant?: 'cliente' | 'guest'
@@ -175,6 +176,9 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
 
   // Cargar productos del backend
   useEffect(() => {
+    let isMounted = true
+    let refreshTimer: number | undefined
+
     async function loadData() {
       try {
         setLoading(true)
@@ -209,20 +213,73 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
           }
         })
 
+        if (!isMounted) {
+          return
+        }
+
         setProducts(productsFormatted)
         setOrderHistory(pedidosData)
         setError(null)
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Error cargando datos')
-        console.error('Error loading data:', err)
+        if (isMounted) {
+          setError(err instanceof Error ? err.message : 'Error cargando datos')
+          console.error('Error loading data:', err)
+        }
       } finally {
-        setLoading(false)
+        if (isMounted) {
+          setLoading(false)
+        }
+      }
+    }
+
+    async function refreshOrders() {
+      if (variant === 'guest') {
+        return
+      }
+
+      try {
+        const pedidosData = await PedidosService.getMisPedidos()
+        if (isMounted) {
+          setOrderHistory(pedidosData)
+        }
+      } catch (err) {
+        if (isMounted) {
+          setError(err instanceof Error ? err.message : 'No se pudo actualizar el historial de pedidos')
+        }
       }
     }
 
     loadData()
+    if (variant !== 'guest') {
+      refreshTimer = window.setInterval(refreshOrders, 5000)
+    }
     setUsuario(AuthService.getUsuario())
+
+    return () => {
+      isMounted = false
+      if (refreshTimer) {
+        window.clearInterval(refreshTimer)
+      }
+    }
   }, [variant])
+
+  useEffect(() => {
+    if (!usuario) {
+      return
+    }
+
+    function syncVendorMessages() {
+      if (!usuario) {
+        return
+      }
+
+      const thread = getVendorChatThread(usuario.id, `${usuario.nombres} ${usuario.apellidos}`.trim(), currentOrderId)
+      setVendorMessages(thread.messages)
+    }
+
+    syncVendorMessages()
+    return subscribeVendorChatThreads(syncVendorMessages)
+  }, [usuario, currentOrderId])
 
   const filteredProducts = useMemo(() => {
     if (activeCategory === 'Todos') {
@@ -314,16 +371,35 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
   }
 
   function handleSendVendorMessage(text: string) {
-    setVendorMessages((messages) => [
-      ...messages,
+    if (!usuario) {
+      return
+    }
+
+    const updatedThread = addVendorChatMessage(
+      usuario.id,
+      `${usuario.nombres} ${usuario.apellidos}`.trim(),
+      currentOrderId,
       { id: nextId('vendor-user'), role: 'user', text, timestamp: 'Ahora' },
-      {
-        id: nextId('vendor-reply'),
-        role: 'vendor',
-        text: 'Perfecto, gracias por el mensaje. Te confirmo novedades en breve.',
-        timestamp: 'Ahora',
-      },
-    ])
+    )
+    setVendorMessages(updatedThread.messages)
+  }
+
+  async function handleRequestCancelOrder(orderId: number, motivo: string) {
+    try {
+      const updatedOrder = await PedidosService.solicitarCancelacion(
+        orderId,
+        motivo,
+        'Solicitud enviada desde el panel del cliente.',
+      )
+      setOrderHistory((currentOrders) =>
+        currentOrders.map((order) => (Number(order.id) === updatedOrder.id ? updatedOrder : order)),
+      )
+      setError(null)
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'No se pudo solicitar la cancelacion'
+      setError(message)
+      throw err
+    }
   }
 
   async function handleSendAiMessage(text: string) {
@@ -492,6 +568,7 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
           trackingSteps={trackingSteps}
           vendorMessages={vendorMessages}
           onSendVendorMessage={handleSendVendorMessage}
+          onRequestCancelOrder={handleRequestCancelOrder}
           onGoVendorChat={() => setCurrentSection('chat-vendedor')}
           onNavigateSection={setCurrentSection}
           onGoCatalog={() => setCurrentSection('catalogo')}
