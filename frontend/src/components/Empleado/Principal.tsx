@@ -118,6 +118,10 @@ function mergeOrders(primary: Pedido[], secondary: Pedido[]) {
 	})
 }
 
+function isValidSale(order: Pedido) {
+	return !['CANCELADO', 'SOLICITUD_CANCELACION'].includes(order.estado)
+}
+
 export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) {
 	const [section, setSection] = useState<DashboardSection>('resumen')
 	const [employee, setEmployee] = useState<Usuario | null>(() => AuthService.getUsuario())
@@ -187,8 +191,9 @@ export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) 
 	const activeOrders = allOrders.filter((order) => !['ENTREGADO', 'CANCELADO'].includes(order.estado))
 	const cancellationOrders = allOrders.filter((order) => ['SOLICITUD_CANCELACION', 'CANCELADO'].includes(order.estado))
 	const lowStockProducts = products.filter((product) => product.bajoStock || product.stock <= 10)
+	const validTodayOrders = dayOrders.filter(isValidSale)
 	const todaySales = dayOrders
-		.filter((order) => order.estado !== 'CANCELADO')
+		.filter(isValidSale)
 		.reduce((total, order) => total + (order.total || 0), 0)
 
 	useEffect(() => {
@@ -247,7 +252,7 @@ export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) 
 		{
 			label: 'Ventas del dia',
 			value: formatCurrency(todaySales),
-			hint: `${dayOrders.length} pedidos registrados hoy`,
+			hint: `${validTodayOrders.length} pedidos validos hoy`,
 			tone: 'green' as const,
 		},
 		{
@@ -516,9 +521,14 @@ export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) 
 					<section className="emp-panel">
 						<div className="emp-panel__header">
 							<h3>Pedidos del dia</h3>
-							<span className="emp-muted">{filteredOrders.length} resultados</span>
+							<span className="emp-muted">{dayOrders.length} resultados</span>
 						</div>
-						{renderOrdersTable(filteredOrders, 'No hay pedidos para mostrar.')}
+						{renderOrdersTable(
+							query.trim()
+								? filteredOrders.filter((order) => dayOrders.some((todayOrder) => todayOrder.id === order.id))
+								: dayOrders,
+							'No hay pedidos para mostrar.',
+						)}
 					</section>
 				)}
 
