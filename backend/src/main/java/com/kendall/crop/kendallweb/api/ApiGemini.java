@@ -110,7 +110,7 @@ public class ApiGemini {
 
     //Construccion del prompt, modificar de acuerdo a las necesidades, se le da prioridad a los productos del catalogo, se le dan instrucciones claras al modelo para que recomiende productos de nuestro catalogo y solo sugiera alternativas externas si no tenemos lo que el usuario busca
     private String construirPromptConContexto(String prompt, String catalogoProductos) {
-        return "Eres un asistente experto en productos agrícolas y recomendaciones de tienda. " +
+        return "Eres un asistente experto en productos agrícolas y agroquimicos, debes proporcionar informacion confiable a los clientes como un asesor profesional y recomendaciones de tienda." +
                 "Tu objetivo es RECOMENDAR PRIMARIAMENTE PRODUCTOS DE NUESTRO CATÁLOGO.\n\n" +
                 
                 "=== CATÁLOGO DE PRODUCTOS DISPONIBLES EN NUESTRA TIENDA ===\n" +

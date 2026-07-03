@@ -1,7 +1,14 @@
 ﻿import type { FormEvent } from 'react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AuthService } from '../api'
 import './Login.css'
+
+const heroImages = [
+	new URL('../img/planta1.jpg', import.meta.url).href,
+	new URL('../img/planta2.jpg', import.meta.url).href,
+	new URL('../img/planta3.jpg', import.meta.url).href,
+	new URL('../img/planta4.jpg', import.meta.url).href,
+]
 
 type LoginProps = {
 	onEnter?: (role: 'cliente' | 'empleado' | 'invitado' | 'admin') => void
@@ -51,6 +58,43 @@ function LeafIcon() {
 	)
 }
 
+function TruckIcon() {
+	return (
+		<svg viewBox="0 0 24 24" aria-hidden="true">
+			<path d="M1 6h16v10H1z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+			<path d="M17 6v8h5l-2-8z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+			<circle cx="6" cy="18" r="2" fill="none" stroke="currentColor" strokeWidth="1.8" />
+			<circle cx="18" cy="18" r="2" fill="none" stroke="currentColor" strokeWidth="1.8" />
+		</svg>
+	)
+}
+
+function CheckCircleIcon() {
+	return (
+		<svg viewBox="0 0 24 24" aria-hidden="true">
+			<circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="1.8" />
+			<path d="M8 12l2 2 4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+		</svg>
+	)
+}
+
+function ClockIcon() {
+	return (
+		<svg viewBox="0 0 24 24" aria-hidden="true">
+			<circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="1.8" />
+			<path d="M12 6v6l4 2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+		</svg>
+	)
+}
+
+function SparkleIcon() {
+	return (
+		<svg viewBox="0 0 24 24" aria-hidden="true">
+			<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+		</svg>
+	)
+}
+
 export default function Login({ onEnter }: LoginProps) {
 	const [showPassword, setShowPassword] = useState(false)
 	const [email, setEmail] = useState('')
@@ -67,6 +111,23 @@ export default function Login({ onEnter }: LoginProps) {
 	const [registerZonaId, setRegisterZonaId] = useState<number>(1)
 	const [loading, setLoading] = useState(false)
 	const [error, setError] = useState<string | null>(null)
+	const [heroImageIndex, setHeroImageIndex] = useState(0)
+
+	useEffect(() => {
+		const interval = window.setInterval(() => {
+			setHeroImageIndex((current) => {
+				let next = Math.floor(Math.random() * heroImages.length)
+				if (next === current) {
+					next = (current + 1) % heroImages.length
+				}
+				return next
+			})
+		}, 12000)
+
+		return () => window.clearInterval(interval)
+	}, [])
+
+	const heroImage = heroImages[heroImageIndex]
 
 	async function handleSubmit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault()
@@ -136,7 +197,7 @@ export default function Login({ onEnter }: LoginProps) {
 	return (
 		<div className="login-page">
 			<main className="login-shell">
-				<section className="login-hero" aria-label="Presentacion de Kendall Crop Chemical">
+				<section className="login-hero" aria-label="Presentacion de Kendall Crop Chemical" style={{ backgroundImage: `linear-gradient(180deg, rgba(168, 230, 161, 0.22) 0%, rgba(168, 230, 161, 0.22) 50%, rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 0) 100%), url('${heroImage}')`, backgroundSize: 'cover', backgroundPosition: 'center' }}>
 					<div className="login-brand">
 						<div className="login-brand__swoosh" aria-hidden="true">
 							<svg viewBox="0 0 140 36">
@@ -153,6 +214,103 @@ export default function Login({ onEnter }: LoginProps) {
 						<p className="login-kicker">Te ayudamos a cuidar tu campo</p>
 						<h2>Agroquimicos y fertilizantes</h2>
 						<p>Inicia sesion para revisar datos, administrar procesos y seguir el ritmo del campo en un solo lugar.</p>
+					</div>
+
+					<div className="carousel-container">
+						<div className="carousel-wrapper">
+							<div className="carousel-track">
+								<div className="carousel-card">
+									<div className="carousel-card-icon">
+										<TruckIcon />
+									</div>
+									<div className="carousel-card-text">
+										<span>Entrega rápida</span>
+										<span className="carousel-card-label">24-48 horas</span>
+									</div>
+								</div>
+								<div className="carousel-card">
+									<div className="carousel-card-icon">
+										<CheckCircleIcon />
+									</div>
+									<div className="carousel-card-text">
+										<span>Fácil de usar</span>
+										<span className="carousel-card-label">Intuitivo</span>
+									</div>
+								</div>
+								<div className="carousel-card">
+									<div className="carousel-card-icon">
+										<ClockIcon />
+									</div>
+									<div className="carousel-card-text">
+										<span>24/7</span>
+										<span className="carousel-card-label">Soporte</span>
+									</div>
+								</div>
+								<div className="carousel-card">
+									<div className="carousel-card-icon">
+										<SparkleIcon />
+									</div>
+									<div className="carousel-card-text">
+										<span>Premium</span>
+										<span className="carousel-card-label">Calidad</span>
+									</div>
+								</div>
+								<div className="carousel-card">
+									<div className="carousel-card-icon">
+										<LeafIcon />
+									</div>
+									<div className="carousel-card-text">
+										<span>Ecológico</span>
+										<span className="carousel-card-label">100%</span>
+									</div>
+								</div>
+								<div className="carousel-card">
+									<div className="carousel-card-icon">
+										<TruckIcon />
+									</div>
+									<div className="carousel-card-text">
+										<span>Entrega rápida</span>
+										<span className="carousel-card-label">24-48 horas</span>
+									</div>
+								</div>
+								<div className="carousel-card">
+									<div className="carousel-card-icon">
+										<CheckCircleIcon />
+									</div>
+									<div className="carousel-card-text">
+										<span>Fácil de usar</span>
+										<span className="carousel-card-label">Intuitivo</span>
+									</div>
+								</div>
+								<div className="carousel-card">
+									<div className="carousel-card-icon">
+										<ClockIcon />
+									</div>
+									<div className="carousel-card-text">
+										<span>24/7</span>
+										<span className="carousel-card-label">Soporte</span>
+									</div>
+								</div>
+								<div className="carousel-card">
+									<div className="carousel-card-icon">
+										<SparkleIcon />
+									</div>
+									<div className="carousel-card-text">
+										<span>Premium</span>
+										<span className="carousel-card-label">Calidad</span>
+									</div>
+								</div>
+								<div className="carousel-card">
+									<div className="carousel-card-icon">
+										<LeafIcon />
+									</div>
+									<div className="carousel-card-text">
+										<span>Ecológico</span>
+										<span className="carousel-card-label">100%</span>
+									</div>
+								</div>
+							</div>
+						</div>
 					</div>
 
 					<div className="login-badge" aria-hidden="true">
