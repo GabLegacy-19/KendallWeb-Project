@@ -78,10 +78,7 @@
   justify-content: space-between;
   padding: 44px;
   overflow: hidden;
-  background:
-    linear-gradient(180deg, rgba(168, 230, 161, 0.22), rgba(12, 34, 18, 0)),
-    linear-gradient(135deg, rgba(12, 34, 18, 0.92), rgba(25, 60, 34, 0.88)),
-    url('https://images.unsplash.com/photo-1682757610148-fba2010a52a6?auto=format&fit=crop&w=1400&q=80') center/cover;
+  background: linear-gradient(180deg, rgba(236, 249, 226, 0.58), rgba(205, 236, 184, 0.28) 40%, rgba(18, 42, 24, 0.10) 80%);
   color: #f4fff4;
   clip-path: polygon(0 0, 93% 0, 100% 10%, 100% 90%, 92% 100%, 0 100%);
   box-shadow: 0 32px 96px rgba(15, 42, 22, 0.18);
@@ -92,9 +89,8 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.18), transparent 22%),
-    radial-gradient(circle at 85% 20%, rgba(210, 243, 220, 0.18), transparent 19%);
-  opacity: 0.75;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(175, 235, 160, 0.08) 34%, rgba(22, 50, 28, 0.04) 65%, transparent 100%);
+  opacity: 0.72;
   pointer-events: none;
 }
 
@@ -102,7 +98,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0.24));
+  background: linear-gradient(180deg, transparent 0%, rgba(18, 39, 23, 0.16) 55%, rgba(17, 36, 21, 0.28) 100%);
   pointer-events: none;
 }
 
@@ -133,6 +129,8 @@
   line-height: 0.92;
   letter-spacing: -0.05em;
   text-transform: lowercase;
+  color: #f7fff5;
+  text-shadow: 0 3px 16px rgba(0, 0, 0, 0.2);
 }
 
 .login-brand__text p {
@@ -141,17 +139,17 @@
   font-weight: 800;
   letter-spacing: 0.28em;
   text-transform: uppercase;
-  color: #d8ebd0;
+  color: #e5f7d9;
 }
 
 .login-hero__copy {
   max-width: 540px;
   padding: 30px 32px 34px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 30px;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(17, 40, 24, 0.72);
   backdrop-filter: blur(18px);
-  box-shadow: 0 26px 70px rgba(6, 20, 10, 0.24);
+  box-shadow: 0 26px 70px rgba(8, 20, 12, 0.34);
 }
 
 .login-kicker {
@@ -160,7 +158,24 @@
   font-weight: 800;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: #d8ebd0;
+  color: #d7f0be;
+}
+
+.login-hero__copy h2 {
+  margin: 0;
+  font-size: clamp(2.2rem, 4vw, 3.9rem);
+  line-height: 1.02;
+  color: #f7fff5;
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.18);
+}
+
+.login-hero__copy p:last-child {
+  margin: 16px 0 0;
+  max-width: 44ch;
+  font-size: 1.02rem;
+  line-height: 1.7;
+  color: rgba(244, 255, 244, 0.96);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.14);
 }
 
 .login-hero__copy h2 {

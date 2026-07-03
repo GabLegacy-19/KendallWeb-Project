@@ -197,7 +197,7 @@ export default function Login({ onEnter }: LoginProps) {
 	return (
 		<div className="login-page">
 			<main className="login-shell">
-				<section className="login-hero" aria-label="Presentacion de Kendall Crop Chemical" style={{ backgroundImage: `linear-gradient(180deg, rgba(168, 230, 161, 0.22) 0%, rgba(168, 230, 161, 0.22) 50%, rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 0) 100%), url('${heroImage}')`, backgroundSize: 'cover', backgroundPosition: 'center' }}>
+				<section className="login-hero" aria-label="Presentacion de Kendall Crop Chemical" style={{ backgroundImage: `linear-gradient(180deg, rgba(180, 241, 179, 0.42) 0%, rgba(175, 235, 163, 0.26) 32%, rgba(27, 56, 32, 0.14) 68%, rgba(19, 40, 24, 0.22) 100%), url('${heroImage}')`, backgroundSize: 'cover', backgroundPosition: 'center' }}>
 					<div className="login-brand">
 						<div className="login-brand__swoosh" aria-hidden="true">
 							<svg viewBox="0 0 140 36">
