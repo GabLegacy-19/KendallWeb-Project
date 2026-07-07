@@ -1,5 +1,5 @@
 ﻿import type { FormEvent } from 'react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AuthService } from '../api'
 import './Login.css'
 
@@ -12,6 +12,18 @@ const heroImages = [
 
 type LoginProps = {
 	onEnter?: (role: 'cliente' | 'empleado' | 'invitado' | 'admin') => void
+}
+
+type Particle = {
+	id: number
+	left: string
+	top: string
+	size: number
+	opacity: number
+	duration: string
+	delay: string
+	driftX: string
+	driftY: string
 }
 
 function EyeIcon({ hidden }: { hidden?: boolean }) {
@@ -112,6 +124,8 @@ export default function Login({ onEnter }: LoginProps) {
 	const [loading, setLoading] = useState(false)
 	const [error, setError] = useState<string | null>(null)
 	const [heroImageIndex, setHeroImageIndex] = useState(0)
+	const [particles, setParticles] = useState<Particle[]>([])
+	const pageRef = useRef<HTMLDivElement>(null)
 
 	useEffect(() => {
 		const interval = window.setInterval(() => {
@@ -124,7 +138,42 @@ export default function Login({ onEnter }: LoginProps) {
 			})
 		}, 12000)
 
+		setParticles(Array.from({ length: 26 }, (_, index) => ({
+			id: index,
+			left: `${Math.random() * 100}%`,
+			top: `${Math.random() * 100}%`,
+			size: 3 + Math.random() * 7,
+			opacity: 0.2 + Math.random() * 0.7,
+			duration: `${14 + Math.random() * 12}s`,
+			delay: `${Math.random() * -16}s`,
+			driftX: `${(Math.random() - 0.5) * 140}px`,
+			driftY: `${-120 - Math.random() * 180}vh`,
+		})))
+
 		return () => window.clearInterval(interval)
+	}, [])
+
+	useEffect(() => {
+		if (!pageRef.current) {
+			return
+		}
+
+		let frameId = 0
+		let startTime: number | null = null
+
+		const animate = (time: number) => {
+			if (startTime === null) {
+				startTime = time
+			}
+
+			const elapsed = time - startTime
+			const hueRotation = 10 + Math.sin(elapsed / 4200) * 45
+			pageRef.current?.style.setProperty('--hue-rotation', `${hueRotation}deg`)
+			frameId = window.requestAnimationFrame(animate)
+		}
+
+		frameId = window.requestAnimationFrame(animate)
+		return () => window.cancelAnimationFrame(frameId)
 	}, [])
 
 	const heroImage = heroImages[heroImageIndex]
@@ -195,7 +244,26 @@ export default function Login({ onEnter }: LoginProps) {
 	}
 
 	return (
-		<div className="login-page">
+		<div className="login-page" ref={pageRef}>
+			<div className="login-particles" aria-hidden="true">
+				{particles.map((particle) => (
+					<span
+						key={particle.id}
+						className="login-particle"
+						style={{
+							left: particle.left,
+							top: particle.top,
+							width: particle.size,
+							height: particle.size,
+							opacity: particle.opacity,
+							animationDuration: particle.duration,
+							animationDelay: particle.delay,
+							['--drift-x' as string]: particle.driftX,
+							['--drift-y' as string]: particle.driftY,
+						}}
+					/>
+				))}
+			</div>
 			<main className="login-shell">
 				<section className="login-hero" aria-label="Presentacion de Kendall Crop Chemical" style={{ backgroundImage: `linear-gradient(180deg, rgba(180, 241, 179, 0.42) 0%, rgba(175, 235, 163, 0.26) 32%, rgba(27, 56, 32, 0.14) 68%, rgba(19, 40, 24, 0.22) 100%), url('${heroImage}')`, backgroundSize: 'cover', backgroundPosition: 'center' }}>
 					<div className="login-brand">
