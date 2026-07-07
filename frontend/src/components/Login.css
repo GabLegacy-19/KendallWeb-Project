@@ -408,6 +408,7 @@
   width: 24px;
   height: 24px;
   color: #476b53;
+  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .login-field__icon {
@@ -421,10 +422,22 @@
   cursor: pointer;
 }
 
+.login-field:hover .login-field__icon {
+  color: #2f7a44;
+  transform: translateY(-50%) scale(1.15) rotate(-5deg);
+}
+
+.login-field:focus-within .login-field__icon {
+  color: #1fb76a;
+  transform: translateY(-50%) scale(1.2) rotate(5deg);
+}
+
 .login-field svg {
   width: 22px;
   height: 22px;
+  transition: transform 0.3s ease;
 }
+
 
 .login-field input,
 .login-field select {
@@ -772,6 +785,49 @@
   opacity: 0.8;
   color: #d2f0cc;
   font-weight: 400;
+}
+
+@keyframes iconPulse {
+  0%, 100% {
+    color: #476b53;
+    filter: drop-shadow(0 0 0px rgba(47, 122, 68, 0));
+  }
+  50% {
+    color: #2f7a44;
+    filter: drop-shadow(0 0 6px rgba(47, 122, 68, 0.4));
+  }
+}
+
+@keyframes fieldSlideIn {
+  0% {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.login-form .login-field:nth-child(1) { animation: fieldSlideIn 0.5s ease 0.05s both; }
+.login-form .login-field:nth-child(2) { animation: fieldSlideIn 0.5s ease 0.1s both; }
+.login-form .login-field:nth-child(3) { animation: fieldSlideIn 0.5s ease 0.15s both; }
+.login-form .login-field:nth-child(4) { animation: fieldSlideIn 0.5s ease 0.2s both; }
+.login-form .login-field:nth-child(5) { animation: fieldSlideIn 0.5s ease 0.25s both; }
+.login-form .login-field:nth-child(6) { animation: fieldSlideIn 0.5s ease 0.3s both; }
+.login-form .login-field:nth-child(7) { animation: fieldSlideIn 0.5s ease 0.35s both; }
+.login-form .login-field:nth-child(8) { animation: fieldSlideIn 0.5s ease 0.4s both; }
+
+.login-field:hover .login-field__icon {
+  animation: iconPulse 0.6s ease infinite;
+}
+
+.login-field:focus-within .login-field__icon {
+  animation: iconPulse 0.4s ease infinite;
+}
+
+.login-field:focus-within {
+  background: linear-gradient(180deg, rgba(47, 122, 68, 0.04) 0%, rgba(31, 183, 106, 0.02) 100%);
 }
 
 @keyframes slideCarouselLeft {
