@@ -102,6 +102,29 @@
   animation: heroGlow 20s ease-in-out infinite;
 }
 
+.login-hero__image {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  opacity: 1;
+  transition: opacity 1s ease;
+  z-index: 0;
+}
+
+.login-hero__image--current {
+  z-index: 0;
+}
+
+.login-hero__image--previous {
+  z-index: 0;
+  opacity: 1;
+}
+
+.login-hero__image--previous.login-hero__image--fade-out {
+  opacity: 0;
+}
+
 .login-hero::before {
   content: '';
   position: absolute;

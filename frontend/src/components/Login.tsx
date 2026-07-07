@@ -124,16 +124,28 @@ export default function Login({ onEnter }: LoginProps) {
 	const [loading, setLoading] = useState(false)
 	const [error, setError] = useState<string | null>(null)
 	const [heroImageIndex, setHeroImageIndex] = useState(0)
+	const [heroTransitionImage, setHeroTransitionImage] = useState<string | null>(null)
+	const [heroIsFading, setHeroIsFading] = useState(false)
 	const [particles, setParticles] = useState<Particle[]>([])
 	const pageRef = useRef<HTMLDivElement>(null)
 
 	useEffect(() => {
+		let fadeTimer: number | null = null
 		const heroInterval = window.setInterval(() => {
 			setHeroImageIndex((current) => {
 				let next = Math.floor(Math.random() * heroImages.length)
 				if (next === current) {
 					next = (current + 1) % heroImages.length
 				}
+				setHeroTransitionImage(heroImages[current])
+				setHeroIsFading(true)
+				if (fadeTimer) {
+					window.clearTimeout(fadeTimer)
+				}
+				fadeTimer = window.setTimeout(() => {
+					setHeroIsFading(false)
+					setHeroTransitionImage(null)
+				}, 1000)
 				return next
 			})
 		}, 12000)
@@ -161,6 +173,9 @@ export default function Login({ onEnter }: LoginProps) {
 
 		return () => {
 			window.clearInterval(heroInterval)
+			if (fadeTimer) {
+				window.clearTimeout(fadeTimer)
+			}
 		}
 	}, [])
 
@@ -276,7 +291,14 @@ export default function Login({ onEnter }: LoginProps) {
 				))}
 			</div>
 			<main className="login-shell">
-				<section className="login-hero" aria-label="Presentacion de Kendall Crop Chemical" style={{ backgroundImage: `linear-gradient(180deg, rgba(180, 241, 179, 0.42) 0%, rgba(175, 235, 163, 0.26) 32%, rgba(27, 56, 32, 0.14) 68%, rgba(19, 40, 24, 0.22) 100%), url('${heroImage}')`, backgroundSize: 'cover', backgroundPosition: 'center' }}>
+				<section className="login-hero" aria-label="Presentacion de Kendall Crop Chemical">
+			<div className="login-hero__image login-hero__image--current" style={{ backgroundImage: `linear-gradient(180deg, rgba(180, 241, 179, 0.42) 0%, rgba(175, 235, 163, 0.26) 32%, rgba(27, 56, 32, 0.14) 68%, rgba(19, 40, 24, 0.22) 100%), url('${heroImage}')` }} />
+			{heroTransitionImage && (
+				<div
+					className={`login-hero__image login-hero__image--previous ${heroIsFading ? 'login-hero__image--fade-out' : ''}`}
+					style={{ backgroundImage: `linear-gradient(180deg, rgba(180, 241, 179, 0.42) 0%, rgba(175, 235, 163, 0.26) 32%, rgba(27, 56, 32, 0.14) 68%, rgba(19, 40, 24, 0.22) 100%), url('${heroTransitionImage}')` }}
+				/>
+			)}
 					<div className="login-brand">
 						<div className="login-brand__swoosh" aria-hidden="true">
 							<svg viewBox="0 0 140 36">
