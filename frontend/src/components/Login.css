@@ -233,10 +233,10 @@
   flex-direction: column;
   justify-content: center;
   padding: 46px 44px;
-  background: linear-gradient(180deg, #0b3b22 0%, #08321b 36%, #0e2b1a 100%);
-  color: rgba(236, 253, 240, 0.98);
-  border-radius: 34px;
-  box-shadow: 0 30px 80px rgba(4, 34, 18, 0.36);
+  background: linear-gradient(180deg, #ffffff 0%, #fbfff9 60%);
+  color: #07331f;
+  border-radius: 24px;
+  box-shadow: 0 18px 48px rgba(6, 24, 12, 0.12);
   animation: cardEntrance 0.8s cubic-bezier(0.2, 0.72, 0.42, 1) both;
 }
 
@@ -252,15 +252,15 @@
   width: 70px;
   height: 70px;
   border-radius: 18px;
-  background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
-  box-shadow: 0 8px 18px rgba(2, 20, 12, 0.36);
-  border: 1px solid rgba(255,255,255,0.06);
+  background: linear-gradient(180deg, #f3fff4, #e9f8ea);
+  box-shadow: 0 8px 18px rgba(34, 87, 42, 0.06);
+  border: 1px solid rgba(45, 109, 63, 0.08);
 }
 
 .login-card__icon svg {
   width: 28px;
   height: 28px;
-  color: #dff6e6;
+  color: #2d6d3f;
 }
 
 .login-card h2 {
@@ -272,7 +272,7 @@
 .login-card__subtitle {
   margin: 10px 0 28px;
   text-align: center;
-  color: rgba(215, 248, 218, 0.9);
+  color: #4a6452;
 }
 
 .login-role-switch {
@@ -281,11 +281,11 @@
   gap: 8px;
   padding: 8px;
   border-radius: 18px;
-  background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+  background: linear-gradient(180deg, rgba(238, 255, 238, 0.9), rgba(242, 255, 244, 0.86));
   margin-bottom: 14px;
   position: relative;
   overflow: hidden;
-  border: 1px solid rgba(255,255,255,0.04);
+  border: 1px solid rgba(45, 109, 63, 0.08);
 }
 
 .login-role-switch__item,
@@ -300,7 +300,7 @@
   min-height: 44px;
   border-radius: 12px;
   background: transparent;
-  color: rgba(210, 250, 223, 0.95);
+  color: #2f7a3e;
   font-weight: 700;
   z-index: 2;
   position: relative;
@@ -351,7 +351,7 @@
 .login-register {
   margin: 22px 0 0;
   text-align: center;
-  color: #5b6d5f;
+  color: #2f6b46;
   font-size: 0.95rem;
 }
 
@@ -365,8 +365,8 @@
   align-items: center;
   min-height: 60px;
   border-radius: 20px;
-  background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.03);
+  background: linear-gradient(180deg, #ffffff, #fbfff9);
+  box-shadow: inset 0 0 0 1px rgba(34, 85, 43, 0.06);
   transition: transform 200ms ease, box-shadow 200ms ease, background-color 200ms ease;
 }
 
@@ -384,7 +384,7 @@
   place-items: center;
   width: 24px;
   height: 24px;
-  color: rgba(200, 245, 210, 0.9);
+  color: #476b53;
 }
 
 .login-field__icon {
@@ -412,7 +412,7 @@
   border-radius: 16px;
   background: transparent;
   font: inherit;
-  color: rgba(230, 255, 240, 0.98);
+  color: #0f3120;
   outline: none;
   transition: box-shadow 160ms ease, transform 160ms ease;
 }
@@ -429,12 +429,12 @@
 }
 
 .login-field input::placeholder {
-  color: rgba(180, 228, 192, 0.6);
+  color: #8ba091;
 }
 
 .login-field input:focus,
 .login-field select:focus {
-  box-shadow: 0 0 0 4px rgba(34, 120, 67, 0.14);
+  box-shadow: 0 0 0 4px rgba(74, 157, 95, 0.12);
 }
 
 .login-actions {
