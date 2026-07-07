@@ -138,17 +138,24 @@ export default function Login({ onEnter }: LoginProps) {
 			})
 		}, 12000)
 
-		setParticles(Array.from({ length: 26 }, (_, index) => ({
-			id: index,
-			left: `${Math.random() * 100}%`,
-			top: `${Math.random() * 100}%`,
-			size: 3 + Math.random() * 7,
-			opacity: 0.2 + Math.random() * 0.7,
-			duration: `${14 + Math.random() * 12}s`,
-			delay: `${Math.random() * -16}s`,
-			driftX: `${(Math.random() - 0.5) * 140}px`,
-			driftY: `${-120 - Math.random() * 180}vh`,
-		})))
+		// initialize particles spawning from bottom area
+		setParticles(Array.from({ length: 28 }, (_, index) => {
+			const left = Math.random() * 100
+			const size = 8 + Math.random() * 18 // larger bubbles
+			const driftX = (Math.random() - 0.5) * 220
+			const driftY = -120 - Math.random() * 220
+			return {
+				id: index,
+				left: `${left}%`,
+				top: `${80 + Math.random() * 18}%`, // spawn near bottom (80-98%)
+				size,
+				opacity: 0.35 + Math.random() * 0.6,
+				duration: `${12 + Math.random() * 14}s`,
+				delay: `${Math.random() * -8}s`,
+				driftX: `${driftX}px`,
+				driftY: `${driftY}vh`,
+			}
+		}))
 
 		return () => window.clearInterval(interval)
 	}, [])
