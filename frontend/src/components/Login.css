@@ -34,7 +34,7 @@
   box-shadow: 0 6px 26px rgba(46, 140, 70, 0.12);
   animation-name: particleDrift;
   animation-timing-function: cubic-bezier(.22,.9,.37,1);
-  animation-fill-mode: forwards;
+	animation-iteration-count: infinite;
   transform: translate3d(0, 0, 0);
 }
 

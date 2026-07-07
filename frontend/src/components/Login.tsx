@@ -128,7 +128,7 @@ export default function Login({ onEnter }: LoginProps) {
 	const pageRef = useRef<HTMLDivElement>(null)
 
 	useEffect(() => {
-		const interval = window.setInterval(() => {
+		const heroInterval = window.setInterval(() => {
 			setHeroImageIndex((current) => {
 				let next = Math.floor(Math.random() * heroImages.length)
 				if (next === current) {
@@ -138,26 +138,30 @@ export default function Login({ onEnter }: LoginProps) {
 			})
 		}, 12000)
 
-		// initialize particles spawning from bottom area
-		setParticles(Array.from({ length: 28 }, (_, index) => {
+		const arr: Particle[] = Array.from({ length: 28 }, (_, index) => {
 			const left = Math.random() * 100
 			const size = 8 + Math.random() * 18 // larger bubbles
 			const driftX = (Math.random() - 0.5) * 220
 			const driftY = -120 - Math.random() * 220
+			const durationSec = 12 + Math.random() * 14
 			return {
 				id: index,
 				left: `${left}%`,
 				top: `${80 + Math.random() * 18}%`, // spawn near bottom (80-98%)
 				size,
 				opacity: 0.35 + Math.random() * 0.6,
-				duration: `${12 + Math.random() * 14}s`,
+				duration: `${durationSec}s`,
 				delay: `${Math.random() * -8}s`,
 				driftX: `${driftX}px`,
 				driftY: `${driftY}vh`,
 			}
-		}))
+		})
 
-		return () => window.clearInterval(interval)
+		setParticles(arr)
+
+		return () => {
+			window.clearInterval(heroInterval)
+		}
 	}, [])
 
 	useEffect(() => {
