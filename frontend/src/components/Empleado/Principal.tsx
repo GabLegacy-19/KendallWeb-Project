@@ -56,9 +56,45 @@ function SidebarIcon({ children }: { children: ReactNode }) {
 	return <span className="emp-side-icon">{children}</span>
 }
 
+function MetricIcon({ tone }: { tone: MetricTone }) {
+	if (tone === 'amber') {
+		return (
+			<svg viewBox="0 0 24 24" aria-hidden="true">
+				<path d="M12 7v5l3 2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+				<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.8" />
+			</svg>
+		)
+	}
+
+	if (tone === 'red') {
+		return (
+			<svg viewBox="0 0 24 24" aria-hidden="true">
+				<path d="M12 8v5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+				<path d="M12 16h.01" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+				<path d="M10.3 4.8 2.8 18a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 4.8a2 2 0 0 0-3.4 0Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+			</svg>
+		)
+	}
+
+	return (
+		<svg viewBox="0 0 24 24" aria-hidden="true">
+			<path d="M3 7h18l-2 10H5L3 7Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+			<path d="M7 7a5 5 0 0 1 10 0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+			<circle cx="9" cy="19" r="1" fill="none" stroke="currentColor" strokeWidth="1.8" />
+			<circle cx="17" cy="19" r="1" fill="none" stroke="currentColor" strokeWidth="1.8" />
+		</svg>
+	)
+}
+
 function Card({ label, value, hint, tone }: { label: string; value: string; hint: string; tone: MetricTone }) {
 	return (
 		<article className={`emp-metric emp-metric--${tone}`}>
+			<div className="emp-metric__top">
+				<div className="emp-metric__icon" aria-hidden="true">
+					<MetricIcon tone={tone} />
+				</div>
+				<span className="emp-metric__eyebrow">Resumen rapido</span>
+			</div>
 			<p>{label}</p>
 			<strong>{value}</strong>
 			<span>{hint}</span>
@@ -105,6 +141,21 @@ function productName(item: { producto?: Producto | string; productoId: number })
 	}
 
 	return item.producto?.nombre || `Producto #${item.productoId}`
+}
+
+function productInitials(value: string) {
+	return value
+		.trim()
+		.split(/\s+/)
+		.slice(0, 2)
+		.map((part) => part[0])
+		.join('')
+		.toUpperCase()
+}
+
+function stockPercent(stock: number, maxStock: number) {
+	const ratio = maxStock > 0 ? Math.round((stock / maxStock) * 100) : 0
+	return Math.max(8, Math.min(100, ratio))
 }
 
 function mergeOrders(primary: Pedido[], secondary: Pedido[]) {
@@ -191,6 +242,7 @@ export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) 
 	const activeOrders = allOrders.filter((order) => !['ENTREGADO', 'CANCELADO'].includes(order.estado))
 	const cancellationOrders = allOrders.filter((order) => ['SOLICITUD_CANCELACION', 'CANCELADO'].includes(order.estado))
 	const lowStockProducts = products.filter((product) => product.bajoStock || product.stock <= 10)
+	const maxStock = Math.max(...products.map((product) => product.stock || 0), 1)
 	const validTodayOrders = dayOrders.filter(isValidSale)
 	const todaySales = dayOrders
 		.filter(isValidSale)
@@ -223,6 +275,10 @@ export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) 
 	}, [])
 
 	const filteredOrders = useMemo(() => {
+		if (section !== 'resumen') {
+			return allOrders
+		}
+
 		const normalizedQuery = query.trim().toLowerCase()
 		if (!normalizedQuery) {
 			return allOrders
@@ -442,10 +498,12 @@ export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) 
 						<p>{new Intl.DateTimeFormat('es-PE', { dateStyle: 'full' }).format(new Date())} - Zona: {employeeZone}</p>
 					</div>
 					<div className="emp-topbar__actions">
-						<label className="emp-search">
-							<span>Buscar</span>
-							<input placeholder="Pedido, cliente, producto..." value={query} onChange={(event) => setQuery(event.target.value)} />
-						</label>
+						{section === 'resumen' && (
+							<label className="emp-search">
+								<span>Buscar</span>
+								<input placeholder="Pedido, cliente, producto..." value={query} onChange={(event) => setQuery(event.target.value)} />
+							</label>
+						)}
 						<button type="button" className="emp-location">{employeeZone}</button>
 						<div className="emp-avatar emp-avatar--small">{initials(employeeName)}</div>
 					</div>
@@ -456,6 +514,13 @@ export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) 
 
 				{section === 'resumen' && (
 					<>
+						<div className="emp-summary-banner">
+							<div>
+								<strong>Vista general del turno</strong>
+								<p>Los indicadores de abajo concentran la actividad mas importante del dia.</p>
+							</div>
+							<span>{employeeZone}</span>
+						</div>
 						<section className="emp-metrics">
 							{metrics.map((metric) => <Card key={metric.label} {...metric} />)}
 						</section>
@@ -493,7 +558,7 @@ export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) 
 				)}
 
 				{section === 'productos' && (
-					<section className="emp-panel">
+					<section className="emp-panel emp-panel--products">
 						<div className="emp-panel__header">
 							<h3>Catalogo interno</h3>
 							<span className="emp-muted">{products.length} productos</span>
@@ -503,12 +568,25 @@ export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) 
 						) : (
 							<div className="emp-product-grid">
 								{products.map((product) => (
-									<article key={product.id} className="emp-product-card">
+									<article
+										key={product.id}
+										className={product.bajoStock || product.stock <= 10 ? 'emp-product-card emp-product-card--warn' : 'emp-product-card emp-product-card--available'}
+									>
+										<div className="emp-product-card__top">
+											<span className="emp-product-card__avatar">{productInitials(product.nombre)}</span>
+											<span className={product.bajoStock || product.stock <= 10 ? 'emp-product-pill emp-product-pill--warn' : 'emp-product-pill emp-product-pill--ok'}>
+												{product.bajoStock || product.stock <= 10 ? 'Bajo stock' : 'Disponible'}
+											</span>
+										</div>
 										<h4>{product.nombre}</h4>
-										<p>{product.marca || 'Sin marca'} - {formatCurrency(product.precio)}</p>
-										<div className="emp-product-card__meta">
+										<p>{product.marca || 'Sin marca'}</p>
+										<strong className="emp-product-card__price">{formatCurrency(product.precio)}</strong>
+										<div className="emp-product-card__stock-row">
 											<span>{product.stock} en stock</span>
-											<span>{product.bajoStock || product.stock <= 10 ? 'Bajo stock' : 'Disponible'}</span>
+											<span>{stockPercent(product.stock || 0, maxStock)}%</span>
+										</div>
+										<div className="emp-product-card__progress" aria-hidden="true">
+											<span style={{ width: `${stockPercent(product.stock || 0, maxStock)}%` }} />
 										</div>
 									</article>
 								))}
@@ -627,17 +705,33 @@ export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) 
 				)}
 
 				{section === 'reposicion' && (
-					<section className="emp-panel">
+					<section className="emp-panel emp-panel--reposicion">
 						<div className="emp-panel__header">
 							<h3>Productos para reposicion</h3>
 							<span className="emp-muted">{lowStockProducts.length} alertas</span>
 						</div>
-						<div className="emp-product-grid">
+						<div className="emp-repo-grid">
 							{lowStockProducts.map((product) => (
-								<article key={product.id} className="emp-product-card emp-product-card--warn">
+								<article key={product.id} className="emp-repo-card">
+									<div className="emp-repo-card__accent" aria-hidden="true" />
+									<div className="emp-repo-card__top">
+										<span className={product.stock <= 0 ? 'emp-product-pill emp-product-pill--warn' : 'emp-product-pill emp-product-pill--ok'}>
+											{product.stock <= 0 ? 'Sin stock' : 'Bajo stock'}
+										</span>
+										<span className="emp-repo-card__code">{productInitials(product.nombre)}</span>
+									</div>
 									<h4>{product.nombre}</h4>
 									<p>Stock actual: {product.stock}</p>
-									<span>Coordinar reposicion con admin</span>
+									<div className="emp-repo-card__stock-row">
+										<span>Necesita reposición prioritaria</span>
+										<span>{stockPercent(product.stock || 0, maxStock)}%</span>
+									</div>
+									<div className="emp-repo-card__progress" aria-hidden="true">
+										<span style={{ width: `${stockPercent(product.stock || 0, maxStock)}%` }} />
+									</div>
+									<a href="#" onClick={(event) => event.preventDefault()}>
+										Coordinar reposicion con admin →
+									</a>
 								</article>
 							))}
 							{lowStockProducts.length === 0 && <p className="emp-empty">No hay productos con alerta de stock.</p>}
