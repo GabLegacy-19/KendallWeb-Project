@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import type { ClientSection } from '../../api/types'
 
+import './Navbar.css'
+
 type NavbarProps = {
 	cartCount: number
 	onNavigate: (section: ClientSection) => void

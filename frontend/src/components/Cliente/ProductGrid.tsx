@@ -1,4 +1,5 @@
 import type { Product } from '../../api/types'
+import './ProductGrid.css'
 
 type ProductGridProps = {
 	categories: string[]
@@ -43,6 +44,37 @@ function ProductCard({ product, onAddToCart, readOnly }: { product: Product; onA
 export default function ProductGrid({ categories, products, activeCategory, onCategoryChange, onAddToCart, readOnly }: ProductGridProps) {
 	return (
 		<>
+			<section className="client-hero">
+				<div className="client-shell hero-grid">
+					<div className="hero-copy">
+						<div className="badge">Oferta por tiempo limitado</div>
+						<p className="eyebrow">Todo lo que necesitas para el campo en un solo lugar</p>
+						<h2>Equipamiento <span>profesional</span> para tu cosecha</h2>
+						<p>Productos especializados en agroquímicos, fertilizantes y protección fitosanitaria con entrega rápida y asesoría experta.</p>
+						<div className="hero-actions">
+							<button className="btn-primary" type="button">Ver Equipos</button>
+							<button className="btn-secondary" type="button">Ver catálogo</button>
+						</div>
+						<div className="hero-tags">
+							<span className="hero-tag">24h envío seguro</span>
+							<span className="hero-tag">Precios especiales</span>
+							<span className="hero-tag">Asesoría técnica</span>
+						</div>
+					</div>
+					<div className="hero-image" aria-hidden="true">
+						<div className="hero-image-glow"></div>
+						<img src="https://images.unsplash.com/photo-1769660957771-9e4fd5f43971?auto=format&fit=crop&w=900&q=80" alt="Oferta" />
+						<div className="hero-arrow hero-arrow--prev" aria-hidden="true">‹</div>
+						<div className="hero-arrow hero-arrow--next" aria-hidden="true">›</div>
+						<div className="hero-indicators" aria-hidden="true">
+							<span className="hero-indicator hero-indicator--active"></span>
+							<span className="hero-indicator"></span>
+							<span className="hero-indicator"></span>
+						</div>
+					</div>
+				</div>
+			</section>
+
 			<div className="category-bar-wrap">
 				<div className="client-shell category-bar" role="tablist" aria-label="Categorias">
 					{categories.map((category) => (
@@ -57,20 +89,6 @@ export default function ProductGrid({ categories, products, activeCategory, onCa
 					))}
 				</div>
 			</div>
-
-			<section className="client-hero">
-				<div className="client-shell hero-grid">
-					<div className="hero-copy">
-						<div className="badge">Temporada de siembra</div>
-						<h2>Fertilizantes con hasta 30% OFF</h2>
-						<p>Solo por esta semana en Ancash, Norte Chico y La Libertad</p>
-						<button className="btn-primary" type="button">Ver ofertas</button>
-					</div>
-					<div className="hero-image" aria-hidden>
-						<img src="https://images.unsplash.com/photo-1769660957771-9e4fd5f43971?auto=format&fit=crop&w=800&q=60" alt="Oferta" />
-					</div>
-				</div>
-			</section>
 
 			<main className="client-shell client-main">
 				<aside className="client-filters">

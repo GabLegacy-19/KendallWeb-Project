@@ -169,7 +169,7 @@ export default function Login({ onEnter }: LoginProps) {
 	const [registerDni, setRegisterDni] = useState('')
 	const [registerTelefono, setRegisterTelefono] = useState('')
 	const [registerDireccion, setRegisterDireccion] = useState('')
-	const [registerZonaId, setRegisterZonaId] = useState<number>(1)
+	const [registerZonaId] = useState<number>(1)
 	const [loading, setLoading] = useState(false)
 	const [error, setError] = useState<string | null>(null)
 	const [heroImageIndex, setHeroImageIndex] = useState(0)

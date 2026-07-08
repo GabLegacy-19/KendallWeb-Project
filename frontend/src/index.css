@@ -1,14 +1,52 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400,500,600,700,800&family=Playfair+Display:ital,wght@0,700;0,800;1,700;1,800&display=swap');
 
 :root {
+  /* Color palette (based on Figma) */
+  --brand-50: #f0fbf2;
+  --brand-100: #e7f7e9;
+  --brand-200: #cdefd3;
+  --brand-300: #9fe3a9;
+  --brand-400: #58cf5f;
+  --brand-500: #2e7d32; /* primary */
+  --brand-600: #1b5e20;
+  --brand-700: #0f3f14;
+
+  --accent: #ef4444;
+  --bg: #eef4ea;
+  --card: #ffffff;
+  --muted: #98a2b3;
+  --surface-border: #e6ece7;
+  --radius: 14px;
+  --shadow-sm: 0 6px 18px rgba(16,24,40,0.06);
+  --shadow-lg: 0 18px 34px rgba(6,20,10,0.14);
+
   color-scheme: light;
   font-family: 'Inter', system-ui, sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background: #eef4ea;
+  background: var(--bg);
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes float-up {
+    0% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+    100% { transform: translateY(0); }
+  }
+
+  @keyframes hero-slide {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+}
+
+/* Small utilities */
+.muted { color: var(--muted); }
+.btn-ghost { background: transparent; border: 1px solid var(--surface-border); padding: 8px 14px; border-radius: 12px; }
+
 
 * {
   box-sizing: border-box;
