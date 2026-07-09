@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from 'react'
 import ChatIA from './ChatIA'
 import Navbar from './Navbar'
@@ -482,16 +481,15 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
         <main className="client-shell client-main-single">
           <section className="client-welcome" style={{ marginBottom: '24px' }}>
             <div>
-              <h1>Bienvenido{usuario ? `, ${usuario.nombres} ${usuario.apellidos}` : ''}</h1>
-              {usuario ? (
-                <p>
-                  <strong>Email:</strong> {usuario.email} · <strong>Teléfono:</strong> {usuario.telefono || 'No especificado'} ·{' '}
-                  <strong>Zona:</strong> {getZonaNombre(usuario.zonaId)} ·{' '}
-                  <strong>Dirección:</strong> {usuario.direccion || 'No especificada'}
-                </p>
-              ) : (
-                <p>Explora productos de campo y administra tus pedidos desde tu cuenta.</p>
-              )}
+              <h1>
+                Bienvenido
+                {' '}
+                {usuario ? (
+                  <span className="welcome-name">{usuario.nombres} {usuario.apellidos}</span>
+                ) : (
+                  <span className="welcome-name">invitado</span>
+                )}
+              </h1>
             </div>
           </section>
 

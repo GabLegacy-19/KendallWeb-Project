@@ -10,13 +10,23 @@ type ProductGridProps = {
 	readOnly?: boolean
 }
 
+function FavoriteIcon() {
+	return (
+		<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+			<path d="M8 2.748-.717-.737C5.6-.281 7.514 1.14 8 2.912c.486-1.772 2.4-3.193 4.717-1.901C14.422 1.585 15.64 4.051 8 15 8 15 1.578 4.8 8 2.748z" fill="currentColor" />
+		</svg>
+	)
+}
+
 function ProductCard({ product, onAddToCart, readOnly }: { product: Product; onAddToCart: (product: Product) => void; readOnly?: boolean }) {
 	const hasDiscount = typeof product.discount === 'number'
 
 	return (
 		<div className="pcard">
 			{hasDiscount && <div className="pcard__discount">-{product.discount}%</div>}
-			<button className="pcard__favorite" type="button" aria-label={`Guardar ${product.name}`}>♡</button>
+			<button className="pcard__favorite" type="button" aria-label={`Guardar ${product.name}`}>
+				<FavoriteIcon />
+			</button>
 			<img src={product.image} alt={product.name} />
 			<div className="pcard-body">
 				<div className="pcat">{product.category.toUpperCase()}</div>
@@ -41,13 +51,23 @@ function ProductCard({ product, onAddToCart, readOnly }: { product: Product; onA
 	)
 }
 
+function FilterIcon() {
+	return (
+		<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+			<path d="M10.5 3A6.5 6.5 0 0 1 17 9.5c0 1.5-.53 2.86-1.4 3.92L21 19.84 19.6 21.26l-5.2-5.2A6.472 6.472 0 0 1 10.5 16 6.5 6.5 0 0 1 4 9.5 6.5 6.5 0 0 1 10.5 3zm0 2a4.5 4.5 0 0 0-4.5 4.5 4.5 4.5 0 0 0 4.5 4.5 4.5 4.5 0 0 0 4.5-4.5A4.5 4.5 0 0 0 10.5 5z" fill="currentColor" />
+		</svg>
+	)
+}
+
 export default function ProductGrid({ categories, products, activeCategory, onCategoryChange, onAddToCart, readOnly }: ProductGridProps) {
+	const uniqueCategories = Array.from(new Set(categories))
+	const visibleFilterCategories = uniqueCategories.filter((category) => category !== 'Todos' && category !== 'Ofertas')
+
 	return (
 		<>
 			<section className="client-hero">
 				<div className="client-shell hero-grid">
 					<div className="hero-copy">
-						<div className="badge">Oferta por tiempo limitado</div>
 						<p className="eyebrow">Todo lo que necesitas para el campo en un solo lugar</p>
 						<h2>Equipamiento <span>profesional</span> para tu cosecha</h2>
 						<p>Productos especializados en agroquímicos, fertilizantes y protección fitosanitaria con entrega rápida y asesoría experta.</p>
@@ -75,20 +95,6 @@ export default function ProductGrid({ categories, products, activeCategory, onCa
 				</div>
 			</section>
 
-			<div className="category-bar-wrap">
-				<div className="client-shell category-bar" role="tablist" aria-label="Categorias">
-					{categories.map((category) => (
-						<button
-							key={category}
-							type="button"
-							className={category === activeCategory ? 'category-pill category-pill--active' : 'category-pill'}
-							onClick={() => onCategoryChange(category)}
-						>
-							{category}
-						</button>
-					))}
-				</div>
-			</div>
 
 			<main className="client-shell client-main">
 				<aside className="client-filters">
@@ -99,15 +105,22 @@ export default function ProductGrid({ categories, products, activeCategory, onCa
 
 					<div className="filter-group">
 						<h4>Categoria</h4>
-						{['Fungicidas', 'Herbicidas', 'Insecticidas', 'Fertilizantes', 'Foliares', 'Semillas'].map((option) => (
-							<label key={option} className="filter-item"><input type="checkbox" /><span>{option}</span></label>
+						{visibleFilterCategories.map((option) => (
+							<label key={option} className="filter-item">
+								<span className="filter-item-icon" aria-hidden="true"><FilterIcon /></span>
+								<span>{option}</span>
+								<input type="checkbox" />
+							</label>
 						))}
 					</div>
-
 					<div className="filter-group">
 						<h4>Estado</h4>
 						{['En stock', 'Ultimas unidades', 'Con oferta'].map((option) => (
-							<label key={option} className="filter-item"><input type="checkbox" /><span>{option}</span></label>
+							<label key={option} className="filter-item">
+								<span className="filter-item-icon" aria-hidden="true"><FilterIcon /></span>
+								<span>{option}</span>
+								<input type="checkbox" />
+							</label>
 						))}
 					</div>
 				</aside>
