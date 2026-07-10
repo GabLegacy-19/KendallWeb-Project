@@ -1,4 +1,5 @@
-import type { Product } from '../../api/types'
+﻿import type { Product } from '../../api/types'
+import { useEffect, useMemo, useState } from 'react'
 import './ProductGrid.css'
 
 type ProductGridProps = {
@@ -59,7 +60,24 @@ function FilterIcon() {
 }
 
 export default function ProductGrid({ categories, products, activeCategory, activeFilters, onCategoryChange, onToggleFilter, onClearFilters, onAddToCart, readOnly }: ProductGridProps) {
+	const [currentPage, setCurrentPage] = useState(1)
+	const itemsPerPage = 20
+	const pageCount = Math.max(1, Math.ceil(products.length / itemsPerPage))
 	const uniqueCategories = Array.from(new Set(categories))
+
+	const currentProducts = useMemo(() => {
+		const start = (currentPage - 1) * itemsPerPage
+		return products.slice(start, start + itemsPerPage)
+	}, [products, currentPage])
+
+	useEffect(() => {
+		if (currentPage > pageCount) {
+			setCurrentPage(1)
+		}
+	}, [currentPage, pageCount])
+
+	const visibleStart = products.length === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1
+	const visibleEnd = Math.min(products.length, currentPage * itemsPerPage)
 
 	return (
 		<>
@@ -68,10 +86,10 @@ export default function ProductGrid({ categories, products, activeCategory, acti
 					<div className="hero-copy">
 						<p className="eyebrow">Todo lo que necesitas para el campo en un solo lugar</p>
 						<h2>Equipamiento <span>profesional</span> para tu cosecha</h2>
-						<p>Productos especializados en agroquímicos, fertilizantes y protección fitosanitaria con entrega rápida y asesoría experta.</p>
+						<p>Productos especializados en agroqua­micos, fertilizantes y proteccion fitosanitaria con entrega rapida y asesoria experta.</p>
 						<div className="hero-actions">
 							<button className="btn-primary" type="button">Ver Equipos</button>
-							<button className="btn-secondary" type="button">Ver catálogo</button>
+							<button className="btn-secondary" type="button">Ver catalogo</button>
 						</div>
 					</div>
 					<div className="hero-image" aria-hidden="true">
@@ -139,11 +157,38 @@ export default function ProductGrid({ categories, products, activeCategory, acti
 					</div>
 
 					<div className="products-grid">
-						{products.map((product) => (
-							<ProductCard key={product.id} product={product} onAddToCart={onAddToCart} readOnly={readOnly} />
-						))}
-					</div>
+					{currentProducts.map((product) => (
+						<ProductCard key={product.id} product={product} onAddToCart={onAddToCart} readOnly={readOnly} />
+					))}
 				</div>
+
+				{pageCount > 1 && (
+					<div className="products-pagination">
+						<div className="pagination-summary">
+							Mostrando {visibleStart}-{visibleEnd} de {products.length} productos
+						</div>
+						<div className="pagination-actions">
+							<button
+								type="button"
+								className="pagination-button"
+								onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
+								disabled={currentPage === 1}
+							>
+								Anterior
+							</button>
+							<span>Página {currentPage} de {pageCount}</span>
+							<button
+								type="button"
+								className="pagination-button"
+								onClick={() => setCurrentPage((page) => Math.min(pageCount, page + 1))}
+								disabled={currentPage === pageCount}
+							>
+								Siguiente
+							</button>
+						</div>
+					</div>
+				)}
+			</div>
 			</main>
 		</>
 	)
