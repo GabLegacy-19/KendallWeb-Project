@@ -32,7 +32,9 @@ export default function Carrito({
       </header>
 
       <div className="alert alert-success carrito-tip d-flex align-items-start gap-3 mb-4">
-        <div className="carrito-tip__icon d-flex align-items-center justify-content-center">💡</div>
+        <div className="carrito-tip__icon d-flex align-items-center justify-content-center">
+          <i className="bi bi-info-circle" aria-hidden="true" />
+        </div>
         <div>
           <h5 className="mb-1">Revisa tu carrito antes de pagar</h5>
           <p className="mb-0">Asegúrate de que la cantidad y los productos sean correctos antes de continuar con la compra.</p>
@@ -41,7 +43,9 @@ export default function Carrito({
 
       {items.length === 0 ? (
         <div className="carrito-empty">
-          <div className="carrito-empty__icon">🛒</div>
+          <div className="carrito-empty__icon">
+            <i className="bi bi-cart" aria-hidden="true" />
+          </div>
           <h3>Tu carrito está vacío</h3>
           <p>Encuentra productos y agrégalos para continuar.</p>
           <button type="button" className="btn btn-primary carrito-button carrito-button--primary" onClick={onContinueShopping}>
@@ -136,7 +140,7 @@ export default function Carrito({
               Seguir comprando
             </button>
             <div className="carrito-note carrito-note--secure d-flex align-items-center justify-content-center gap-2">
-              <span className="carrito-security-icon">🛡️</span>
+              <i className="bi bi-shield-lock carrito-security-icon" aria-hidden="true" />
               <span>Pago 100% seguro y cifrado</span>
             </div>
           </aside>

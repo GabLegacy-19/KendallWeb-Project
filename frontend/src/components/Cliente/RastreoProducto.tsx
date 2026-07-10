@@ -26,7 +26,7 @@ export default function RastreoProducto({
 			<div className="tracking-card">
 				{steps.map((step, index) => (
 					<article key={step.title} className={step.done ? 'tracking-step tracking-step--done' : 'tracking-step'}>
-						<div className="tracking-dot" aria-hidden>{step.done ? '✓' : index + 1}</div>
+						<div className="tracking-dot" aria-hidden>{step.done ? <i className="bi bi-check-lg" aria-hidden="true" /> : index + 1}</div>
 						<div>
 							<h3>{step.title}</h3>
 							<p>{step.description}</p>

@@ -1,24 +1,30 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400,500,600,700,800&family=Playfair+Display:ital,wght@0,700;0,800;1,700;1,800&display=swap');
 
 :root {
-  /* Color palette (based on Figma) */
-  --brand-50: #f0fbf2;
-  --brand-100: #e7f7e9;
-  --brand-200: #cdefd3;
-  --brand-300: #9fe3a9;
-  --brand-400: #58cf5f;
-  --brand-500: #2e7d32; /* primary */
-  --brand-600: #1b5e20;
-  --brand-700: #0f3f14;
+  --green-dark: #184d32;
+  --green-mid: #2c7a43;
+  --green-vivid: #57d15b;
+  --green-bright: #dff9ea;
+  --green-light: #eef8ef;
+  --green-soft: rgba(44, 122, 67, 0.12);
+  --accent: #f2b93d;
+  --gray-light: #f4f7f4;
+  --white: #ffffff;
 
-  --accent: #ef4444;
-  --bg: #eef4ea;
-  --card: #ffffff;
-  --muted: #98a2b3;
-  --surface-border: #e6ece7;
+  --text-primary: #122e1a;
+  --text-secondary: #4c6e51;
+  --status-paid-text: #2c7a43;
+  --status-paid-bg: #dcfce7;
+  --status-cancelled-text: #b91c1c;
+  --status-cancelled-bg: #fef9c3;
+
+  --bg: var(--gray-light);
+  --card: var(--white);
+  --muted: #4c6e51;
+  --surface-border: rgba(20, 83, 45, 0.12);
   --radius: 14px;
-  --shadow-sm: 0 6px 18px rgba(16,24,40,0.06);
-  --shadow-lg: 0 18px 34px rgba(6,20,10,0.14);
+  --shadow-sm: 0 6px 18px rgba(16, 24, 40, 0.06);
+  --shadow-lg: 0 18px 34px rgba(6, 20, 10, 0.12);
 
   color-scheme: light;
   font-family: 'Inter', system-ui, sans-serif;
@@ -41,11 +47,22 @@
     50% { background-position: 100% 50%; }
     100% { background-position: 0% 50%; }
   }
+
+  @keyframes pulse-glow {
+    0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.24); }
+    50% { box-shadow: 0 0 0 10px rgba(34, 197, 94, 0.08); }
+    100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.24); }
+  }
 }
 
 /* Small utilities */
-.muted { color: var(--muted); }
+.muted { color: var(--text-secondary); }
 .btn-ghost { background: transparent; border: 1px solid var(--surface-border); padding: 8px 14px; border-radius: 12px; }
+.btn-primary { background: linear-gradient(135deg, var(--green-vivid), var(--green-dark)); color: var(--white); }
+.btn-secondary { background: transparent; border: 1px solid rgba(20, 83, 45, 0.16); color: var(--green-dark); }
+.card-surface { background: var(--white); border: 1px solid var(--surface-border); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+.text-primary { color: var(--text-primary); }
+.text-secondary { color: var(--text-secondary); }
 
 
 * {
@@ -62,6 +79,8 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  color: var(--text-primary);
+  background: var(--bg);
 }
 
 button,

@@ -2,8 +2,8 @@
 	display: grid;
 	grid-template-columns: minmax(360px, 0.94fr) minmax(420px, 1fr);
 	min-height: calc(100vh - 96px);
-	background: #fff;
-	border: 1px solid #e9edf2;
+	background: var(--white);
+	border: 1px solid rgba(15, 23, 42, 0.08);
 	border-radius: 18px;
 	overflow: hidden;
 	box-shadow: 0 24px 70px rgba(15, 23, 42, 0.08);
@@ -15,8 +15,8 @@
 	flex-direction: column;
 	gap: 28px;
 	padding: 34px 46px;
-	background: #f8fafc;
-	border-right: 1px solid #eef2f7;
+	background: var(--gray-soft);
+	border-right: 1px solid rgba(20, 83, 45, 0.08);
 }
 
 .stripe-summary-top {
@@ -24,26 +24,26 @@
 	align-items: center;
 	gap: 10px;
 	flex-wrap: wrap;
-	color: #475569;
+	color: var(--muted);
 	font-size: 0.92rem;
 }
 
 .stripe-back {
 	display: inline-flex;
 	align-items: center;
-	gap: 5px;
+	gap: 8px;
 	border: 0;
 	width: auto;
 	height: 36px;
-	padding: 0 10px;
+	padding: 0 14px;
 	border-radius: 999px;
-	background: #eef2f7;
-	color: #334155;
+	background: var(--green-soft);
+	color: var(--green-dark);
 	font-weight: 900;
 	cursor: pointer;
 }
 
-.stripe-back span {
+.stripe-back i {
 	font-size: 1.2rem;
 	line-height: 1;
 }
@@ -62,14 +62,14 @@
 
 .stripe-merchant {
 	font-weight: 800;
-	color: #1f2937;
+	color: var(--text-primary);
 }
 
 .stripe-test-badge {
 	padding: 4px 7px;
 	border-radius: 6px;
-	background: #fef3c7;
-	color: #b45309;
+	background: rgba(242, 185, 61, 0.15);
+	color: var(--accent);
 	font-size: 0.74rem;
 	font-weight: 900;
 }
@@ -82,7 +82,7 @@
 .stripe-summary-heading span,
 .stripe-summary-heading p {
 	margin: 0;
-	color: #64748b;
+	color: var(--muted);
 }
 
 .stripe-summary-heading strong {
@@ -103,7 +103,7 @@
 	aspect-ratio: 1.24;
 	object-fit: cover;
 	border-radius: 12px;
-	background: #e2e8f0;
+	background: var(--gray-light);
 	box-shadow: 0 18px 42px rgba(15, 23, 42, 0.16);
 }
 
@@ -162,12 +162,12 @@
 	gap: 12px;
 	align-items: center;
 	margin-top: 16px;
-	color: #94a3b8;
+	color: var(--muted);
 	font-size: 0.82rem;
 }
 
 .stripe-powered strong {
-	color: #64748b;
+	color: var(--text-secondary);
 }
 
 .stripe-payment-panel {
@@ -190,7 +190,7 @@
 .stripe-field {
 	display: grid;
 	gap: 7px;
-	color: #64748b;
+	color: var(--muted);
 	font-size: 0.92rem;
 	font-weight: 700;
 }
@@ -199,10 +199,10 @@
 .stripe-field select,
 .stripe-card-row input {
 	min-height: 48px;
-	border: 1px solid #dbe3ea;
-	background: #fff;
+	border: 1px solid var(--surface-border);
+	background: var(--white);
 	padding: 0 13px;
-	color: #111827;
+	color: var(--text-primary);
 	font: inherit;
 	outline: 0;
 }
@@ -228,18 +228,18 @@
 
 .stripe-method {
 	min-height: 42px;
-	border: 1px solid #dbe3ea;
+	border: 1px solid var(--surface-border);
 	border-radius: 999px;
-	background: #fff;
-	color: #334155;
+	background: var(--white);
+	color: var(--text-primary);
 	font-weight: 800;
 	cursor: pointer;
 }
 
 .stripe-method--active {
-	border-color: #2563eb;
-	background: #eff6ff;
-	color: #1d4ed8;
+	border-color: var(--green-mid);
+	background: var(--green-light);
+	color: var(--green-dark);
 }
 
 .stripe-card-block {
@@ -335,15 +335,15 @@
 
 .stripe-save-box small {
 	margin-top: 4px;
-	color: #94a3b8;
+	color: var(--muted);
 }
 
 .payment-error {
 	margin: 0;
 	padding: 10px 12px;
 	border-radius: 8px;
-	background: #fee2e2;
-	color: #991b1b;
+	background: var(--status-cancelled-bg);
+	color: var(--status-cancelled-text);
 	font-weight: 800;
 }
 
@@ -353,10 +353,10 @@
 	gap: 12px;
 	align-items: center;
 	padding: 12px;
-	border: 1px solid #bfdbfe;
+	border: 1px solid rgba(44, 122, 67, 0.18);
 	border-radius: 8px;
-	background: #eff6ff;
-	color: #1e3a8a;
+	background: var(--green-light);
+	color: var(--green-dark);
 }
 
 .payment-processing p,
@@ -366,14 +366,14 @@
 
 .payment-processing p {
 	margin-top: 4px;
-	color: #475569;
+	color: var(--muted);
 }
 
 .payment-spinner {
 	width: 28px;
 	height: 28px;
-	border: 4px solid #bfdbfe;
-	border-top-color: #2563eb;
+	border: 4px solid rgba(44, 122, 67, 0.18);
+	border-top-color: var(--green-dark);
 	border-radius: 999px;
 	animation: payment-spin 0.8s linear infinite;
 }
@@ -382,12 +382,12 @@
 	min-height: 54px;
 	border: 0;
 	border-radius: 7px;
-	background: #0074d4;
+	background: var(--green-dark);
 	color: #fff;
 	font-size: 1rem;
 	font-weight: 900;
 	cursor: pointer;
-	box-shadow: 0 10px 24px rgba(0, 116, 212, 0.22);
+	box-shadow: 0 10px 24px rgba(44, 122, 67, 0.22);
 }
 
 .stripe-legal {
@@ -413,7 +413,7 @@
 }
 
 .payment-result--success {
-	background: #009c24;
+	background: var(--green-mid);
 }
 
 .payment-result--failure {
@@ -454,11 +454,11 @@
 }
 
 .payment-result--success .payment-result__icon {
-	color: #00a526;
+	color: var(--green-dark);
 }
 
 .payment-result--failure .payment-result__icon {
-	color: #c91509;
+	color: var(--status-cancelled-text);
 }
 
 .payment-result h2 {

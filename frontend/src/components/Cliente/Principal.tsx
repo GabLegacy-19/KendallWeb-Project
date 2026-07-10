@@ -495,9 +495,9 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
     if (error && currentSection === 'catalogo') {
       return (
         <main className="client-shell client-main-single" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '600px' }}>
-          <div style={{ textAlign: 'center', padding: '20px', background: '#fee2e2', color: '#991b1b', borderRadius: '8px' }}>
+          <div style={{ textAlign: 'center', padding: '20px', background: 'var(--status-cancelled-bg)', color: 'var(--status-cancelled-text)', borderRadius: '8px' }}>
             <p><strong>Error:</strong> {error}</p>
-            <button onClick={() => window.location.reload()} style={{ marginTop: '10px', padding: '8px 16px', background: '#991b1b', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
+            <button onClick={() => window.location.reload()} style={{ marginTop: '10px', padding: '8px 16px', background: 'var(--status-cancelled-text)', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
               Reintentar
             </button>
           </div>

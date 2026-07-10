@@ -1,8 +1,8 @@
 .client-page {
   min-height: 100vh;
   background: radial-gradient(circle at top left, rgba(128, 212, 106, 0.22), transparent 26%),
-    linear-gradient(180deg, #ebf8ed 0%, #f9fbf7 100%);
-  color: #17331f;
+    linear-gradient(180deg, var(--green-light) 0%, var(--bg) 100%);
+  color: var(--text-primary);
 }
 
 .client-shell {
@@ -18,7 +18,7 @@
   left: 0;
   width: 100%;
   height: 320px;
-  background: radial-gradient(circle at top center, rgba(94, 171, 72, 0.18), transparent 46%);
+  background: radial-gradient(circle at top center, var(--green-soft), transparent 46%);
   pointer-events: none;
 }
 
@@ -33,9 +33,9 @@
   width: 58px;
   height: 58px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #2e7d32, #1b5e20);
+  background: linear-gradient(135deg, var(--green-mid), var(--green-dark));
   color: #fff;
-  box-shadow: 0 18px 32px rgba(27, 94, 32, 0.3);
+  box-shadow: 0 18px 32px rgba(44, 122, 67, 0.3);
   z-index: 30;
 }
 
@@ -47,11 +47,11 @@
 .welcome-name {
   display: inline-block;
   margin-left: 8px;
-  color: #1d4f24;
+  color: var(--green-dark);
   background: rgba(255, 255, 255, 0.92);
   padding: 0 12px;
   border-radius: 999px;
-  box-shadow: 0 18px 36px rgba(30, 88, 31, 0.12);
+  box-shadow: 0 18px 36px var(--green-soft);
   animation: welcome-pop 1.2s ease-out forwards;
 }
 
@@ -63,7 +63,7 @@
 
 .welcome-name {
   display: inline-block;
-  color: #1b5e20;
+  color: var(--green-dark);
   background: linear-gradient(135deg, rgba(255,255,255,0.92), rgba(255,255,255,0.5));
   padding: 0 10px;
   border-radius: 999px;
@@ -110,8 +110,8 @@
   min-height: 34px;
   padding: 0 12px;
   border-radius: 999px;
-  background: #eef8f1;
-  color: #2e7d32;
+  background: var(--green-light);
+  color: var(--green-dark);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -200,15 +200,15 @@
   padding: 0 16px;
   border: 0;
   border-radius: 12px;
-  background: #2e7d32;
+  background: var(--green-dark);
   color: #fff;
   font-weight: 800;
   cursor: pointer;
 }
 
 .receipt-actions .ghost {
-  background: #eef4ea;
-  color: #17331f;
+  background: var(--green-light);
+  color: var(--text-primary);
 }
 
 .receipt-empty-state {
@@ -270,7 +270,7 @@
 }
 
 .perfil-tab--active {
-  background: #2e7d32;
+  background: var(--green-dark);
   color: #fff;
 }
 
@@ -335,7 +335,7 @@
 }
 
 .chart-bar--paid {
-  background: linear-gradient(180deg, #2e7d32, #81c784);
+  background: linear-gradient(180deg, var(--green-dark), var(--green-vivid));
 }
 
 .chart-bar--canceled {
@@ -353,8 +353,8 @@
   padding: 0 12px;
   cursor: pointer;
   font-weight: 700;
-  background: #eef4ea;
-  color: #17331f;
+  background: var(--green-light);
+  color: var(--text-primary);
   justify-self: start;
 }
 
@@ -365,7 +365,7 @@
   min-height: 38px;
   width: 100%;
   font-weight: 700;
-  background: #2e7d32;
+  background: var(--green-dark);
   color: #fff;
   cursor: pointer;
 }

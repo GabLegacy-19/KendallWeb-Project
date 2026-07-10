@@ -26,9 +26,9 @@
 }
 
 .tracking-step--done .tracking-dot {
-	background: #2e7d32;
+	background: var(--green-dark);
 	color: #fff;
-	border-color: #2e7d32;
+	border-color: var(--green-dark);
 }
 
 .tracking-step h3 {
@@ -54,12 +54,12 @@
 	padding: 0 14px;
 	cursor: pointer;
 	font-weight: 700;
-	background: #2e7d32;
+	background: var(--green-dark);
 	color: #fff;
 }
 
 .tracking-actions .ghost {
-	background: #eef4ea;
-	color: #17331f;
+	background: var(--green-light);
+	color: var(--text-primary);
 }
 

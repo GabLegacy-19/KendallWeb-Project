@@ -146,7 +146,7 @@ export default function SeccionPago({ items, onBack, onConfirmPayment }: Seccion
 			<section className={isSuccess ? 'payment-result payment-result--success' : 'payment-result payment-result--failure'}>
 				<div className="payment-result__pattern" aria-hidden="true" />
 				<div className="payment-result__content">
-					<div className="payment-result__icon">{isSuccess ? '✓' : '×'}</div>
+					<div className="payment-result__icon"><i className={`bi ${isSuccess ? 'bi-check-lg' : 'bi-x-lg'}`} aria-hidden="true" /></div>
 					<h2>{isSuccess ? '¡GRACIAS POR TU COMPRA!' : 'No se pudo procesar tu pago'}</h2>
 					<p>{isSuccess ? 'Tu pago fue aprobado en modo prueba.' : paymentError || 'La operacion fue rechazada.'}</p>
 					<button type="button" onClick={handleResultAction}>
@@ -162,7 +162,7 @@ export default function SeccionPago({ items, onBack, onConfirmPayment }: Seccion
 			<div className="stripe-summary-panel">
 				<div className="stripe-summary-top">
 					<button type="button" className="stripe-back" onClick={onBack} disabled={processing}>
-						<span aria-hidden="true">‹</span>
+							<i className="bi bi-chevron-left" aria-hidden="true" />
 						Volver
 					</button>
 					<div className="stripe-brand-lockup">

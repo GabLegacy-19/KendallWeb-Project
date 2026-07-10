@@ -14,11 +14,7 @@ type ProductGridProps = {
 }
 
 function FavoriteIcon() {
-	return (
-		<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-			<path d="M8 2.748-.717-.737C5.6-.281 7.514 1.14 8 2.912c.486-1.772 2.4-3.193 4.717-1.901C14.422 1.585 15.64 4.051 8 15 8 15 1.578 4.8 8 2.748z" fill="currentColor" />
-		</svg>
-	)
+	return <i className="bi bi-heart" aria-hidden="true" />
 }
 
 function ProductCard({ product, onAddToCart, readOnly }: { product: Product; onAddToCart: (product: Product) => void; readOnly?: boolean }) {
@@ -35,7 +31,7 @@ function ProductCard({ product, onAddToCart, readOnly }: { product: Product; onA
 				<div className="pcat">{product.category.toUpperCase()}</div>
 				<h4 className="pname">{product.name}</h4>
 				<p className="pbrand">{product.brand}</p>
-				<div className="prating">★ {product.rating} <span>({product.reviewCount})</span></div>
+				<div className="prating"><i className="bi bi-star-fill" aria-hidden="true" /> {product.rating} <span>({product.reviewCount})</span></div>
 				<div className="pprice-row">
 					<div className="pprice">S/ {product.price.toFixed(2)}</div>
 					{hasDiscount && <div className="pprice-old">S/ {product.originalPrice?.toFixed(2)}</div>}
@@ -81,8 +77,8 @@ export default function ProductGrid({ categories, products, activeCategory, acti
 					<div className="hero-image" aria-hidden="true">
 						<div className="hero-image-glow"></div>
 						<img src="https://images.unsplash.com/photo-1769660957771-9e4fd5f43971?auto=format&fit=crop&w=900&q=80" alt="Oferta" />
-						<div className="hero-arrow hero-arrow--prev" aria-hidden="true">‹</div>
-						<div className="hero-arrow hero-arrow--next" aria-hidden="true">›</div>
+						<div className="hero-arrow hero-arrow--prev" aria-hidden="true"><i className="bi bi-chevron-left" /></div>
+						<div className="hero-arrow hero-arrow--next" aria-hidden="true"><i className="bi bi-chevron-right" /></div>
 						<div className="hero-indicators" aria-hidden="true">
 							<span className="hero-indicator hero-indicator--active"></span>
 							<span className="hero-indicator"></span>

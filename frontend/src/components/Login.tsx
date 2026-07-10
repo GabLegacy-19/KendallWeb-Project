@@ -341,11 +341,11 @@ export default function Login({ onEnter }: LoginProps) {
 			</div>
 			<main className="login-shell">
 				<section className="login-hero" aria-label="Presentacion de Kendall Crop Chemical">
-			<div className="login-hero__image login-hero__image--current" style={{ backgroundImage: `linear-gradient(180deg, rgba(180, 241, 179, 0.42) 0%, rgba(175, 235, 163, 0.26) 32%, rgba(27, 56, 32, 0.14) 68%, rgba(19, 40, 24, 0.22) 100%), url('${heroImage}')` }} />
+			<div className="login-hero__image login-hero__image--current" style={{ backgroundImage: `linear-gradient(180deg, rgba(187, 247, 208, 0.42) 0%, rgba(34, 197, 94, 0.22) 32%, rgba(21, 108, 51, 0.18) 68%, rgba(15, 55, 28, 0.22) 100%), url('${heroImage}')` }} />
 			{heroTransitionImage && (
 				<div
 					className={`login-hero__image login-hero__image--previous ${heroIsFading ? 'login-hero__image--fade-out' : ''}`}
-					style={{ backgroundImage: `linear-gradient(180deg, rgba(180, 241, 179, 0.42) 0%, rgba(175, 235, 163, 0.26) 32%, rgba(27, 56, 32, 0.14) 68%, rgba(19, 40, 24, 0.22) 100%), url('${heroTransitionImage}')` }}
+					style={{ backgroundImage: `linear-gradient(180deg, rgba(187, 247, 208, 0.42) 0%, rgba(34, 197, 94, 0.22) 32%, rgba(21, 108, 51, 0.18) 68%, rgba(15, 55, 28, 0.22) 100%), url('${heroTransitionImage}')` }}
 				/>
 			)}
 					<div className="login-brand">
@@ -481,15 +481,7 @@ export default function Login({ onEnter }: LoginProps) {
 					</p>
 
 					{error && (
-						<div style={{
-							background: '#fee2e2',
-							color: '#991b1b',
-							padding: '12px',
-							borderRadius: '8px',
-							marginBottom: '12px',
-							fontSize: '0.9rem',
-							textAlign: 'center',
-						}}>
+						<div className="login-error">
 							{error}
 						</div>
 					)}
@@ -628,7 +620,7 @@ export default function Login({ onEnter }: LoginProps) {
 									setShowRegister(false)
 									setError(null)
 								}}
-								style={{ background: 'transparent', border: 'none', color: '#2f7a3e', cursor: 'pointer', marginTop: '8px' }}
+								className="login-secondary-action"
 								disabled={loading}
 							>
 								Volver al login

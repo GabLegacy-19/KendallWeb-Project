@@ -27,17 +27,17 @@
 }
 
 .ia-chat-bubble--assistant {
-  background: #eef4ea;
+  background: var(--green-light);
 }
 
 .ia-chat-bubble--user {
   margin-left: auto;
-  background: #2e7d32;
+  background: var(--green-dark);
   color: #fff;
 }
 
 .ia-chat-bubble--user span {
-  color: #dcfce7;
+  color: var(--green-bright);
 }
 
 .ia-chat-form {
@@ -62,7 +62,7 @@
   padding: 0 12px;
   cursor: pointer;
   font-weight: 700;
-  background: #2e7d32;
+  background: var(--green-dark);
   color: #fff;
 }
 
