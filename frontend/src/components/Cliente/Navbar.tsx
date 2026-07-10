@@ -5,6 +5,8 @@ import './Navbar.css'
 
 type NavbarProps = {
 	cartCount: number
+	searchQuery: string
+	onSearchQueryChange: (value: string) => void
 	onNavigate: (section: ClientSection) => void
 	onGoHome: () => void
 	guestMode?: boolean
@@ -46,7 +48,7 @@ function AiIcon() {
 	)
 }
 
-export default function Navbar({ cartCount, onNavigate, onGoHome, guestMode = false, hasReceipt = false, onLogout }: NavbarProps) {
+export default function Navbar({ cartCount, searchQuery, onSearchQueryChange, onNavigate, onGoHome, guestMode = false, hasReceipt = false, onLogout }: NavbarProps) {
 	const [openMenu, setOpenMenu] = useState(false)
 
 	function handleNavigate(section: ClientSection) {
@@ -65,9 +67,12 @@ export default function Navbar({ cartCount, onNavigate, onGoHome, guestMode = fa
 				<div className="nav-actions">
 					<label className="nav-search" aria-label="Buscar productos">
 						<SearchIcon />
-						<input placeholder="Buscar productos, marcas, cultivos..." />
+						<input
+							value={searchQuery}
+							onChange={(event) => onSearchQueryChange(event.target.value)}
+							placeholder="Buscar productos, marcas, cultivos..."
+						/>
 					</label>
-
 					<div className="nav-right">
 						<button className="nav-chip region-button" type="button">
 							Áncash <ChevronIcon />

@@ -14,6 +14,12 @@
   scrollbar-color: #2e7d32 transparent;
 }
 
+.category-pill-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .category-pill {
   flex: 0 0 auto;
   padding: 10px 18px;
@@ -23,6 +29,8 @@
   color: #2e7d32;
   font-weight: 700;
   box-shadow: 0 6px 18px rgba(46, 125, 50, 0.07);
+  cursor: pointer;
+  transition: transform 180ms ease, border-color 180ms ease, background-color 180ms ease;
 }
 
 .category-pill:hover {
@@ -35,6 +43,11 @@
   border-color: transparent;
   color: #fff;
   box-shadow: 0 18px 34px rgba(46, 125, 50, 0.18);
+}
+
+.filter-item--active {
+  background: rgba(46, 125, 50, 0.12);
+  border-color: rgba(46, 125, 50, 0.24);
 }
 
 .client-main {

@@ -5,7 +5,10 @@ type ProductGridProps = {
 	categories: string[]
 	products: Product[]
 	activeCategory: string
+	activeFilters: string[]
 	onCategoryChange: (value: string) => void
+	onToggleFilter: (value: string) => void
+	onClearFilters: () => void
 	onAddToCart: (product: Product) => void
 	readOnly?: boolean
 }
@@ -59,9 +62,8 @@ function FilterIcon() {
 	)
 }
 
-export default function ProductGrid({ categories, products, activeCategory, onCategoryChange, onAddToCart, readOnly }: ProductGridProps) {
+export default function ProductGrid({ categories, products, activeCategory, activeFilters, onCategoryChange, onToggleFilter, onClearFilters, onAddToCart, readOnly }: ProductGridProps) {
 	const uniqueCategories = Array.from(new Set(categories))
-	const visibleFilterCategories = uniqueCategories.filter((category) => category !== 'Todos' && category !== 'Ofertas')
 
 	return (
 		<>
@@ -74,11 +76,6 @@ export default function ProductGrid({ categories, products, activeCategory, onCa
 						<div className="hero-actions">
 							<button className="btn-primary" type="button">Ver Equipos</button>
 							<button className="btn-secondary" type="button">Ver catálogo</button>
-						</div>
-						<div className="hero-tags">
-							<span className="hero-tag">24h envío seguro</span>
-							<span className="hero-tag">Precios especiales</span>
-							<span className="hero-tag">Asesoría técnica</span>
 						</div>
 					</div>
 					<div className="hero-image" aria-hidden="true">
@@ -100,28 +97,40 @@ export default function ProductGrid({ categories, products, activeCategory, onCa
 				<aside className="client-filters">
 					<div className="filters-head">
 						<h3>Filtros</h3>
-						<button type="button" className="filters-clear">Limpiar todo</button>
+						<button type="button" className="filters-clear" onClick={onClearFilters}>Limpiar todo</button>
 					</div>
 
 					<div className="filter-group">
 						<h4>Categoria</h4>
-						{visibleFilterCategories.map((option) => (
-							<label key={option} className="filter-item">
-								<span className="filter-item-icon" aria-hidden="true"><FilterIcon /></span>
-								<span>{option}</span>
-								<input type="checkbox" />
-							</label>
-						))}
+						<div className="category-pill-wrap">
+							{uniqueCategories.map((category) => (
+								<button
+									key={category}
+									type="button"
+									className={`category-pill ${activeCategory === category ? 'category-pill--active' : ''}`}
+									onClick={() => onCategoryChange(category)}
+								>
+									{category}
+								</button>
+							))}
+						</div>
 					</div>
 					<div className="filter-group">
 						<h4>Estado</h4>
-						{['En stock', 'Ultimas unidades', 'Con oferta'].map((option) => (
-							<label key={option} className="filter-item">
-								<span className="filter-item-icon" aria-hidden="true"><FilterIcon /></span>
-								<span>{option}</span>
-								<input type="checkbox" />
-							</label>
-						))}
+						{['En stock', 'Ultimas unidades', 'Con oferta'].map((option) => {
+							const isChecked = activeFilters.includes(option)
+							return (
+								<label key={option} className={`filter-item ${isChecked ? 'filter-item--active' : ''}`}>
+									<span className="filter-item-icon" aria-hidden="true"><FilterIcon /></span>
+									<span>{option}</span>
+									<input
+										type="checkbox"
+										checked={isChecked}
+										onChange={() => onToggleFilter(option)}
+									/>
+								</label>
+							)
+						})}
 					</div>
 				</aside>
 

@@ -139,6 +139,8 @@ function ReceiptPanel({
 
 export default function Principal({ variant = 'cliente', onLogout }: PrincipalProps) {
   const [activeCategory, setActiveCategory] = useState('Todos')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [activeFilters, setActiveFilters] = useState<string[]>([])
   const [currentSection, setCurrentSection] = useState<ClientSection>('catalogo')
   const [cartItems, setCartItems] = useState<CartItem[]>([])
   const [trackingSteps, setTrackingSteps] = useState<TrackingStep[]>([])
@@ -159,19 +161,6 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [usuario, setUsuario] = useState<Usuario | null>(AuthService.getUsuario())
-
-  function getZonaNombre(zonaId?: number) {
-    switch (zonaId) {
-      case 1:
-        return 'Norte chico'
-      case 2:
-        return 'La libertad'
-      case 3:
-        return 'Ancash'
-      default:
-        return 'Zona no registrada'
-    }
-  }
 
   // Cargar productos del backend
   useEffect(() => {
@@ -280,17 +269,70 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
     return subscribeVendorChatThreads(syncVendorMessages)
   }, [usuario, currentOrderId])
 
+  const toggleFilter = (filter: string) => {
+    setActiveFilters((currentFilters) =>
+      currentFilters.includes(filter)
+        ? currentFilters.filter((value) => value !== filter)
+        : [...currentFilters, filter],
+    )
+  }
+
+  const clearFilters = () => {
+    setActiveFilters([])
+    setActiveCategory('Todos')
+    setSearchQuery('')
+  }
+
   const filteredProducts = useMemo(() => {
-    if (activeCategory === 'Todos') {
-      return products
-    }
+    const normalizedQuery = searchQuery.trim().toLowerCase()
 
-    if (activeCategory === 'Ofertas') {
-      return products.filter((product) => typeof product.discount === 'number')
-    }
+    return products.filter((product) => {
+      if (activeCategory !== 'Todos') {
+        if (activeCategory === 'Ofertas') {
+          if (typeof product.discount !== 'number') {
+            return false
+          }
+        } else if (product.category.toLowerCase() !== activeCategory.toLowerCase()) {
+          return false
+        }
+      }
 
-    return products.filter((product) => product.category.toLowerCase() === activeCategory.toLowerCase())
-  }, [activeCategory, products])
+      if (activeFilters.length > 0) {
+        const matchesStatus = activeFilters.every((filter) => {
+          if (filter === 'En stock') {
+            return product.inStock
+          }
+
+          if (filter === 'Ultimas unidades') {
+            return product.lowStock
+          }
+
+          if (filter === 'Con oferta') {
+            return typeof product.discount === 'number'
+          }
+
+          return false
+        })
+
+        if (!matchesStatus) {
+          return false
+        }
+      }
+
+      if (normalizedQuery) {
+        const searchable = [product.name, product.brand, product.category, ...(product.crops ?? [])]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase()
+
+        if (!searchable.includes(normalizedQuery)) {
+          return false
+        }
+      }
+
+      return true
+    })
+  }, [activeCategory, activeFilters, products, searchQuery])
 
   const cartCount = variant === 'guest' ? 0 : cartItems.reduce((total, item) => total + item.quantity, 0)
 
@@ -469,7 +511,10 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
           categories={categories}
           products={filteredProducts}
           activeCategory={activeCategory}
+          activeFilters={activeFilters}
           onCategoryChange={setActiveCategory}
+          onToggleFilter={toggleFilter}
+          onClearFilters={clearFilters}
           onAddToCart={() => undefined}
           readOnly
         />
@@ -497,7 +542,10 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
             categories={categories}
             products={filteredProducts}
             activeCategory={activeCategory}
+            activeFilters={activeFilters}
             onCategoryChange={setActiveCategory}
+            onToggleFilter={toggleFilter}
+            onClearFilters={clearFilters}
             onAddToCart={handleAddToCart}
           />
         </main>
@@ -579,6 +627,8 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
     <div className="client-page">
       <Navbar
         cartCount={cartCount}
+        searchQuery={searchQuery}
+        onSearchQueryChange={setSearchQuery}
         onNavigate={setCurrentSection}
         onGoHome={() => setCurrentSection('catalogo')}
         onLogout={onLogout}
