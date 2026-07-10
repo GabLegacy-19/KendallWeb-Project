@@ -2,10 +2,10 @@ import { useEffect, useMemo, useState } from 'react'
 import ChatIA from './ChatIA'
 import Navbar from './Navbar'
 import Perfil from './Perfil'
-import ProductCart from './ProductCart'
+import Carrito from './Carrito'
 import ProductGrid from './ProductGrid'
 import './Principal.css'
-import './ProductCart.css'
+import './Carrito.css'
 import './SeccionPago.css'
 import './Perfil.css'
 import SeccionPago from './SeccionPago'
@@ -555,7 +555,7 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
     if (currentSection === 'carrito') {
       return (
         <main className="client-shell client-main-single">
-          <ProductCart
+          <Carrito
             items={cartItems}
             onChangeQty={handleChangeQty}
             onRemove={handleRemoveFromCart}
