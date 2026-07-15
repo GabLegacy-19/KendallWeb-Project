@@ -1,24 +1,27 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import RastreoProducto from './RastreoProducto'
 import './Perfil.css'
-import type { ChatMessage, ClientSection, OrderHistoryItem, Pedido, Product, TrackingStep } from '../../api/types'
+import type { AssignedEmployeeChat, ChatMessage, ClientSection, OrderHistoryItem, Pedido, Product, TrackingStep } from '../../api/types'
+import { getAllRegionalEmployees, getZonaLabel } from '../../api/regionales'
 
 type HistoryOrder = Partial<OrderHistoryItem> & Partial<Pedido> & {
 	id: string | number
 	total: number
 }
 
-	type PerfilProps = {
-		mode: Extract<ClientSection, 'perfil' | 'mis-productos' | 'historial' | 'chat-vendedor' | 'rastreo'>
-		usuario: {
-			id: number
-			nombres: string
-			apellidos: string
-			email: string
-			telefono?: string
-			direccion?: string
-			zonaId?: number
-		} | null
+type EditableUsuario = {
+	id: number
+	nombres: string
+	apellidos: string
+	email: string
+	telefono?: string
+	direccion?: string
+	zonaId?: number
+}
+
+type PerfilProps = {
+	mode: Extract<ClientSection, 'perfil' | 'historial' | 'chat-vendedor' | 'rastreo'>
+	usuario: EditableUsuario | null
 	products: Product[]
 	orders: HistoryOrder[]
 	trackingOrderId: string
@@ -26,92 +29,212 @@ type HistoryOrder = Partial<OrderHistoryItem> & Partial<Pedido> & {
 	trackingSteps: TrackingStep[]
 	vendorMessages: ChatMessage[]
 	onSendVendorMessage: (text: string) => void
+	assignedEmployees?: AssignedEmployeeChat[]
+	selectedEmployeeId?: string
+	onSelectEmployee?: (employeeId: string) => void
 	onRequestCancelOrder: (orderId: number, motivo: string) => Promise<void>
 	onGoVendorChat: () => void
 	onNavigateSection: (section: ClientSection) => void
 	onGoCatalog: () => void
 }
 
-const profileTabs: Array<{ key: PerfilProps['mode']; label: string }> = [
-	{ key: 'perfil', label: 'Mi perfil' },
-	{ key: 'mis-productos', label: 'Mis productos' },
-	{ key: 'historial', label: 'Historial' },
-	{ key: 'rastreo', label: 'Rastreo' },
-	{ key: 'chat-vendedor', label: 'Chat vendedor' },
+const profileTabs: Array<{ key: PerfilProps['mode']; label: string; icon: string }> = [
+	{ key: 'perfil', label: 'Mi perfil', icon: 'bi-person-fill' },
+	{ key: 'historial', label: 'Historial de compras', icon: 'bi-clock-history' },
+	{ key: 'rastreo', label: 'Rastreo', icon: 'bi-geo-alt-fill' },
+	{ key: 'chat-vendedor', label: 'Chat con empleado', icon: 'bi-chat-dots-fill' },
 ]
 
-function ProfileOverview({ usuario }: { usuario: { nombres: string; apellidos: string; email: string; telefono?: string; direccion?: string; zonaId?: number } | null }) {
+function ProfileOverview({ usuario }: { usuario: EditableUsuario | null }) {
+	const [isEditing, setIsEditing] = useState(false)
+	const [formData, setFormData] = useState(usuario || { id: 0, nombres: '', apellidos: '', email: '', telefono: '', direccion: '', zonaId: 0 })
+	const [isSaving, setIsSaving] = useState(false)
+
 	if (!usuario) {
 		return (
-			<div className="perfil-card">
-				<h3>Mi perfil</h3>
+			<div className="perfil-no-user">
+				<i className="bi bi-person-slash"></i>
 				<p>No hay usuario autenticado.</p>
 			</div>
 		)
 	}
-	function getZonaNombre(zonaId?: number) {
-		switch (zonaId) {
-			case 1:
-				return 'Norte chico'
-			case 2:
-				return 'La libertad'
-			case 3:
-				return 'Ancash'
-			default:
-				return 'Zona no registrada'
-		}
+
+	const initials = `${usuario.nombres[0]}${usuario.apellidos[0]}`.toUpperCase()
+
+	function handleChange(field: keyof typeof formData, value: string) {
+		setFormData((prev) => ({ ...prev, [field]: value }))
+	}
+
+	async function handleSave() {
+		setIsSaving(true)
+		// Aquí iría la llamada a la API para actualizar
+		await new Promise((resolve) => setTimeout(resolve, 600))
+		setIsSaving(false)
+		setIsEditing(false)
 	}
 
 	return (
-		<div className="perfil-card">
-			<h3>Mi perfil</h3>
-			<p><strong>Nombre:</strong> {usuario.nombres} {usuario.apellidos}</p>
-			<p><strong>Email:</strong> {usuario.email}</p>
-			<p><strong>Teléfono:</strong> {usuario.telefono || 'No especificado'}</p>
-			<p><strong>Zona:</strong> {getZonaNombre(usuario.zonaId)}</p>
-			<p><strong>Dirección:</strong> {usuario.direccion || 'No especificada'}</p>
-
-			<div className="perfil-stats">
-				<div className="perfil-stat">
-					<span>Compras pagadas</span>
-					<strong>14</strong>
+		<>
+			{/* Header con avatar y info básica */}
+			<div className="perfil-header">
+				<div className="perfil-header__avatar">
+					<span>{initials}</span>
 				</div>
-				<div className="perfil-stat">
-					<span>Compras canceladas</span>
-					<strong>3</strong>
+				<div className="perfil-header__info">
+					<h1>{usuario.nombres} {usuario.apellidos}</h1>
+					<p>Cliente desde enero 2024 • {getZonaLabel(usuario.zonaId)}</p>
+				</div>
+				<button 
+					type="button" 
+					className={`perfil-header__btn ${isEditing ? 'perfil-header__btn--cancel' : 'perfil-header__btn--edit'}`}
+					onClick={() => isEditing ? (setFormData(usuario), setIsEditing(false)) : setIsEditing(true)}
+				>
+					<i className={`bi ${isEditing ? 'bi-x-lg' : 'bi-pencil-square'}`}></i>
+					{isEditing ? 'Cancelar' : 'Editar'}
+				</button>
+			</div>
+
+			{/* Resumen de cuenta */}
+			<div className="perfil-summary">
+				<div className="perfil-summary__card perfil-summary__card--paid">
+					<span className="perfil-summary__number">14</span>
+					<span className="perfil-summary__label">Compras pagadas</span>
+				</div>
+				<div className="perfil-summary__card perfil-summary__card--canceled">
+					<span className="perfil-summary__number">3</span>
+					<span className="perfil-summary__label">Canceladas</span>
+				</div>
+				<div className="perfil-summary__card perfil-summary__card--total">
+					<span className="perfil-summary__label">Total invertido</span>
+					<span className="perfil-summary__amount">S/. 315.60</span>
 				</div>
 			</div>
 
-			<div className="perfil-mini-chart" aria-label="Resumen de compras">
-				<div>
-					<span className="chart-label">Pagadas</span>
-					<div className="chart-bar chart-bar--paid" style={{ height: '76%' }} />
-				</div>
-				<div>
-					<span className="chart-label">Canceladas</span>
-					<div className="chart-bar chart-bar--canceled" style={{ height: '22%' }} />
-				</div>
-			</div>
-		</div>
-	)
-}
+			{/* Información personal */}
+			<div className={`perfil-info-card ${isEditing ? 'perfil-info-card--editing' : ''}`}>
+				<h3>
+					<i className="bi bi-info-circle"></i>
+					Información personal
+				</h3>
 
-function MyProducts({ products }: { products: Product[] }) {
-	return (
-		<div className="perfil-card">
-			<h3>Mis productos</h3>
-			<div className="perfil-list">
-				{products.slice(0, 4).map((product) => (
-					<article key={product.id} className="perfil-product-row">
-						<img src={product.image} alt={product.name} />
-						<div>
-							<h4>{product.name}</h4>
-							<p>{product.brand} · {product.unit}</p>
+				{isEditing ? (
+					<div className="perfil-form">
+						<div className="perfil-form__row">
+							<div className="perfil-form__group">
+								<label>Nombre</label>
+								<input
+									type="text"
+									value={formData.nombres}
+									onChange={(e) => handleChange('nombres', e.target.value)}
+									disabled
+									className="perfil-form__input"
+								/>
+							</div>
+							<div className="perfil-form__group">
+								<label>Apellido</label>
+								<input
+									type="text"
+									value={formData.apellidos}
+									onChange={(e) => handleChange('apellidos', e.target.value)}
+									disabled
+									className="perfil-form__input"
+								/>
+							</div>
 						</div>
-					</article>
-				))}
+
+						<div className="perfil-form__group">
+							<label>Correo electrónico</label>
+							<input
+								type="email"
+								value={formData.email}
+								onChange={(e) => handleChange('email', e.target.value)}
+								className="perfil-form__input"
+							/>
+						</div>
+
+						<div className="perfil-form__group">
+							<label>Teléfono</label>
+							<input
+								type="tel"
+								value={formData.telefono || ''}
+								onChange={(e) => handleChange('telefono', e.target.value)}
+								placeholder="(+51) 123-4567"
+								className="perfil-form__input"
+							/>
+						</div>
+
+						<div className="perfil-form__group">
+							<label>Dirección</label>
+							<input
+								type="text"
+								value={formData.direccion || ''}
+								onChange={(e) => handleChange('direccion', e.target.value)}
+								placeholder="Calle, número, distrito..."
+								className="perfil-form__input"
+							/>
+						</div>
+
+						<div className="perfil-form__group">
+							<label>Zona</label>
+							<select value={formData.zonaId || 0} onChange={(e) => handleChange('zonaId', e.target.value)} className="perfil-form__input">
+								<option value="0">Selecciona una zona</option>
+								<option value="1">Norte chico</option>
+								<option value="2">La libertad</option>
+								<option value="3">Ancash</option>
+							</select>
+						</div>
+
+						<div className="perfil-form__actions">
+							<button type="button" className="perfil-form__cancel" onClick={() => setIsEditing(false)}>
+								Descartar cambios
+							</button>
+							<button type="button" className="perfil-form__submit" onClick={handleSave} disabled={isSaving}>
+								<i className={`bi ${isSaving ? 'bi-hourglass-split' : 'bi-check-lg'}`}></i>
+								{isSaving ? 'Guardando...' : 'Guardar cambios'}
+							</button>
+						</div>
+					</div>
+				) : (
+					<div className="perfil-info-display">
+						<div className="perfil-info-row">
+							<span className="perfil-info-label">
+								<i className="bi bi-person"></i>
+								Nombre
+							</span>
+							<span className="perfil-info-value">{usuario.nombres} {usuario.apellidos}</span>
+						</div>
+						<div className="perfil-info-row">
+							<span className="perfil-info-label">
+								<i className="bi bi-envelope"></i>
+								Correo
+							</span>
+							<span className="perfil-info-value">{usuario.email}</span>
+						</div>
+						<div className="perfil-info-row">
+							<span className="perfil-info-label">
+								<i className="bi bi-telephone"></i>
+								Teléfono
+							</span>
+							<span className="perfil-info-value">{usuario.telefono || 'No especificado'}</span>
+						</div>
+						<div className="perfil-info-row">
+							<span className="perfil-info-label">
+								<i className="bi bi-geo-alt"></i>
+								Zona
+							</span>
+							<span className="perfil-info-value">{getZonaLabel(usuario.zonaId)}</span>
+						</div>
+						<div className="perfil-info-row">
+							<span className="perfil-info-label">
+								<i className="bi bi-houses"></i>
+								Dirección
+							</span>
+							<span className="perfil-info-value">{usuario.direccion || 'No especificada'}</span>
+						</div>
+					</div>
+				)}
 			</div>
-		</div>
+		</>
 	)
 }
 
@@ -321,23 +444,76 @@ function TrackingView({
 	)
 }
 
-function VendorChat({ messages, onSend }: { messages: ChatMessage[]; onSend: (text: string) => void }) {
+function VendorChat({
+	messages,
+	onSend,
+	assignedEmployees = [],
+	selectedEmployeeId,
+	onSelectEmployee,
+}: {
+	messages: ChatMessage[]
+	onSend: (text: string) => void
+	assignedEmployees?: AssignedEmployeeChat[]
+	selectedEmployeeId?: string
+	onSelectEmployee?: (employeeId: string) => void
+}) {
 	const [message, setMessage] = useState('')
+	const activeEmployee = assignedEmployees.find((employee) => employee.employeeId === selectedEmployeeId) ?? assignedEmployees[0]
+
+	useEffect(() => {
+		if (!assignedEmployees.length) {
+			return
+		}
+		if (!selectedEmployeeId || !assignedEmployees.some((employee) => employee.employeeId === selectedEmployeeId)) {
+			onSelectEmployee?.(assignedEmployees[0].employeeId)
+		}
+	}, [assignedEmployees, onSelectEmployee, selectedEmployeeId])
 
 	function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault()
-		if (!message.trim()) {
+		if (!message.trim() || !activeEmployee) {
 			return
 		}
 		onSend(message.trim())
 		setMessage('')
 	}
 
+	const chatMessages = activeEmployee?.messages.length ? activeEmployee.messages : messages
+
 	return (
 		<div className="perfil-card">
-			<h3>Chat con vendedor</h3>
+			<div className="perfil-card__header">
+				<div>
+					<h3>Chat con tu empleado asignado</h3>
+					<p>Tu conversación aparece aquí con el contacto activo del pedido.</p>
+				</div>
+			</div>
+
+			{assignedEmployees.length > 0 && (
+				<div className="chat-contact-list">
+					{assignedEmployees.map((employee) => (
+						<button
+							type="button"
+							key={employee.employeeId}
+							className={employee.employeeId === selectedEmployeeId ? 'chat-contact chat-contact--active' : 'chat-contact'}
+							onClick={() => onSelectEmployee?.(employee.employeeId)}
+						>
+							<span>{employee.employeeName}</span>
+							<small>{employee.employeeEmail}</small>
+						</button>
+					))}
+				</div>
+			)}
+
+			{activeEmployee && (
+				<div className="chat-contact-summary">
+					<strong>{activeEmployee.employeeName}</strong>
+					<span>{activeEmployee.employeeEmail}</span>
+				</div>
+			)}
+
 			<div className="chat-box">
-				{messages.map((item) => (
+				{chatMessages.map((item) => (
 					<div
 						key={item.id}
 						className={item.role === 'user' ? 'chat-bubble chat-bubble--user' : 'chat-bubble chat-bubble--vendor'}
@@ -352,7 +528,7 @@ function VendorChat({ messages, onSend }: { messages: ChatMessage[]; onSend: (te
 				<input
 					value={message}
 					onChange={(event) => setMessage(event.target.value)}
-					placeholder="Escribe tu mensaje para el vendedor..."
+					placeholder={activeEmployee ? `Escribe a ${activeEmployee.employeeName}...` : 'Escribe tu mensaje...'}
 				/>
 				<button type="submit">Enviar</button>
 			</form>
@@ -363,25 +539,36 @@ function VendorChat({ messages, onSend }: { messages: ChatMessage[]; onSend: (te
 export default function Perfil({
 	mode,
 	usuario,
-	products,
 	orders,
 	trackingOrderId,
 	trackingEta,
 	trackingSteps,
 	vendorMessages,
 	onSendVendorMessage,
+	assignedEmployees,
+	selectedEmployeeId,
+	onSelectEmployee,
 	onRequestCancelOrder,
 	onGoVendorChat,
 	onNavigateSection,
 	onGoCatalog,
 }: PerfilProps) {
+	const resolvedAssignedEmployees = useMemo(() => {
+		if (assignedEmployees?.length) {
+			return assignedEmployees
+		}
+
+		return getAllRegionalEmployees().map((employee) => ({
+			id: String(employee.id),
+			employeeId: String(employee.id),
+			employeeName: employee.name,
+			employeeEmail: `${employee.name.toLowerCase().replace(/\s+/g, '.')}@kendall.com`,
+			employeeRole: employee.role,
+			messages: [],
+		}))
+	}, [assignedEmployees])
 	return (
 		<section className="client-section-panel">
-			<header className="client-section-header">
-				<h2>Panel de usuario</h2>
-				<p>Gestiona tu perfil, productos, historial, rastreo y conversaciones.</p>
-			</header>
-
 			<div className="perfil-tabs" role="tablist" aria-label="Navegación de perfil">
 				{profileTabs.map((tab) => (
 					<button
@@ -389,32 +576,42 @@ export default function Perfil({
 						type="button"
 						className={mode === tab.key ? 'perfil-tab perfil-tab--active' : 'perfil-tab'}
 						onClick={() => onNavigateSection(tab.key)}
+						role="tab"
+						aria-selected={mode === tab.key}
 					>
-						{tab.label}
+						<i className={`bi ${tab.icon}`}></i>
+						<span>{tab.label}</span>
 					</button>
 				))}
 			</div>
 
-			{mode === 'perfil' && <ProfileOverview usuario={usuario} />}
-			{mode === 'mis-productos' && <MyProducts products={products} />}
-			{mode === 'historial' && <PurchaseHistory orders={orders} onRequestCancelOrder={onRequestCancelOrder} />}
-			{mode === 'rastreo' && (
-				<TrackingView
-					orderId={trackingOrderId}
-					eta={trackingEta}
-					steps={trackingSteps}
-					onOpenVendorChat={onGoVendorChat}
-					onGoCatalog={onGoCatalog}
-				/>
-			)}
-			{mode === 'chat-vendedor' && <VendorChat messages={vendorMessages} onSend={onSendVendorMessage} />}
+			<div className="perfil-content">
+				{mode === 'perfil' && <ProfileOverview usuario={usuario} />}
+				{mode === 'historial' && <PurchaseHistory orders={orders} onRequestCancelOrder={onRequestCancelOrder} />}
+				{mode === 'rastreo' && (
+					<TrackingView
+						orderId={trackingOrderId}
+						eta={trackingEta}
+						steps={trackingSteps}
+						onOpenVendorChat={onGoVendorChat}
+						onGoCatalog={onGoCatalog}
+					/>
+				)}
+				{mode === 'chat-vendedor' && (
+					<VendorChat
+						messages={vendorMessages}
+						onSend={onSendVendorMessage}
+						assignedEmployees={resolvedAssignedEmployees}
+						selectedEmployeeId={selectedEmployeeId}
+						onSelectEmployee={onSelectEmployee}
+					/>
+				)}
+			</div>
 
-			{mode === 'chat-vendedor' && (
-				<button type="button" className="perfil-secondary" onClick={onGoVendorChat}>
-					Ir al chat del vendedor
-				</button>
-			)}
-			<button type="button" className="perfil-back" onClick={onGoCatalog}>Volver al catalogo</button>
+			<button type="button" className="perfil-back" onClick={onGoCatalog}>
+				<i className="bi bi-arrow-left"></i>
+				Volver al catálogo
+			</button>
 		</section>
 	)
 }

@@ -286,6 +286,12 @@ export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) 
 			selectedThread.clienteId,
 			selectedThread.cliente,
 			selectedThread.pedidoCodigo,
+			{
+				id: selectedThread.assignedEmployee?.id ?? 'regional-default',
+				name: selectedThread.assignedEmployee?.name ?? 'Empleado regional',
+				email: selectedThread.assignedEmployee?.email ?? 'empleado@kendall.com',
+				role: selectedThread.assignedEmployee?.role ?? 'Empleado regional',
+			},
 			message,
 		)
 

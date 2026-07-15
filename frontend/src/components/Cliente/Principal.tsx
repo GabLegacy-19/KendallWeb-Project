@@ -9,10 +9,10 @@ import './Carrito.css'
 import './SeccionPago.css'
 import './Perfil.css'
 import SeccionPago from './SeccionPago'
-import type { CartItem, ChatMessage, ClientSection, Product, PurchaseReceipt, TrackingStep } from '../../api/types'
+import type { AssignedEmployeeChat, CartItem, ChatMessage, ClientSection, Product, PurchaseReceipt, TrackingStep } from '../../api/types'
 import type { Usuario } from '../../api/types'
 import { ProductosService, PedidosService, AuthService, AiService } from '../../api'
-import { addVendorChatMessage, getVendorChatThread, subscribeVendorChatThreads } from '../../api/localChat'
+import { addVendorChatMessage, getVendorChatThread, listVendorChatThreads, subscribeVendorChatThreads } from '../../api/localChat'
 
 type PrincipalProps = {
   variant?: 'cliente' | 'guest'
@@ -143,10 +143,17 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
   const [activeFilters, setActiveFilters] = useState<string[]>([])
   const [currentSection, setCurrentSection] = useState<ClientSection>('catalogo')
   const [cartItems, setCartItems] = useState<CartItem[]>([])
-  const [trackingSteps, setTrackingSteps] = useState<TrackingStep[]>([])
+  const [trackingSteps, setTrackingSteps] = useState<TrackingStep[]>([
+    { title: 'Pedido recibido', description: 'Tu pedido fue registrado y está siendo preparado.', done: true },
+    { title: 'Asignación regional', description: 'Se asignó un empleado cercano a tu zona para seguimiento.', done: true },
+    { title: 'En ruta', description: 'El pedido saldrá pronto hacia tu dirección.', done: false },
+    { title: 'Entregado', description: 'Tu pedido llegará a su destino.', done: false },
+  ])
   const [currentOrderId, setCurrentOrderId] = useState('KD-2026-0500')
   const [currentReceipt, setCurrentReceipt] = useState<PurchaseReceipt | null>(null)
   const [vendorMessages, setVendorMessages] = useState<ChatMessage[]>([])
+  const [assignedEmployeeChats, setAssignedEmployeeChats] = useState<AssignedEmployeeChat[]>([])
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState('regional-default')
   const [aiMessages, setAiMessages] = useState<ChatMessage[]>([
     {
       id: 'ai-1',
@@ -261,13 +268,57 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
         return
       }
 
-      const thread = getVendorChatThread(usuario.id, `${usuario.nombres} ${usuario.apellidos}`.trim(), currentOrderId)
-      setVendorMessages(thread.messages)
+      const threads = listVendorChatThreads(usuario.id)
+      const nextAssignedEmployeeChats = threads.map((thread) => {
+        const employee = thread.assignedEmployee ?? {
+          id: 'regional-default',
+          name: 'Empleado regional',
+          email: 'empleado@kendall.com',
+          role: 'Empleado regional',
+        }
+
+        return {
+          id: employee.id,
+          employeeId: employee.id,
+          employeeName: employee.name,
+          employeeEmail: employee.email,
+          employeeRole: employee.role,
+          messages: thread.messages,
+        }
+      })
+      setAssignedEmployeeChats(nextAssignedEmployeeChats)
+
+      const selectedThread = nextAssignedEmployeeChats.find((employee) => employee.employeeId === selectedEmployeeId)
+      const defaultThread = selectedThread
+        ? threads.find((thread) => {
+            const employee = thread.assignedEmployee ?? {
+              id: 'regional-default',
+              name: 'Empleado regional',
+              email: 'empleado@kendall.com',
+              role: 'Empleado regional',
+            }
+            return employee.id === selectedThread.employeeId
+          })
+        : threads[0] ?? getVendorChatThread(usuario.id, `${usuario.nombres} ${usuario.apellidos}`.trim(), currentOrderId)
+
+      if (defaultThread) {
+        const fallbackEmployee = defaultThread.assignedEmployee ?? {
+          id: 'regional-default',
+          name: 'Empleado regional',
+          email: 'empleado@kendall.com',
+          role: 'Empleado regional',
+        }
+        setSelectedEmployeeId(fallbackEmployee.id)
+        setVendorMessages(defaultThread.messages)
+      } else {
+        setSelectedEmployeeId('regional-default')
+        setVendorMessages([])
+      }
     }
 
     syncVendorMessages()
     return subscribeVendorChatThreads(syncVendorMessages)
-  }, [usuario, currentOrderId])
+  }, [currentOrderId, selectedEmployeeId, usuario])
 
   const toggleFilter = (filter: string) => {
     setActiveFilters((currentFilters) =>
@@ -416,11 +467,31 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
       return
     }
 
+    const activeEmployee = assignedEmployeeChats.find((employee) => employee.employeeId === selectedEmployeeId) ?? assignedEmployeeChats[0]
+    const employee = activeEmployee ?? {
+      id: 'regional-default',
+      employeeId: 'regional-default',
+      employeeName: 'Empleado regional',
+      employeeEmail: 'empleado@kendall.com',
+      employeeRole: 'Empleado regional',
+      messages: [],
+    }
+
     const updatedThread = addVendorChatMessage(
       usuario.id,
       `${usuario.nombres} ${usuario.apellidos}`.trim(),
       currentOrderId,
+      {
+        id: employee.employeeId,
+        name: employee.employeeName,
+        email: employee.employeeEmail,
+        role: employee.employeeRole,
+      },
       { id: nextId('vendor-user'), role: 'user', text, timestamp: 'Ahora' },
+    )
+
+    setAssignedEmployeeChats((current) =>
+      current.map((item) => (item.employeeId === employee.employeeId ? { ...item, messages: [...item.messages, { id: nextId('vendor-user'), role: 'user', text, timestamp: 'Ahora' }] } : item)),
     )
     setVendorMessages(updatedThread.messages)
   }
@@ -614,6 +685,9 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
           trackingSteps={trackingSteps}
           vendorMessages={vendorMessages}
           onSendVendorMessage={handleSendVendorMessage}
+          assignedEmployees={assignedEmployeeChats}
+          selectedEmployeeId={selectedEmployeeId}
+          onSelectEmployee={setSelectedEmployeeId}
           onRequestCancelOrder={handleRequestCancelOrder}
           onGoVendorChat={() => setCurrentSection('chat-vendedor')}
           onNavigateSection={setCurrentSection}

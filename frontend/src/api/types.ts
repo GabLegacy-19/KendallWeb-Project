@@ -135,7 +135,6 @@ export type ClientSection =
   | 'recibo'
   | 'rastreo'
   | 'perfil'
-  | 'mis-productos'
   | 'historial'
   | 'chat-vendedor'
   | 'chat-ia'
@@ -215,4 +214,13 @@ export type ChatMessage = {
   timestamp: string
   aiRecommendations?: AiRecommendation[]
   aiResumen?: string
+}
+
+export type AssignedEmployeeChat = {
+  id: string
+  employeeId: string
+  employeeName: string
+  employeeEmail: string
+  employeeRole?: string
+  messages: ChatMessage[]
 }

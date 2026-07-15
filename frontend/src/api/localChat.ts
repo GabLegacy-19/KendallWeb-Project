@@ -4,12 +4,27 @@ export type VendorChatThread = {
   clienteId: number
   cliente: string
   pedidoCodigo?: string
+  assignedEmployee: {
+    id: string
+    name: string
+    email: string
+    role?: string
+  }
   updatedAt: string
   messages: ChatMessage[]
 }
 
 const STORAGE_KEY = 'kendall.vendorChatThreads'
 const CHAT_UPDATED_EVENT = 'kendall:vendor-chat-updated'
+
+function normalizeAssignedEmployee(employee?: VendorChatThread['assignedEmployee']) {
+  return {
+    id: employee?.id ?? 'regional-default',
+    name: employee?.name ?? 'Empleado regional',
+    email: employee?.email ?? 'empleado@kendall.com',
+    role: employee?.role ?? 'Empleado regional',
+  }
+}
 
 function readThreads(): VendorChatThread[] {
   try {
@@ -25,13 +40,23 @@ function writeThreads(threads: VendorChatThread[]) {
   window.dispatchEvent(new CustomEvent(CHAT_UPDATED_EVENT))
 }
 
-export function listVendorChatThreads() {
-  return readThreads().sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
+export function listVendorChatThreads(clienteId?: number) {
+  const threads = readThreads()
+  const filtered = clienteId ? threads.filter((thread) => thread.clienteId === clienteId) : threads
+  return filtered.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
 }
 
-export function getVendorChatThread(clienteId: number, cliente: string, pedidoCodigo?: string) {
+export function getVendorChatThread(
+  clienteId: number,
+  cliente: string,
+  pedidoCodigo?: string,
+  employee?: VendorChatThread['assignedEmployee'],
+) {
   const threads = readThreads()
-  const existing = threads.find((thread) => thread.clienteId === clienteId)
+  const assignedEmployee = normalizeAssignedEmployee(employee)
+  const existing = threads.find(
+    (thread) => thread.clienteId === clienteId && normalizeAssignedEmployee(thread.assignedEmployee).email.toLowerCase() === assignedEmployee.email.toLowerCase(),
+  )
 
   if (existing) {
     return existing
@@ -41,6 +66,7 @@ export function getVendorChatThread(clienteId: number, cliente: string, pedidoCo
     clienteId,
     cliente,
     pedidoCodigo,
+    assignedEmployee,
     updatedAt: new Date().toISOString(),
     messages: [],
   }
@@ -60,13 +86,16 @@ export function addVendorChatMessage(
   clienteId: number,
   cliente: string,
   pedidoCodigo: string | undefined,
+  employee: VendorChatThread['assignedEmployee'],
   message: ChatMessage,
 ) {
-  const thread = getVendorChatThread(clienteId, cliente, pedidoCodigo)
+  const normalizedEmployee = normalizeAssignedEmployee(employee)
+  const thread = getVendorChatThread(clienteId, cliente, pedidoCodigo, normalizedEmployee)
   const updatedThread: VendorChatThread = {
     ...thread,
     cliente,
     pedidoCodigo: pedidoCodigo || thread.pedidoCodigo,
+    assignedEmployee: normalizedEmployee,
     updatedAt: new Date().toISOString(),
     messages: [...thread.messages, message],
   }

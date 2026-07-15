@@ -103,10 +103,9 @@ export default function Navbar({ cartCount, searchQuery, onSearchQueryChange, on
 								{openMenu && (
 									<div className="profile-menu" role="menu" aria-label="Opciones de perfil">
 										<button type="button" onClick={() => handleNavigate('perfil')}>Mi perfil</button>
-										<button type="button" onClick={() => handleNavigate('mis-productos')}>Mis productos</button>
 										<button type="button" onClick={() => handleNavigate('historial')}>Historial de compra</button>
 										<button type="button" onClick={() => handleNavigate('rastreo')}>Rastreo de pedido</button>
-										<button type="button" onClick={() => handleNavigate('chat-vendedor')}>Chat con vendedor</button>
+										<button type="button" onClick={() => handleNavigate('chat-vendedor')}>Chat con empleado</button>
 										<button
 											type="button"
 											onClick={() => {
