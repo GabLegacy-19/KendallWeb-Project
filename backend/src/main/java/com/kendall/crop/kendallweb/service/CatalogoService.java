@@ -4,9 +4,11 @@ import com.kendall.crop.kendallweb.dto.ActualizarProductoRequest;
 import com.kendall.crop.kendallweb.dto.CategoriaResponse;
 import com.kendall.crop.kendallweb.dto.CrearProductoRequest;
 import com.kendall.crop.kendallweb.dto.ProductoResponse;
+import com.kendall.crop.kendallweb.entity.Almacen;
 import com.kendall.crop.kendallweb.entity.Categoria;
 import com.kendall.crop.kendallweb.entity.Inventario;
 import com.kendall.crop.kendallweb.entity.Producto;
+import com.kendall.crop.kendallweb.repository.AlmacenRepository;
 import com.kendall.crop.kendallweb.repository.CategoriaRepository;
 import com.kendall.crop.kendallweb.repository.InventarioRepository;
 import com.kendall.crop.kendallweb.repository.ProductoRepository;
@@ -21,15 +23,18 @@ public class CatalogoService {
     private final CategoriaRepository categoriaRepository;
     private final ProductoRepository productoRepository;
     private final InventarioRepository inventarioRepository;
+    private final AlmacenRepository almacenRepository;
 
     public CatalogoService(
         CategoriaRepository categoriaRepository,
         ProductoRepository productoRepository,
-        InventarioRepository inventarioRepository
+        InventarioRepository inventarioRepository,
+        AlmacenRepository almacenRepository
     ) {
         this.categoriaRepository = categoriaRepository;
         this.productoRepository = productoRepository;
         this.inventarioRepository = inventarioRepository;
+        this.almacenRepository = almacenRepository;
     }
 
     public List<CategoriaResponse> listarCategorias() {
@@ -92,6 +97,15 @@ public class CatalogoService {
         producto.setActivo(request.activo() == null ? true : request.activo());
 
         Producto saved = productoRepository.save(producto);
+        if (request.stock() != null) {
+            if (request.stock() < 0) {
+                throw new IllegalArgumentException("El stock no puede ser negativo.");
+            }
+            if (request.stock() > 0) {
+                crearInventarioInicial(saved, request.stock());
+            }
+        }
+
         return toProductoResponse(saved);
     }
 
@@ -137,6 +151,12 @@ public class CatalogoService {
         if (request.activo() != null) {
             producto.setActivo(request.activo());
         }
+        if (request.stock() != null) {
+            if (request.stock() < 0) {
+                throw new IllegalArgumentException("El stock no puede ser negativo.");
+            }
+            actualizarStockProducto(producto, request.stock());
+        }
 
         Producto saved = productoRepository.save(producto);
         return toProductoResponse(saved);
@@ -170,6 +190,29 @@ public class CatalogoService {
             return null;
         }
         return value.trim();
+    }
+
+    private void crearInventarioInicial(Producto producto, Integer stock) {
+        actualizarStockProducto(producto, stock);
+    }
+
+    private void actualizarStockProducto(Producto producto, Integer stock) {
+        Almacen almacen = almacenRepository.findByActivoTrue()
+            .stream()
+            .findFirst()
+            .orElseThrow(() -> new IllegalArgumentException("No hay almacenes activos para asignar stock."));
+
+        Inventario inventario = inventarioRepository.findByProductoAndAlmacen(producto, almacen)
+            .orElseGet(() -> {
+                Inventario nuevo = new Inventario();
+                nuevo.setProducto(producto);
+                nuevo.setAlmacen(almacen);
+                nuevo.setStockMinimo(0);
+                return nuevo;
+            });
+
+        inventario.setStockActual(stock);
+        inventarioRepository.save(inventario);
     }
 
     private CategoriaResponse toCategoriaResponse(Categoria categoria) {

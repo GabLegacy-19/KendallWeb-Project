@@ -992,3 +992,6 @@ Response `200`:
 
 ## Por agregar para futuras versiones
 - estadisticas de ventas, compras, clientes, productos, etc. Para el dashboard del admin.
+- ver el tema de inventario, stock actual y stock mínimo, para que el admin pueda ver qué productos están bajos de stock y reponerlos. Cuando es stock mínimo, el sistema debería enviar una alerta al admin para que reponga el inventario (verificar si ya existe). Y cuando el admin crea un producto, debería poder definir el stock mínimo y el stock inicial.
+- El stock actual de inventario se calcula según las ventas y reposiciones, cuando un cliente realiza una compra se debe restar del stock actual del inventario, asi mismo el admin al crear un nuevo producto se debe registrar en el inventario y con su respectivo almacen en la region (Esto en el frontend).
+- El cliente debe ver los productos disponibles en su zona, y el admin debe poder ver los productos de todas las zonas.

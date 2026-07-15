@@ -90,6 +90,7 @@ function toBackendProductoPayload(producto: Partial<Producto>) {
     precioOriginal: producto.precioOriginal,
     descuentoPorcentaje: producto.descuentoPorcentaje ?? producto.descuento,
     imagenUrl: producto.imagenUrl ?? producto.imagen,
+    stock: producto.stock,
     activo: producto.activo ?? (producto.estado ? producto.estado === 'ACTIVO' : undefined),
   }
 }

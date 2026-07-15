@@ -13,6 +13,7 @@ public record CrearProductoRequest(
     BigDecimal precioOriginal,
     BigDecimal descuentoPorcentaje,
     String imagenUrl,
+    Integer stock,
     Boolean activo
 ) {
 }

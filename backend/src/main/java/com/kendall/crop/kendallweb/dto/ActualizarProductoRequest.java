@@ -13,6 +13,7 @@ public record ActualizarProductoRequest(
     BigDecimal precioOriginal,
     BigDecimal descuentoPorcentaje,
     String imagenUrl,
+    Integer stock,
     Boolean activo
 ) {
 }
