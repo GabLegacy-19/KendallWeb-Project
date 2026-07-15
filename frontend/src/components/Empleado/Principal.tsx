@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import { useEffect, useMemo, useState } from 'react'
 import { AuthService, PedidosService, ProductosService } from '../../api'
 import type { ChatMessage, Pedido, Producto, Usuario } from '../../api/types'
@@ -9,6 +8,12 @@ import {
 	subscribeVendorChatThreads,
 	type VendorChatThread,
 } from '../../api/localChat'
+import CancelacionesSection from './Cancelacion'
+import ChatClienteSection from './ChatCliente'
+import PedidosDiaSection from './Pedidos_dia'
+import ProductosSection from './Productos'
+import ReposicionSection from './Reposicion'
+import { formatCurrency, initials, isValidSale, mergeOrders, nextStatus, productName, statusLabel } from '../../api'
 import './Principal.css'
 
 type EmployeePrincipalProps = {
@@ -19,41 +24,8 @@ type DashboardSection = 'resumen' | 'productos' | 'pedidos' | 'cancelaciones' | 
 
 type MetricTone = 'green' | 'amber' | 'red'
 
-const statusLabel: Record<string, string> = {
-	PENDIENTE: 'Pendiente',
-	EN_PROCESO: 'En proceso',
-	DESPACHADO: 'Despachado',
-	EN_RUTA: 'En ruta',
-	ENTREGADO: 'Entregado',
-	SOLICITUD_CANCELACION: 'Solicitud de cancelacion',
-	CANCELADO: 'Cancelado',
-}
-
-const nextStatus: Record<string, { estado: string; label: string; descripcion: string }> = {
-	PENDIENTE: {
-		estado: 'EN_PROCESO',
-		label: 'Tomar pedido',
-		descripcion: 'El empleado comenzo a preparar el pedido.',
-	},
-	EN_PROCESO: {
-		estado: 'DESPACHADO',
-		label: 'Despachar',
-		descripcion: 'El pedido fue despachado desde almacen.',
-	},
-	DESPACHADO: {
-		estado: 'EN_RUTA',
-		label: 'Enviar a ruta',
-		descripcion: 'El pedido salio a ruta de entrega.',
-	},
-	EN_RUTA: {
-		estado: 'ENTREGADO',
-		label: 'Marcar entregado',
-		descripcion: 'El pedido fue entregado al cliente.',
-	},
-}
-
-function SidebarIcon({ children }: { children: ReactNode }) {
-	return <span className="emp-side-icon">{children}</span>
+function SidebarIcon({ icon }: { icon: string }) {
+	return <i className={`bi ${icon} emp-side-icon`} aria-hidden="true" />
 }
 
 function MetricIcon({ tone }: { tone: MetricTone }) {
@@ -100,77 +72,6 @@ function Card({ label, value, hint, tone }: { label: string; value: string; hint
 			<span>{hint}</span>
 		</article>
 	)
-}
-
-function formatCurrency(value?: number) {
-	return new Intl.NumberFormat('es-PE', {
-		style: 'currency',
-		currency: 'PEN',
-		maximumFractionDigits: 2,
-	}).format(value || 0)
-}
-
-function formatDate(value?: string) {
-	if (!value) {
-		return 'Sin fecha'
-	}
-
-	return new Intl.DateTimeFormat('es-PE', {
-		dateStyle: 'medium',
-		timeStyle: 'short',
-	}).format(new Date(value))
-}
-
-function initials(value: string) {
-	const fallback = value.trim() || 'Empleado'
-	return fallback
-		.split(' ')
-		.slice(0, 2)
-		.map((part) => part[0])
-		.join('')
-		.toUpperCase()
-}
-
-function orderItemCount(order: Pedido) {
-	return order.items?.reduce((total, item) => total + item.cantidad, 0) || 0
-}
-
-function productName(item: { producto?: Producto | string; productoId: number }) {
-	if (typeof item.producto === 'string') {
-		return item.producto
-	}
-
-	return item.producto?.nombre || `Producto #${item.productoId}`
-}
-
-function productInitials(value: string) {
-	return value
-		.trim()
-		.split(/\s+/)
-		.slice(0, 2)
-		.map((part) => part[0])
-		.join('')
-		.toUpperCase()
-}
-
-function stockPercent(stock: number, maxStock: number) {
-	const ratio = maxStock > 0 ? Math.round((stock / maxStock) * 100) : 0
-	return Math.max(8, Math.min(100, ratio))
-}
-
-function mergeOrders(primary: Pedido[], secondary: Pedido[]) {
-	const byId = new Map<number, Pedido>()
-	secondary.forEach((pedido) => byId.set(pedido.id, pedido))
-	primary.forEach((pedido) => byId.set(pedido.id, pedido))
-	return Array.from(byId.values()).sort((a, b) => {
-		const dateA = new Date(a.creadoEn || a.fechaCreacion || 0).getTime()
-		const dateB = new Date(b.creadoEn || b.fechaCreacion || 0).getTime()
-		return dateB - dateA
-	})
-}
-
-function isValidSale(order: Pedido) {
-	return !['CANCELADO', 'SOLICITUD_CANCELACION'].includes(order.estado)
 }
 
 export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) {
@@ -396,72 +297,6 @@ export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) 
 		setChatDraft('')
 	}
 
-	function renderOrdersTable(orders: Pedido[], emptyMessage: string) {
-		if (loading) {
-			return <p className="emp-empty">Cargando informacion...</p>
-		}
-
-		if (orders.length === 0) {
-			return <p className="emp-empty">{emptyMessage}</p>
-		}
-
-		return (
-			<table className="emp-table">
-				<thead>
-					<tr>
-						<th>Pedido</th>
-						<th>Cliente</th>
-						<th>Productos</th>
-						<th>Total</th>
-						<th>Estado</th>
-						<th>Accion</th>
-					</tr>
-				</thead>
-				<tbody>
-					{orders.map((order) => {
-						const next = nextStatus[order.estado]
-						return (
-							<tr key={order.id}>
-								<td>
-									<strong>{order.codigo || `#${order.id}`}</strong>
-									<span className="emp-muted">{formatDate(order.creadoEn || order.fechaCreacion)}</span>
-								</td>
-								<td>
-									<strong>{order.cliente || `Cliente #${order.clienteId}`}</strong>
-									<span className="emp-muted">{order.zona || 'Sin zona'}</span>
-								</td>
-								<td>
-									{orderItemCount(order)} item(s)
-									<span className="emp-muted">{order.items?.map(productName).slice(0, 2).join(', ') || 'Sin detalle'}</span>
-								</td>
-								<td>{formatCurrency(order.total)}</td>
-								<td>
-									<span className={`emp-status emp-status--${order.estado.toLowerCase().replaceAll('_', '-')}`}>
-										{statusLabel[order.estado] || order.estado}
-									</span>
-								</td>
-								<td>
-									{next ? (
-										<button
-											type="button"
-											className="emp-action-button"
-											disabled={updatingOrderId === order.id}
-											onClick={() => handleStatusChange(order)}
-										>
-											{updatingOrderId === order.id ? 'Actualizando...' : next.label}
-										</button>
-									) : (
-										<span className="emp-muted">Sin accion</span>
-									)}
-								</td>
-							</tr>
-						)
-					})}
-				</tbody>
-			</table>
-		)
-	}
-
 	return (
 		<div className="emp-shell">
 			<aside className="emp-sidebar">
@@ -476,17 +311,17 @@ export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) 
 					</div>
 
 					<nav className="emp-nav">
-						<button type="button" className={section === 'resumen' ? 'emp-nav__item emp-nav__item--active' : 'emp-nav__item'} onClick={() => setSection('resumen')}><SidebarIcon>R</SidebarIcon>Resumen del dia</button>
-						<button type="button" className={section === 'productos' ? 'emp-nav__item emp-nav__item--active' : 'emp-nav__item'} onClick={() => setSection('productos')}><SidebarIcon>P</SidebarIcon>Productos</button>
-						<button type="button" className={section === 'pedidos' ? 'emp-nav__item emp-nav__item--active' : 'emp-nav__item'} onClick={() => setSection('pedidos')}><SidebarIcon>O</SidebarIcon>Pedidos del dia <span className="emp-badge">{activeOrders.length} activos</span></button>
-						<button type="button" className={section === 'cancelaciones' ? 'emp-nav__item emp-nav__item--active' : 'emp-nav__item'} onClick={() => setSection('cancelaciones')}><SidebarIcon>C</SidebarIcon>Cancelaciones <span className="emp-badge emp-badge--warn">{cancellationOrders.length}</span></button>
-						<button type="button" className={section === 'chats' ? 'emp-nav__item emp-nav__item--active' : 'emp-nav__item'} onClick={() => setSection('chats')}><SidebarIcon>M</SidebarIcon>Chat clientes <span className="emp-badge emp-badge--alert">{chatThreads.length}</span></button>
-						<button type="button" className={section === 'reposicion' ? 'emp-nav__item emp-nav__item--active' : 'emp-nav__item'} onClick={() => setSection('reposicion')}><SidebarIcon>S</SidebarIcon>Reposicion</button>
+						<button type="button" className={section === 'resumen' ? 'emp-nav__item emp-nav__item--active' : 'emp-nav__item'} onClick={() => setSection('resumen')}><SidebarIcon icon="bi-house-door-fill" />Resumen del dia</button>
+						<button type="button" className={section === 'productos' ? 'emp-nav__item emp-nav__item--active' : 'emp-nav__item'} onClick={() => setSection('productos')}><SidebarIcon icon="bi-box-seam" />Productos</button>
+						<button type="button" className={section === 'pedidos' ? 'emp-nav__item emp-nav__item--active' : 'emp-nav__item'} onClick={() => setSection('pedidos')}><SidebarIcon icon="bi-cart3" />Pedidos del dia <span className="emp-badge">{activeOrders.length} activos</span></button>
+						<button type="button" className={section === 'cancelaciones' ? 'emp-nav__item emp-nav__item--active' : 'emp-nav__item'} onClick={() => setSection('cancelaciones')}><SidebarIcon icon="bi-x-circle" />Cancelaciones <span className="emp-badge emp-badge--warn">{cancellationOrders.length}</span></button>
+						<button type="button" className={section === 'chats' ? 'emp-nav__item emp-nav__item--active' : 'emp-nav__item'} onClick={() => setSection('chats')}><SidebarIcon icon="bi-chat-dots" />Chat clientes <span className="emp-badge emp-badge--alert">{chatThreads.length}</span></button>
+						<button type="button" className={section === 'reposicion' ? 'emp-nav__item emp-nav__item--active' : 'emp-nav__item'} onClick={() => setSection('reposicion')}><SidebarIcon icon="bi-arrow-repeat" />Reposicion</button>
 					</nav>
 				</div>
 
 				<div className="emp-sidebar-footer">
-					<button type="button" className="emp-logout" onClick={onLogout}>Cerrar sesion</button>
+					<button type="button" className="emp-logout" onClick={onLogout}><i className="bi bi-box-arrow-right me-2" aria-hidden="true" />Cerrar sesion</button>
 					<div className="emp-brand">KENDALL</div>
 				</div>
 			</aside>
@@ -500,11 +335,11 @@ export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) 
 					<div className="emp-topbar__actions">
 						{section === 'resumen' && (
 							<label className="emp-search">
-								<span>Buscar</span>
+								<span className="emp-search__icon" aria-hidden="true"><i className="bi bi-search" /></span>
 								<input placeholder="Pedido, cliente, producto..." value={query} onChange={(event) => setQuery(event.target.value)} />
 							</label>
 						)}
-						<button type="button" className="emp-location">{employeeZone}</button>
+						<button type="button" className="emp-location"><i className="bi bi-geo-alt-fill me-2" aria-hidden="true" />{employeeZone}</button>
 						<div className="emp-avatar emp-avatar--small">{initials(employeeName)}</div>
 					</div>
 				</header>
@@ -531,7 +366,13 @@ export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) 
 									<h3>Ultimos pedidos</h3>
 									<button type="button" onClick={() => setSection('pedidos')}>Ver todos</button>
 								</div>
-								{renderOrdersTable(filteredOrders.slice(0, 6), 'No hay pedidos asignados por ahora.')}
+								<PedidosDiaSection
+								orders={filteredOrders.slice(0, 6)}
+								loading={loading}
+								updatingOrderId={updatingOrderId}
+								onStatusChange={handleStatusChange}
+								emptyMessage="No hay pedidos asignados por ahora."
+							/>
 							</div>
 
 							<div className="emp-panel">
@@ -563,35 +404,7 @@ export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) 
 							<h3>Catalogo interno</h3>
 							<span className="emp-muted">{products.length} productos</span>
 						</div>
-						{loading ? (
-							<p className="emp-empty">Cargando productos...</p>
-						) : (
-							<div className="emp-product-grid">
-								{products.map((product) => (
-									<article
-										key={product.id}
-										className={product.bajoStock || product.stock <= 10 ? 'emp-product-card emp-product-card--warn' : 'emp-product-card emp-product-card--available'}
-									>
-										<div className="emp-product-card__top">
-											<span className="emp-product-card__avatar">{productInitials(product.nombre)}</span>
-											<span className={product.bajoStock || product.stock <= 10 ? 'emp-product-pill emp-product-pill--warn' : 'emp-product-pill emp-product-pill--ok'}>
-												{product.bajoStock || product.stock <= 10 ? 'Bajo stock' : 'Disponible'}
-											</span>
-										</div>
-										<h4>{product.nombre}</h4>
-										<p>{product.marca || 'Sin marca'}</p>
-										<strong className="emp-product-card__price">{formatCurrency(product.precio)}</strong>
-										<div className="emp-product-card__stock-row">
-											<span>{product.stock} en stock</span>
-											<span>{stockPercent(product.stock || 0, maxStock)}%</span>
-										</div>
-										<div className="emp-product-card__progress" aria-hidden="true">
-											<span style={{ width: `${stockPercent(product.stock || 0, maxStock)}%` }} />
-										</div>
-									</article>
-								))}
-							</div>
-						)}
+						<ProductosSection products={products} loading={loading} maxStock={maxStock} />
 					</section>
 				)}
 
@@ -601,12 +414,13 @@ export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) 
 							<h3>Pedidos del dia</h3>
 							<span className="emp-muted">{dayOrders.length} resultados</span>
 						</div>
-						{renderOrdersTable(
-							query.trim()
-								? filteredOrders.filter((order) => dayOrders.some((todayOrder) => todayOrder.id === order.id))
-								: dayOrders,
-							'No hay pedidos para mostrar.',
-						)}
+						<PedidosDiaSection
+							orders={query.trim() ? filteredOrders.filter((order) => dayOrders.some((todayOrder) => todayOrder.id === order.id)) : dayOrders}
+							loading={loading}
+							updatingOrderId={updatingOrderId}
+							onStatusChange={handleStatusChange}
+							emptyMessage="No hay pedidos para mostrar."
+						/>
 					</section>
 				)}
 
@@ -616,26 +430,7 @@ export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) 
 							<h3>Cancelaciones</h3>
 							<span className="emp-muted">{cancellationOrders.length} solicitudes</span>
 						</div>
-						{cancellationOrders.length === 0 ? (
-							<p className="emp-empty">No hay pedidos en cancelacion.</p>
-						) : (
-							<div className="emp-cancel-list">
-								{cancellationOrders.map((order) => (
-									<article key={order.id} className="emp-cancel-card">
-										<div>
-											<strong>{order.codigo || `#${order.id}`}</strong>
-											<p>{order.cliente || `Cliente #${order.clienteId}`} - {formatCurrency(order.total)}</p>
-											<span>{statusLabel[order.estado] || order.estado}</span>
-										</div>
-										{order.estado === 'SOLICITUD_CANCELACION' && (
-											<button type="button" className="emp-action-button emp-action-button--danger" onClick={() => handleCancelOrder(order)}>
-												Aprobar cancelacion
-											</button>
-										)}
-									</article>
-								))}
-							</div>
-						)}
+						<CancelacionesSection orders={cancellationOrders} onApproveCancel={handleCancelOrder} />
 					</section>
 				)}
 
@@ -645,62 +440,14 @@ export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) 
 							<h3>Chat con clientes</h3>
 							<span className="emp-muted">{chatThreads.length} conversaciones</span>
 						</div>
-						{chatThreads.length === 0 ? (
-							<p className="emp-empty">Aun no hay clientes vinculados a pedidos o mensajes.</p>
-						) : (
-							<div className="emp-chat-layout">
-								<aside className="emp-chat-list">
-									{chatThreads.map((thread) => (
-										<button
-											key={thread.clienteId}
-											type="button"
-											className={thread.clienteId === selectedThread?.clienteId ? 'emp-chat-contact emp-chat-contact--active' : 'emp-chat-contact'}
-											onClick={() => setSelectedClientId(thread.clienteId)}
-										>
-											<span className="emp-message__avatar">{initials(thread.cliente)}</span>
-											<span>
-												<strong>{thread.cliente}</strong>
-												<small>{thread.pedidoCodigo || `Cliente #${thread.clienteId}`}</small>
-											</span>
-										</button>
-									))}
-								</aside>
-
-								<div className="emp-chat-window">
-									<div className="emp-chat-window__header">
-										<div>
-											<strong>{selectedThread?.cliente}</strong>
-											<span>{selectedThread?.pedidoCodigo || 'Conversacion general'}</span>
-										</div>
-									</div>
-
-									<div className="emp-chat-messages">
-										{selectedThread?.messages.length ? (
-											selectedThread.messages.map((message) => (
-												<div
-													key={message.id}
-													className={message.role === 'vendor' ? 'emp-chat-bubble emp-chat-bubble--employee' : 'emp-chat-bubble emp-chat-bubble--client'}
-												>
-													<p>{message.text}</p>
-													<span>{message.timestamp}</span>
-												</div>
-											))
-										) : (
-											<p className="emp-empty">Este cliente aun no envio mensajes. Puedes iniciar la conversacion.</p>
-										)}
-									</div>
-
-									<form className="emp-chat-form" onSubmit={handleSendChatMessage}>
-										<input
-											value={chatDraft}
-											onChange={(event) => setChatDraft(event.target.value)}
-											placeholder="Escribe una respuesta para el cliente..."
-										/>
-										<button type="submit">Enviar</button>
-									</form>
-								</div>
-							</div>
-						)}
+						<ChatClienteSection
+							chatThreads={chatThreads}
+							selectedThread={selectedThread}
+							chatDraft={chatDraft}
+							onSelectThread={setSelectedClientId}
+							onDraftChange={setChatDraft}
+							onSendMessage={handleSendChatMessage}
+						/>
 					</section>
 				)}
 
@@ -710,32 +457,7 @@ export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) 
 							<h3>Productos para reposicion</h3>
 							<span className="emp-muted">{lowStockProducts.length} alertas</span>
 						</div>
-						<div className="emp-repo-grid">
-							{lowStockProducts.map((product) => (
-								<article key={product.id} className="emp-repo-card">
-									<div className="emp-repo-card__accent" aria-hidden="true" />
-									<div className="emp-repo-card__top">
-										<span className={product.stock <= 0 ? 'emp-product-pill emp-product-pill--warn' : 'emp-product-pill emp-product-pill--ok'}>
-											{product.stock <= 0 ? 'Sin stock' : 'Bajo stock'}
-										</span>
-										<span className="emp-repo-card__code">{productInitials(product.nombre)}</span>
-									</div>
-									<h4>{product.nombre}</h4>
-									<p>Stock actual: {product.stock}</p>
-									<div className="emp-repo-card__stock-row">
-										<span>Necesita reposición prioritaria</span>
-										<span>{stockPercent(product.stock || 0, maxStock)}%</span>
-									</div>
-									<div className="emp-repo-card__progress" aria-hidden="true">
-										<span style={{ width: `${stockPercent(product.stock || 0, maxStock)}%` }} />
-									</div>
-									<a href="#" onClick={(event) => event.preventDefault()}>
-										Coordinar reposicion con admin →
-									</a>
-								</article>
-							))}
-							{lowStockProducts.length === 0 && <p className="emp-empty">No hay productos con alerta de stock.</p>}
-						</div>
+						<ReposicionSection products={lowStockProducts} maxStock={maxStock} />
 					</section>
 				)}
 			</main>

@@ -1,0 +1,22 @@
+.emp-cancel-list {
+	display: grid;
+	gap: 12px;
+}
+
+.emp-cancel-card {
+	align-items: flex-start;
+	background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(247, 255, 238, 0.96) 100%);
+	border: 1px solid rgba(23, 51, 0, 0.08);
+}
+
+.emp-cancel-card strong {
+	font-size: 1rem;
+}
+
+.emp-cancel-card .emp-action-button {
+	white-space: nowrap;
+}
+
+.emp-cancel-card .emp-action-button i {
+	font-size: 0.95rem;
+}

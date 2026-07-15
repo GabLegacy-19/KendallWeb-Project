@@ -1,0 +1,39 @@
+.emp-chat-layout {
+	gap: 18px;
+}
+
+.emp-chat-list {
+	padding-right: 8px;
+}
+
+.emp-chat-contact {
+	padding: 12px;
+	border-radius: 14px;
+}
+
+.emp-chat-window__header {
+	align-items: center;
+}
+
+.emp-chat-window__status {
+	display: inline-flex;
+	align-items: center;
+	padding: 6px 10px;
+	border-radius: 999px;
+	background: rgba(34, 197, 94, 0.16);
+	color: #166534;
+	font-size: 0.8rem;
+	font-weight: 700;
+}
+
+.emp-chat-bubble {
+	backdrop-filter: blur(4px);
+}
+
+.emp-chat-form button {
+	min-width: 108px;
+}
+
+.emp-chat-form button i {
+	font-size: 0.95rem;
+}

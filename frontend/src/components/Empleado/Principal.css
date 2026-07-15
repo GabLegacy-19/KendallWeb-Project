@@ -1,18 +1,19 @@
 .emp-shell {
-	--chartreuse-200: #d3ff92;
-	--chartreuse-300: #b6ff53;
-	--chartreuse-400: #9cfb2e;
-	--chartreuse-600: #6eb5ee;
-	--chartreuse-950: #173300;
-	--monsoon-50: #fafafa;
-	--monsoon-100: #f0f0f0;
-	--shadow-green: 0 24px 60px rgba(23, 51, 0, 0.12);
+	--green-dark: #14532d;
+	--green-mid: #15803d;
+	--green-vivid: #16a34a;
+	--green-bright: #22c55e;
+	--green-light: #bbf7d0;
+	--accent: #84cc16;
+	--gray-light: #f0fdf4;
+	--white: #ffffff;
+	--shadow-green: 0 24px 60px rgba(20, 83, 45, 0.12);
 	position: relative;
 	display: grid;
 	grid-template-columns: 320px minmax(0, 1fr);
 	min-height: 100vh;
-	background: linear-gradient(180deg, #ffffff 0%, #fbfbf8 100%);
-	color: var(--chartreuse-950);
+	background: linear-gradient(180deg, #ffffff 0%, #f0fdf4 100%);
+	color: var(--green-dark);
 	overflow: hidden;
 }
 
@@ -55,7 +56,7 @@
 	height: 260px;
 	right: -90px;
 	top: 160px;
-	background: radial-gradient(circle, rgba(182, 255, 83, 0.08), rgba(23, 51, 0, 0));
+	background: radial-gradient(circle, rgba(34, 197, 94, 0.08), rgba(20, 83, 45, 0));
 }
 
 .emp-shell::after {
@@ -63,7 +64,7 @@
 	height: 180px;
 	left: 290px;
 	bottom: -70px;
-	background: radial-gradient(circle, rgba(110, 181, 238, 0.06), rgba(23, 51, 0, 0));
+	background: radial-gradient(circle, rgba(22, 163, 74, 0.06), rgba(20, 83, 45, 0));
 }
 
 .emp-sidebar {
@@ -72,11 +73,11 @@
 	justify-content: space-between;
 	padding: 22px 18px;
 	background:
-		linear-gradient(180deg, rgba(23, 51, 0, 0.98) 0%, rgba(46, 88, 10, 0.96) 55%, rgba(23, 51, 0, 0.98) 100%),
-		linear-gradient(180deg, var(--chartreuse-950), #203d06);
-	color: var(--monsoon-50);
-	box-shadow: 10px 0 28px rgba(23, 51, 0, 0.18);
-	border-right: 1px solid rgba(250, 250, 250, 0.08);
+		linear-gradient(180deg, rgba(20, 83, 45, 0.98) 0%, rgba(21, 128, 61, 0.96) 55%, rgba(20, 83, 45, 0.98) 100%),
+		linear-gradient(180deg, var(--green-dark), var(--green-mid));
+	color: var(--white);
+	box-shadow: 10px 0 28px rgba(20, 83, 45, 0.18);
+	border-right: 1px solid rgba(255, 255, 255, 0.08);
 	backdrop-filter: blur(14px);
 }
 
@@ -90,12 +91,12 @@
 	width: 56px;
 	height: 56px;
 	border-radius: 999px;
-	border: 2px solid rgba(214, 255, 163, 0.9);
+	border: 2px solid rgba(187, 247, 208, 0.9);
 	display: grid;
 	place-items: center;
 	font-weight: 800;
-	background: linear-gradient(180deg, rgba(214, 255, 163, 0.22), rgba(250, 250, 250, 0.08));
-	box-shadow: inset 0 0 0 1px rgba(250, 250, 250, 0.08);
+	background: linear-gradient(180deg, rgba(187, 247, 208, 0.22), rgba(255, 255, 255, 0.08));
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 
 .emp-avatar--small {
@@ -123,7 +124,7 @@
 	display: inline-block;
 	margin-top: 4px;
 	font-size: 0.85rem;
-	opacity: 0.85;
+	opacity: 0.88;
 }
 
 .emp-nav {
@@ -141,7 +142,7 @@
 	border: 0;
 	border-radius: 14px;
 	background: transparent;
-	color: rgba(250, 250, 250, 0.9);
+	color: rgba(255, 255, 255, 0.9);
 	font: inherit;
 	text-align: left;
 	cursor: pointer;
@@ -149,13 +150,13 @@
 }
 
 .emp-nav__item--active {
-	background: linear-gradient(90deg, rgba(214, 255, 146, 0.22), rgba(182, 255, 83, 0.14));
-	box-shadow: inset 0 0 0 1px rgba(214, 255, 146, 0.18), 0 10px 20px rgba(23, 51, 0, 0.2);
+	background: linear-gradient(90deg, rgba(187, 247, 208, 0.22), rgba(34, 197, 94, 0.14));
+	box-shadow: inset 0 0 0 1px rgba(187, 247, 208, 0.18), 0 10px 20px rgba(20, 83, 45, 0.2);
 }
 
 .emp-nav__item:hover {
 	transform: translateX(2px);
-	background: rgba(250, 250, 250, 0.06);
+	background: rgba(255, 255, 255, 0.06);
 }
 
 .emp-nav__item:focus-visible,
@@ -168,7 +169,7 @@
 .emp-panel__header button:focus-visible,
 .emp-link-button:focus-visible,
 .emp-repo-card a:focus-visible {
-	outline: 2px solid rgba(182, 255, 83, 0.95);
+	outline: 2px solid rgba(34, 197, 94, 0.95);
 	outline-offset: 3px;
 }
 
@@ -185,18 +186,18 @@
 	margin-left: auto;
 	padding: 4px 8px;
 	border-radius: 999px;
-	background: rgba(250, 250, 250, 0.12);
+	background: rgba(255, 255, 255, 0.12);
 	font-size: 0.75rem;
 }
 
 .emp-badge--warn {
-	background: rgba(110, 181, 238, 0.18);
-	color: #d9f2ff;
+	background: rgba(22, 163, 74, 0.18);
+	color: #dcfce7;
 }
 
 .emp-badge--alert {
-	background: rgba(182, 255, 83, 0.18);
-	color: #f2ffd7;
+	background: rgba(34, 197, 94, 0.18);
+	color: #dcfce7;
 }
 
 .emp-sidebar-footer {
@@ -208,16 +209,16 @@
 	border: 0;
 	border-radius: 12px;
 	min-height: 44px;
-	background: linear-gradient(180deg, rgba(214, 255, 146, 0.18), rgba(182, 255, 83, 0.12));
-	color: var(--monsoon-50);
+	background: linear-gradient(180deg, rgba(187, 247, 208, 0.18), rgba(34, 197, 94, 0.12));
+	color: var(--white);
 	font-weight: 700;
 	cursor: pointer;
-	box-shadow: inset 0 0 0 1px rgba(250, 250, 250, 0.08);
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 
 .emp-logout:hover {
 	transform: translateY(-1px);
-	box-shadow: 0 12px 24px rgba(23, 51, 0, 0.22), inset 0 0 0 1px rgba(250, 250, 250, 0.12);
+	box-shadow: 0 12px 24px rgba(20, 83, 45, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
 }
 
 .emp-brand {
@@ -225,7 +226,7 @@
 	letter-spacing: 0.22em;
 	font-weight: 800;
 	opacity: 0.72;
-	color: rgba(214, 255, 146, 0.92);
+	color: rgba(187, 247, 208, 0.92);
 }
 
 .emp-main {
@@ -233,7 +234,7 @@
 	overflow: auto;
 	position: relative;
 	z-index: 1;
-	background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(250, 250, 250, 0.96) 100%);
+	background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(240, 253, 244, 0.96) 100%);
 }
 
 .emp-topbar {
@@ -242,7 +243,7 @@
 	align-items: center;
 	gap: 16px;
 	padding-bottom: 16px;
-	border-bottom: 1px solid rgba(23, 51, 0, 0.12);
+	border-bottom: 1px solid rgba(20, 83, 45, 0.12);
 }
 
 .emp-topbar h2 {
@@ -253,7 +254,7 @@
 
 .emp-topbar p {
 	margin: 6px 0 0;
-	color: rgba(23, 51, 0, 0.7);
+	color: rgba(20, 83, 45, 0.7);
 }
 
 .emp-topbar__actions {
@@ -269,16 +270,16 @@
 	min-width: 360px;
 	height: 44px;
 	padding: 0 14px;
-	border: 1px solid rgba(23, 51, 0, 0.12);
+	border: 1px solid rgba(20, 83, 45, 0.12);
 	border-radius: 14px;
-	background: rgba(250, 250, 250, 0.92);
-	box-shadow: 0 12px 28px rgba(23, 51, 0, 0.06);
+	background: rgba(255, 255, 255, 0.92);
+	box-shadow: 0 12px 28px rgba(20, 83, 45, 0.06);
 }
 
 .emp-search:focus-within {
 	transform: translateY(-1px);
-	box-shadow: 0 16px 34px rgba(23, 51, 0, 0.12);
-	border-color: rgba(182, 255, 83, 0.7);
+	box-shadow: 0 16px 34px rgba(20, 83, 45, 0.12);
+	border-color: rgba(34, 197, 94, 0.7);
 }
 
 .emp-search input {
@@ -286,22 +287,30 @@
 	border: 0;
 	outline: 0;
 	font: inherit;
+	background: transparent;
+}
+
+.emp-search__icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	color: rgba(20, 83, 45, 0.62);
 }
 
 .emp-location {
-	border: 1px solid rgba(23, 51, 0, 0.12);
-	background: linear-gradient(180deg, #f3ffe0 0%, #e7ffb6 100%);
-	color: var(--chartreuse-950);
+	border: 1px solid rgba(20, 83, 45, 0.12);
+	background: linear-gradient(180deg, #f0fdf4 0%, #dcfce7 100%);
+	color: var(--green-dark);
 	min-height: 44px;
 	border-radius: 999px;
 	padding: 0 16px;
 	font-weight: 700;
-	box-shadow: 0 10px 22px rgba(23, 51, 0, 0.08);
+	box-shadow: 0 10px 22px rgba(20, 83, 45, 0.08);
 }
 
 .emp-location:hover {
 	transform: translateY(-1px) scale(1.01);
-	box-shadow: 0 14px 26px rgba(23, 51, 0, 0.12);
+	box-shadow: 0 14px 26px rgba(20, 83, 45, 0.12);
 }
 
 .emp-metrics {
@@ -318,10 +327,10 @@
 	gap: 16px;
 	padding: 14px 18px;
 	margin-top: 14px;
-	border: 1px solid rgba(23, 51, 0, 0.08);
+	border: 1px solid rgba(20, 83, 45, 0.08);
 	border-radius: 18px;
-	background: linear-gradient(180deg, rgba(250, 250, 250, 0.98) 0%, rgba(241, 255, 207, 0.6) 100%);
-	box-shadow: 0 16px 30px rgba(23, 51, 0, 0.08);
+	background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(240, 253, 244, 0.6) 100%);
+	box-shadow: 0 16px 30px rgba(20, 83, 45, 0.08);
 }
 
 .emp-summary-banner strong {
@@ -332,15 +341,15 @@
 
 .emp-summary-banner p {
 	margin: 4px 0 0;
-	color: rgba(23, 51, 0, 0.62);
+	color: rgba(20, 83, 45, 0.62);
 	font-size: 0.9rem;
 }
 
 .emp-summary-banner span {
 	padding: 8px 12px;
 	border-radius: 999px;
-	background: rgba(182, 255, 83, 0.18);
-	color: var(--chartreuse-950);
+	background: rgba(34, 197, 94, 0.18);
+	color: var(--green-dark);
 	font-size: 0.82rem;
 	font-weight: 800;
 	white-space: nowrap;
@@ -351,9 +360,9 @@
 	overflow: hidden;
 	border-radius: 18px;
 	padding: 18px;
-	background: linear-gradient(180deg, rgba(250, 250, 250, 0.98) 0%, rgba(245, 252, 239, 0.98) 100%);
+	background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(240, 253, 244, 0.98) 100%);
 	box-shadow: var(--shadow-green);
-	border: 1px solid rgba(23, 51, 0, 0.08);
+	border: 1px solid rgba(20, 83, 45, 0.08);
 }
 
 .emp-metric::before {
@@ -363,22 +372,22 @@
 	top: 0;
 	width: 100%;
 	height: 5px;
-	background: linear-gradient(90deg, transparent 0%, rgba(182, 255, 83, 0.95) 18%, rgba(156, 251, 46, 0.95) 100%);
+	background: linear-gradient(90deg, transparent 0%, rgba(34, 197, 94, 0.95) 18%, rgba(22, 163, 74, 0.95) 100%);
 	opacity: 0.9;
 }
 
 .emp-metric--amber::before {
-	background: linear-gradient(90deg, transparent 0%, rgba(255, 209, 102, 0.95) 18%, rgba(255, 172, 0, 0.95) 100%);
+	background: linear-gradient(90deg, transparent 0%, rgba(255, 193, 7, 0.95) 18%, rgba(255, 152, 0, 0.95) 100%);
 }
 
 .emp-metric--red::before {
-	background: linear-gradient(90deg, transparent 0%, rgba(255, 190, 164, 0.95) 18%, rgba(255, 121, 85, 0.95) 100%);
+	background: linear-gradient(90deg, transparent 0%, rgba(239, 68, 68, 0.95) 18%, rgba(220, 38, 38, 0.95) 100%);
 }
 
 .emp-metric:hover {
 	transform: translateY(-8px) scale(1.01);
-	box-shadow: 0 32px 72px rgba(23, 51, 0, 0.18);
-	border-color: rgba(182, 255, 83, 0.42);
+	box-shadow: 0 32px 72px rgba(20, 83, 45, 0.18);
+	border-color: rgba(34, 197, 94, 0.42);
 }
 
 .emp-metric__top {
@@ -395,9 +404,9 @@
 	border-radius: 14px;
 	display: grid;
 	place-items: center;
-	background: rgba(182, 255, 83, 0.14);
-	color: var(--chartreuse-950);
-	box-shadow: inset 0 0 0 1px rgba(23, 51, 0, 0.06);
+	background: rgba(34, 197, 94, 0.14);
+	color: var(--green-dark);
+	box-shadow: inset 0 0 0 1px rgba(20, 83, 45, 0.06);
 }
 
 .emp-metric__icon svg {
@@ -411,15 +420,15 @@
 }
 
 .emp-metric--red .emp-metric__icon {
-	background: rgba(255, 121, 85, 0.12);
-	color: #a13f2f;
+	background: rgba(239, 68, 68, 0.12);
+	color: #7f1d1d;
 }
 
 .emp-metric__eyebrow {
 	padding: 6px 10px;
 	border-radius: 999px;
-	background: rgba(23, 51, 0, 0.04);
-	color: rgba(23, 51, 0, 0.58);
+	background: rgba(20, 83, 45, 0.04);
+	color: rgba(20, 83, 45, 0.58);
 	font-size: 0.72rem;
 	font-weight: 800;
 	white-space: nowrap;
@@ -427,7 +436,7 @@
 
 .emp-metric p {
 	margin: 0;
-	color: rgba(23, 51, 0, 0.65);
+	color: rgba(20, 83, 45, 0.65);
 	max-width: 180px;
 	font-size: 0.92rem;
 }
@@ -442,22 +451,22 @@
 
 .emp-metric span {
 	font-size: 0.9rem;
-	color: rgba(23, 51, 0, 0.62);
+	color: rgba(20, 83, 45, 0.62);
 }
 
 .emp-metric--green strong,
 .emp-metric--green span {
-	color: var(--chartreuse-950);
+	color: var(--green-dark);
 }
 
 .emp-metric--amber strong,
 .emp-metric--amber span {
-	color: #4f7f0f;
+	color: #6d4a0d;
 }
 
 .emp-metric--red strong,
 .emp-metric--red span {
-	color: #8a3f14;
+	color: #7f1d1d;
 }
 
 .emp-panels {
@@ -468,15 +477,15 @@
 }
 
 .emp-panel {
-	border: 1px solid rgba(23, 51, 0, 0.08);
+	border: 1px solid rgba(20, 83, 45, 0.08);
 	border-radius: 18px;
-	background: linear-gradient(180deg, rgba(250, 250, 250, 0.98) 0%, rgba(249, 255, 243, 0.96) 100%);
+	background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(240, 253, 244, 0.96) 100%);
 	padding: 18px;
 	box-shadow: var(--shadow-green);
 }
 
 .emp-panel:hover {
-	box-shadow: 0 28px 66px rgba(23, 51, 0, 0.12);
+	box-shadow: 0 28px 66px rgba(20, 83, 45, 0.12);
 }
 
 .emp-panel--products {
@@ -519,7 +528,7 @@
 .emp-panel__header button:hover,
 .emp-link-button:hover {
 	transform: translateY(-1px);
-	filter: brightness(0.95);
+	filter: brightness(0.93);
 }
 
 .emp-table {
@@ -531,12 +540,12 @@
 .emp-table td {
 	text-align: left;
 	padding: 14px 8px;
-	border-bottom: 1px solid #edf2ef;
+	border-bottom: 1px solid #eef2f0;
 	font-size: 0.95rem;
 }
 
 .emp-table th {
-	color: rgba(23, 51, 0, 0.58);
+	color: rgba(20, 83, 45, 0.58);
 	font-size: 0.8rem;
 	text-transform: uppercase;
 	letter-spacing: 0.08em;
@@ -546,43 +555,43 @@
 	display: inline-flex;
 	padding: 6px 10px;
 	border-radius: 999px;
-	background: rgba(182, 255, 83, 0.18);
-	color: var(--chartreuse-950);
+	background: rgba(34, 197, 94, 0.18);
+	color: var(--green-dark);
 	font-weight: 700;
 	font-size: 0.85rem;
 }
 
 .emp-status--pendiente {
-	background: rgba(156, 251, 46, 0.2);
-	color: var(--chartreuse-950);
+	background: rgba(22, 163, 74, 0.2);
+	color: var(--green-dark);
 }
 
 .emp-status--en-proceso,
 .emp-status--despachado {
-	background: rgba(110, 181, 238, 0.16);
-	color: #124d7b;
+	background: rgba(59, 130, 246, 0.16);
+	color: #0c4a6e;
 }
 
 .emp-status--en-ruta {
-	background: rgba(182, 255, 83, 0.18);
-	color: var(--chartreuse-950);
+	background: rgba(34, 197, 94, 0.18);
+	color: var(--green-dark);
 }
 
 .emp-status--entregado {
-	background: rgba(214, 255, 146, 0.34);
-	color: var(--chartreuse-950);
+	background: rgba(187, 247, 208, 0.34);
+	color: var(--green-dark);
 }
 
 .emp-status--solicitud-cancelacion,
 .emp-status--cancelado {
-	background: rgba(255, 214, 199, 0.9);
-	color: #8f3a14;
+	background: rgba(239, 68, 68, 0.18);
+	color: #7f1d1d;
 }
 
 .emp-muted {
 	display: block;
 	margin-top: 4px;
-	color: rgba(23, 51, 0, 0.58);
+	color: rgba(20, 83, 45, 0.58);
 	font-size: 0.84rem;
 	font-weight: 500;
 }
@@ -597,20 +606,20 @@
 
 .emp-error {
 	margin: 16px 0 0;
-	background: rgba(255, 214, 199, 0.9);
-	color: #8f3a14;
+	background: rgba(239, 68, 68, 0.12);
+	color: #7f1d1d;
 }
 
 .emp-success {
 	margin: 16px 0 0;
-	background: rgba(214, 255, 146, 0.5);
-	color: var(--chartreuse-950);
+	background: rgba(34, 197, 94, 0.16);
+	color: var(--green-dark);
 }
 
 .emp-empty {
 	margin: 0;
-	background: rgba(250, 250, 250, 0.74);
-	color: rgba(23, 51, 0, 0.64);
+	background: rgba(240, 253, 244, 0.74);
+	color: rgba(20, 83, 45, 0.64);
 	text-align: center;
 }
 
@@ -619,24 +628,24 @@
 	border-radius: 10px;
 	min-height: 36px;
 	padding: 0 12px;
-	background: linear-gradient(180deg, var(--chartreuse-300) 0%, var(--chartreuse-400) 100%);
-	color: var(--chartreuse-950);
+	background: linear-gradient(180deg, var(--green-bright) 0%, var(--green-vivid) 100%);
+	color: var(--white);
 	font-weight: 800;
 	cursor: pointer;
-	box-shadow: 0 10px 18px rgba(23, 51, 0, 0.12);
+	box-shadow: 0 10px 18px rgba(20, 83, 45, 0.12);
 }
 
 .emp-action-button:hover:not(:disabled),
 .emp-chat-form button:hover {
 	transform: translateY(-2px);
-	box-shadow: 0 14px 26px rgba(23, 51, 0, 0.18);
+	box-shadow: 0 14px 26px rgba(20, 83, 45, 0.18);
 	filter: saturate(1.04);
 }
 
 .emp-action-button:active:not(:disabled),
 .emp-chat-form button:active {
 	transform: translateY(0);
-	box-shadow: 0 8px 16px rgba(23, 51, 0, 0.12);
+	box-shadow: 0 8px 16px rgba(20, 83, 45, 0.12);
 }
 
 .emp-action-button:disabled {
@@ -645,16 +654,16 @@
 }
 
 .emp-action-button--danger {
-	background: linear-gradient(180deg, #ffd6c7 0%, #ffb99a 100%);
-	color: #803111;
+	background: linear-gradient(180deg, #fca5a5 0%, #ef4444 100%);
+	color: #7f1d1d;
 }
 
 .emp-counter {
 	width: 30px;
 	height: 30px;
 	border-radius: 999px;
-	background: linear-gradient(180deg, var(--chartreuse-400) 0%, var(--chartreuse-300) 100%);
-	color: var(--chartreuse-950);
+	background: linear-gradient(180deg, var(--green-bright) 0%, var(--green-vivid) 100%);
+	color: var(--white);
 	display: grid;
 	place-items: center;
 	font-size: 0.85rem;
@@ -672,19 +681,19 @@
 	gap: 12px;
 	align-items: center;
 	padding: 12px 0;
-	border-bottom: 1px solid rgba(23, 51, 0, 0.08);
+	border-bottom: 1px solid rgba(20, 83, 45, 0.08);
 }
 
 .emp-message:hover {
-	background: rgba(182, 255, 83, 0.06);
+	background: rgba(34, 197, 94, 0.06);
 }
 
 .emp-message__avatar {
 	width: 42px;
 	height: 42px;
 	border-radius: 999px;
-	background: linear-gradient(180deg, var(--chartreuse-400), var(--chartreuse-300));
-	color: var(--chartreuse-950);
+	background: linear-gradient(180deg, var(--green-vivid), var(--green-bright));
+	color: var(--white);
 	display: grid;
 	place-items: center;
 	font-weight: 800;
@@ -717,17 +726,17 @@
 	display: grid;
 	gap: 10px;
 	min-height: 184px;
-	border: 1px solid rgba(23, 51, 0, 0.08);
+	border: 1px solid rgba(20, 83, 45, 0.08);
 	border-radius: 18px;
 	padding: 16px;
 	background: #ffffff;
-	box-shadow: 0 14px 28px rgba(23, 51, 0, 0.07);
+	box-shadow: 0 14px 28px rgba(20, 83, 45, 0.07);
 }
 
 .emp-product-card:hover {
 	transform: translateY(-6px);
-	box-shadow: 0 24px 44px rgba(23, 51, 0, 0.14);
-	border-color: rgba(182, 255, 83, 0.4);
+	box-shadow: 0 24px 44px rgba(20, 83, 45, 0.14);
+	border-color: rgba(34, 197, 94, 0.4);
 }
 
 .emp-product-card h4,
@@ -738,7 +747,7 @@
 
 .emp-product-card p {
 	margin: 0;
-	color: rgba(23, 51, 0, 0.58);
+	color: rgba(20, 83, 45, 0.58);
 	font-size: 0.92rem;
 }
 
@@ -761,8 +770,8 @@
 	border-radius: 12px;
 	display: grid;
 	place-items: center;
-	background: linear-gradient(180deg, rgba(214, 255, 146, 0.85) 0%, rgba(182, 255, 83, 0.55) 100%);
-	color: var(--chartreuse-950);
+	background: linear-gradient(180deg, rgba(187, 247, 208, 0.85) 0%, rgba(34, 197, 94, 0.55) 100%);
+	color: var(--green-dark);
 	font-size: 0.78rem;
 	font-weight: 900;
 	letter-spacing: 0.04em;
@@ -789,20 +798,20 @@
 }
 
 .emp-product-pill--ok {
-	background: #f4ffd9;
-	color: #5c8f10;
+	background: #dcfce7;
+	color: #166534;
 }
 
 .emp-product-pill--warn {
-	background: #fff0e3;
-	color: #d06a16;
+	background: #fed7aa;
+	color: #92400e;
 }
 
 .emp-product-card__price {
 	display: block;
 	font-size: 1.35rem;
 	line-height: 1.1;
-	color: var(--chartreuse-950);
+	color: var(--green-dark);
 	font-weight: 900;
 }
 
@@ -812,7 +821,7 @@
 	justify-content: space-between;
 	gap: 12px;
 	font-size: 0.83rem;
-	color: rgba(23, 51, 0, 0.48);
+	color: rgba(20, 83, 45, 0.48);
 }
 
 .emp-product-card__progress {
@@ -826,12 +835,12 @@
 	display: block;
 	height: 100%;
 	border-radius: inherit;
-	background: linear-gradient(90deg, var(--chartreuse-300) 0%, var(--chartreuse-400) 100%);
+	background: linear-gradient(90deg, var(--green-bright) 0%, var(--green-vivid) 100%);
 	transition: width 240ms ease;
 }
 
 .emp-product-card--warn .emp-product-card__progress span {
-	background: linear-gradient(90deg, #ffb86b 0%, #ff8c2a 100%);
+	background: linear-gradient(90deg, #fb923c 0%, #f97316 100%);
 }
 
 .emp-repo-grid {
@@ -847,17 +856,17 @@
 	gap: 10px;
 	min-height: 188px;
 	padding: 18px 18px 16px 18px;
-	border: 1px solid rgba(23, 51, 0, 0.08);
+	border: 1px solid rgba(20, 83, 45, 0.08);
 	border-radius: 18px;
 	background: #ffffff;
-	box-shadow: 0 14px 28px rgba(23, 51, 0, 0.08);
+	box-shadow: 0 14px 28px rgba(20, 83, 45, 0.08);
 	overflow: hidden;
 }
 
 .emp-repo-card:hover {
 	transform: translateY(-6px);
-	box-shadow: 0 26px 50px rgba(23, 51, 0, 0.16);
-	border-color: rgba(255, 92, 92, 0.22);
+	box-shadow: 0 26px 50px rgba(20, 83, 45, 0.16);
+	border-color: rgba(239, 68, 68, 0.22);
 }
 
 .emp-repo-card__accent {
@@ -866,7 +875,7 @@
 	top: 0;
 	width: 100%;
 	height: 5px;
-	background: linear-gradient(90deg, #ff5c5c 0%, #ff7f50 100%);
+	background: linear-gradient(90deg, #fb923c 0%, #f97316 100%);
 }
 
 .emp-repo-card__top {
@@ -884,7 +893,7 @@
 	display: grid;
 	place-items: center;
 	background: #f3f6f0;
-	color: var(--chartreuse-950);
+	color: var(--green-dark);
 	font-size: 0.72rem;
 	font-weight: 900;
 }
@@ -893,12 +902,12 @@
 	margin: 0;
 	font-size: 1.02rem;
 	line-height: 1.25;
-	color: var(--chartreuse-950);
+	color: var(--green-dark);
 }
 
 .emp-repo-card p {
 	margin: 0;
-	color: rgba(23, 51, 0, 0.62);
+	color: rgba(20, 83, 45, 0.62);
 }
 
 .emp-repo-card__stock-row {
@@ -907,7 +916,7 @@
 	justify-content: space-between;
 	gap: 12px;
 	font-size: 0.84rem;
-	color: rgba(23, 51, 0, 0.5);
+	color: rgba(20, 83, 45, 0.5);
 }
 
 .emp-repo-card__progress {
@@ -921,7 +930,7 @@
 	display: block;
 	height: 100%;
 	border-radius: inherit;
-	background: linear-gradient(90deg, #ff5c5c 0%, #ff8f4f 100%);
+	background: linear-gradient(90deg, #fb923c 0%, #f97316 100%);
 	transition: width 240ms ease;
 }
 
@@ -930,7 +939,7 @@
 	font-size: 0.86rem;
 	font-weight: 800;
 	text-decoration: none;
-	color: #7a4a00;
+	color: #b45309;
 	align-self: start;
 }
 
@@ -954,15 +963,15 @@
 	justify-content: space-between;
 	gap: 14px;
 	padding: 14px;
-	border: 1px solid rgba(23, 51, 0, 0.08);
+	border: 1px solid rgba(20, 83, 45, 0.08);
 	border-radius: 14px;
-	background: linear-gradient(180deg, rgba(250, 250, 250, 0.96) 0%, rgba(244, 255, 228, 0.9) 100%);
+	background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(240, 253, 244, 0.9) 100%);
 }
 
 .emp-cancel-card:hover {
 	transform: translateY(-4px);
-	box-shadow: 0 20px 44px rgba(23, 51, 0, 0.12);
-	border-color: rgba(182, 255, 83, 0.28);
+	box-shadow: 0 20px 44px rgba(20, 83, 45, 0.12);
+	border-color: rgba(34, 197, 94, 0.28);
 }
 
 .emp-cancel-card strong,
@@ -972,7 +981,7 @@
 
 .emp-cancel-card p {
 	margin-top: 6px;
-	color: rgba(23, 51, 0, 0.64);
+	color: rgba(20, 83, 45, 0.64);
 }
 
 .emp-cancel-card span {
@@ -980,7 +989,7 @@
 	margin-top: 8px;
 	font-size: 0.85rem;
 	font-weight: 800;
-	color: #8f3a14;
+	color: #7f1d1d;
 }
 
 .emp-chat-layout {
@@ -995,7 +1004,7 @@
 	align-content: start;
 	gap: 10px;
 	padding-right: 12px;
-	border-right: 1px solid rgba(23, 51, 0, 0.08);
+	border-right: 1px solid rgba(20, 83, 45, 0.08);
 }
 
 .emp-chat-contact {
@@ -1005,24 +1014,24 @@
 	align-items: center;
 	width: 100%;
 	padding: 10px;
-	border: 1px solid rgba(23, 51, 0, 0.08);
+	border: 1px solid rgba(20, 83, 45, 0.08);
 	border-radius: 14px;
-	background: rgba(250, 250, 250, 0.96);
+	background: rgba(255, 255, 255, 0.96);
 	text-align: left;
 	cursor: pointer;
-	box-shadow: 0 10px 18px rgba(23, 51, 0, 0.04);
+	box-shadow: 0 10px 18px rgba(20, 83, 45, 0.04);
 }
 
 .emp-chat-contact:hover {
 	transform: translateY(-2px);
-	box-shadow: 0 16px 28px rgba(23, 51, 0, 0.1);
-	border-color: rgba(182, 255, 83, 0.42);
+	box-shadow: 0 16px 28px rgba(20, 83, 45, 0.1);
+	border-color: rgba(34, 197, 94, 0.42);
 }
 
 .emp-chat-contact--active {
-	background: linear-gradient(180deg, rgba(214, 255, 146, 0.45) 0%, rgba(182, 255, 83, 0.2) 100%);
-	border-color: rgba(23, 51, 0, 0.14);
-	box-shadow: 0 18px 30px rgba(23, 51, 0, 0.12);
+	background: linear-gradient(180deg, rgba(187, 247, 208, 0.45) 0%, rgba(34, 197, 94, 0.2) 100%);
+	border-color: rgba(20, 83, 45, 0.14);
+	box-shadow: 0 18px 30px rgba(20, 83, 45, 0.12);
 }
 
 .emp-chat-contact strong,
@@ -1042,14 +1051,14 @@
 	display: grid;
 	grid-template-rows: auto minmax(0, 1fr) auto;
 	min-height: 520px;
-	border: 1px solid rgba(23, 51, 0, 0.08);
+	border: 1px solid rgba(20, 83, 45, 0.08);
 	border-radius: 16px;
 	overflow: hidden;
-	background: linear-gradient(180deg, rgba(250, 250, 250, 0.96) 0%, rgba(243, 255, 229, 0.86) 100%);
+	background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(240, 253, 244, 0.86) 100%);
 }
 
 .emp-chat-window:hover {
-	box-shadow: 0 24px 48px rgba(23, 51, 0, 0.08);
+	box-shadow: 0 24px 48px rgba(20, 83, 45, 0.08);
 }
 
 .emp-chat-window__header {
@@ -1058,8 +1067,8 @@
 	justify-content: space-between;
 	gap: 12px;
 	padding: 14px 16px;
-	border-bottom: 1px solid rgba(23, 51, 0, 0.08);
-	background: rgba(250, 250, 250, 0.96);
+	border-bottom: 1px solid rgba(20, 83, 45, 0.08);
+	background: rgba(255, 255, 255, 0.96);
 }
 
 .emp-chat-window__header strong,
@@ -1069,7 +1078,7 @@
 
 .emp-chat-window__header span {
 	margin-top: 4px;
-	color: rgba(23, 51, 0, 0.62);
+	color: rgba(20, 83, 45, 0.62);
 	font-size: 0.9rem;
 }
 
@@ -1085,13 +1094,13 @@
 	max-width: min(620px, 82%);
 	border-radius: 16px;
 	padding: 10px 12px;
-	box-shadow: 0 10px 18px rgba(23, 51, 0, 0.06);
+	box-shadow: 0 10px 18px rgba(20, 83, 45, 0.06);
 	transition: transform 180ms ease, box-shadow 180ms ease;
 }
 
 .emp-chat-bubble:hover {
 	transform: translateY(-2px);
-	box-shadow: 0 14px 24px rgba(23, 51, 0, 0.1);
+	box-shadow: 0 14px 24px rgba(20, 83, 45, 0.1);
 }
 
 .emp-chat-bubble p,
@@ -1107,18 +1116,18 @@
 
 .emp-chat-bubble--client {
 	align-self: flex-start;
-	background: linear-gradient(180deg, rgba(214, 255, 146, 0.46) 0%, rgba(182, 255, 83, 0.24) 100%);
-	color: var(--chartreuse-950);
+	background: linear-gradient(180deg, rgba(187, 247, 208, 0.46) 0%, rgba(34, 197, 94, 0.24) 100%);
+	color: var(--green-dark);
 }
 
 .emp-chat-bubble--employee {
 	align-self: flex-end;
-	background: linear-gradient(180deg, var(--chartreuse-950) 0%, #255608 100%);
-	color: var(--monsoon-50);
+	background: linear-gradient(180deg, var(--green-dark) 0%, #1a5c2f 100%);
+	color: var(--white);
 }
 
 .emp-chat-bubble--employee span {
-	color: rgba(250, 250, 250, 0.78);
+	color: rgba(255, 255, 255, 0.78);
 }
 
 .emp-chat-form {
@@ -1126,13 +1135,13 @@
 	grid-template-columns: minmax(0, 1fr) auto;
 	gap: 10px;
 	padding: 12px;
-	border-top: 1px solid rgba(23, 51, 0, 0.08);
-	background: rgba(250, 250, 250, 0.96);
+	border-top: 1px solid rgba(20, 83, 45, 0.08);
+	background: rgba(255, 255, 255, 0.96);
 }
 
 .emp-chat-form input {
 	min-height: 42px;
-	border: 1px solid rgba(23, 51, 0, 0.12);
+	border: 1px solid rgba(20, 83, 45, 0.12);
 	border-radius: 12px;
 	padding: 0 12px;
 	font: inherit;
@@ -1141,8 +1150,8 @@
 }
 
 .emp-chat-form input:focus {
-	border-color: rgba(182, 255, 83, 0.72);
-	box-shadow: 0 0 0 4px rgba(182, 255, 83, 0.16);
+	border-color: rgba(34, 197, 94, 0.72);
+	box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.16);
 }
 
 .emp-chat-form button:hover {
@@ -1153,11 +1162,11 @@
 	border: 0;
 	border-radius: 12px;
 	padding: 0 18px;
-	background: linear-gradient(180deg, var(--chartreuse-300) 0%, var(--chartreuse-400) 100%);
-	color: var(--chartreuse-950);
+	background: linear-gradient(180deg, var(--green-bright) 0%, var(--green-vivid) 100%);
+	color: var(--white);
 	font-weight: 800;
 	cursor: pointer;
-	box-shadow: 0 12px 20px rgba(23, 51, 0, 0.12);
+	box-shadow: 0 12px 20px rgba(20, 83, 45, 0.12);
 }
 
 @media (max-width: 1180px) {

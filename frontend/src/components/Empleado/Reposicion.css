@@ -1,0 +1,33 @@
+.emp-panel--reposicion .emp-repo-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+	gap: 16px;
+}
+
+.emp-repo-card {
+	background: linear-gradient(180deg, #ffffff 0%, #f0fdf4 100%);
+	border: 1px solid rgba(20, 83, 45, 0.08);
+}
+
+.emp-repo-card__accent {
+	height: 6px;
+	background: linear-gradient(90deg, #fb923c 0%, #f97316 100%);
+}
+
+.emp-repo-card__code {
+	background: rgba(249, 115, 22, 0.12);
+	color: #b45309;
+}
+
+.emp-repo-card a {
+	display: inline-flex;
+	align-items: center;
+	margin-top: 6px;
+	color: #8a3f14;
+}
+
+@media (max-width: 760px) {
+	.emp-panel--reposicion .emp-repo-grid {
+		grid-template-columns: 1fr;
+	}
+}
