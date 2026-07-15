@@ -5,6 +5,16 @@
 
 ---
 
+## Contexto del proyecto
+
+Sistema general: El sistema permite a los clientes registrarse, iniciar sesión, ver productos, realizar pedidos y pagos. Los empleados pueden gestionar pedidos asignados y comunicarse con clientes mediante chat en tiempo real. Los administradores pueden gestionar usuarios, roles, inventario y estadísticas. El cliente usuario tiene acceso a la IA para obtener recomendaciones de productos según sus necesidades. El sistema está diseñado para ser escalable y seguro, utilizando autenticación JWT y roles de usuario para controlar el acceso a las rutas protegidas.
+
+Rol cliente: Puede registrarse, iniciar sesión, ver productos, realizar pedidos y pagos. El cliente debe poder ver el rastro de su pedido comprado y su historial de pedidos, así como comunicarse con el empleado asignado a su pedido mediante chat en tiempo real cuando el cliente lo necesite, el chat cliente-empleado solo se activa cuando hace una compra y el sistema le asigna un empleado de su respectiva zona para la entrega.
+
+Rol empleado: Puede gestionar pedidos asignados y comunicarse con clientes mediante chat en tiempo real, el empleado tiene acceso a las rutas protegidas relacionadas con la gestión de pedidos.
+
+Rol admin: Puede gestionar usuarios, roles, inventario y estadísticas, el admin tiene acceso completo a todas las rutas protegidas y sin límites.
+
 ## Base URL
 
 En desarrollo local:
@@ -993,5 +1003,5 @@ Response `200`:
 ## Por agregar para futuras versiones
 - estadisticas de ventas, compras, clientes, productos, etc. Para el dashboard del admin.
 - ver el tema de inventario, stock actual y stock mínimo, para que el admin pueda ver qué productos están bajos de stock y reponerlos. Cuando es stock mínimo, el sistema debería enviar una alerta al admin para que reponga el inventario (verificar si ya existe). Y cuando el admin crea un producto, debería poder definir el stock mínimo y el stock inicial.
-- El stock actual de inventario se calcula según las ventas y reposiciones, cuando un cliente realiza una compra se debe restar del stock actual del inventario, asi mismo el admin al crear un nuevo producto se debe registrar en el inventario y con su respectivo almacen en la region (Esto en el frontend).
+- El stock actual de inventario se calcula según las ventas y reposiciones, cuando un cliente realiza una compra se debe restar del stock actual del inventario, asi mismo el admin al crear un nuevo producto se debe registrar en el inventario y con su respectivo almacen con su region. (Esto en el frontend) En el archivo CrearProducto.tsx al momento de crear un nuevo producto, en el backend ya existe una tabla inventarios y Almacen.
 - El cliente debe ver los productos disponibles en su zona, y el admin debe poder ver los productos de todas las zonas.
