@@ -477,6 +477,8 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
       messages: [],
     }
 
+    const messageObj: ChatMessage = { id: nextId('vendor-user'), role: 'user', text, timestamp: 'Ahora' }
+
     const updatedThread = addVendorChatMessage(
       usuario.id,
       `${usuario.nombres} ${usuario.apellidos}`.trim(),
@@ -487,12 +489,15 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
         email: employee.employeeEmail,
         role: employee.employeeRole,
       },
-      { id: nextId('vendor-user'), role: 'user', text, timestamp: 'Ahora' },
+      messageObj,
     )
 
+    // Replace the messages for the active employee with the authoritative thread
     setAssignedEmployeeChats((current) =>
-      current.map((item) => (item.employeeId === employee.employeeId ? { ...item, messages: [...item.messages, { id: nextId('vendor-user'), role: 'user', text, timestamp: 'Ahora' }] } : item)),
+      current.map((item) => (item.employeeId === employee.employeeId ? { ...item, messages: updatedThread.messages } : item)),
     )
+
+    // Keep vendorMessages in sync with the selected thread
     setVendorMessages(updatedThread.messages)
   }
 

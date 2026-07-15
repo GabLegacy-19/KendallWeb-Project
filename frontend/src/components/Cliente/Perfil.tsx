@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import RastreoProducto from './RastreoProducto'
+import VendorChat from './Chat_empleado'
 import './Perfil.css'
 import type { AssignedEmployeeChat, ChatMessage, ClientSection, OrderHistoryItem, Pedido, Product, TrackingStep } from '../../api/types'
 import { getAllRegionalEmployees, getZonaLabel } from '../../api/regionales'
@@ -440,98 +441,6 @@ function TrackingView({
 				onBackToCatalog={onGoCatalog}
 				onOpenVendorChat={onOpenVendorChat}
 			/>
-		</div>
-	)
-}
-
-function VendorChat({
-	messages,
-	onSend,
-	assignedEmployees = [],
-	selectedEmployeeId,
-	onSelectEmployee,
-}: {
-	messages: ChatMessage[]
-	onSend: (text: string) => void
-	assignedEmployees?: AssignedEmployeeChat[]
-	selectedEmployeeId?: string
-	onSelectEmployee?: (employeeId: string) => void
-}) {
-	const [message, setMessage] = useState('')
-	const activeEmployee = assignedEmployees.find((employee) => employee.employeeId === selectedEmployeeId) ?? assignedEmployees[0]
-
-	useEffect(() => {
-		if (!assignedEmployees.length) {
-			return
-		}
-		if (!selectedEmployeeId || !assignedEmployees.some((employee) => employee.employeeId === selectedEmployeeId)) {
-			onSelectEmployee?.(assignedEmployees[0].employeeId)
-		}
-	}, [assignedEmployees, onSelectEmployee, selectedEmployeeId])
-
-	function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-		event.preventDefault()
-		if (!message.trim() || !activeEmployee) {
-			return
-		}
-		onSend(message.trim())
-		setMessage('')
-	}
-
-	const chatMessages = activeEmployee?.messages.length ? activeEmployee.messages : messages
-
-	return (
-		<div className="perfil-card">
-			<div className="perfil-card__header">
-				<div>
-					<h3>Chat con tu empleado asignado</h3>
-					<p>Tu conversación aparece aquí con el contacto activo del pedido.</p>
-				</div>
-			</div>
-
-			{assignedEmployees.length > 0 && (
-				<div className="chat-contact-list">
-					{assignedEmployees.map((employee) => (
-						<button
-							type="button"
-							key={employee.employeeId}
-							className={employee.employeeId === selectedEmployeeId ? 'chat-contact chat-contact--active' : 'chat-contact'}
-							onClick={() => onSelectEmployee?.(employee.employeeId)}
-						>
-							<span>{employee.employeeName}</span>
-							<small>{employee.employeeEmail}</small>
-						</button>
-					))}
-				</div>
-			)}
-
-			{activeEmployee && (
-				<div className="chat-contact-summary">
-					<strong>{activeEmployee.employeeName}</strong>
-					<span>{activeEmployee.employeeEmail}</span>
-				</div>
-			)}
-
-			<div className="chat-box">
-				{chatMessages.map((item) => (
-					<div
-						key={item.id}
-						className={item.role === 'user' ? 'chat-bubble chat-bubble--user' : 'chat-bubble chat-bubble--vendor'}
-					>
-						<p>{item.text}</p>
-						<span>{item.timestamp}</span>
-					</div>
-				))}
-			</div>
-
-			<form className="chat-form" onSubmit={handleSubmit}>
-				<input
-					value={message}
-					onChange={(event) => setMessage(event.target.value)}
-					placeholder={activeEmployee ? `Escribe a ${activeEmployee.employeeName}...` : 'Escribe tu mensaje...'}
-				/>
-				<button type="submit">Enviar</button>
-			</form>
 		</div>
 	)
 }
