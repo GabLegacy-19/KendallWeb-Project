@@ -3,7 +3,7 @@ import RastreoProducto from './RastreoProducto'
 import VendorChat from './Chat_empleado'
 import './Perfil.css'
 import type { AssignedEmployeeChat, ChatMessage, ClientSection, OrderHistoryItem, Pedido, Product, TrackingStep } from '../../api/types'
-import { getAllRegionalEmployees, getZonaLabel } from '../../api/regionales'
+import { getZonaLabel } from '../../api/regionales'
 
 type HistoryOrder = Partial<OrderHistoryItem> & Partial<Pedido> & {
 	id: string | number
@@ -35,6 +35,7 @@ type PerfilProps = {
 	onSelectEmployee?: (employeeId: string) => void
 	onRequestCancelOrder: (orderId: number, motivo: string) => Promise<void>
 	onGoVendorChat: () => void
+	hasVendorChat: boolean
 	onNavigateSection: (section: ClientSection) => void
 	onGoCatalog: () => void
 }
@@ -425,12 +426,14 @@ function TrackingView({
 	steps,
 	onOpenVendorChat,
 	onGoCatalog,
+	hasVendorChat,
 }: {
 	orderId: string
 	eta: string
 	steps: TrackingStep[]
 	onOpenVendorChat: () => void
 	onGoCatalog: () => void
+	hasVendorChat: boolean
 }) {
 	return (
 		<div className="perfil-tracking-wrap">
@@ -440,6 +443,7 @@ function TrackingView({
 				steps={steps}
 				onBackToCatalog={onGoCatalog}
 				onOpenVendorChat={onOpenVendorChat}
+				hasVendorChat={hasVendorChat}
 			/>
 		</div>
 	)
@@ -462,24 +466,14 @@ export default function Perfil({
 	onNavigateSection,
 	onGoCatalog,
 }: PerfilProps) {
-	const resolvedAssignedEmployees = useMemo(() => {
-		if (assignedEmployees?.length) {
-			return assignedEmployees
-		}
-
-		return getAllRegionalEmployees().map((employee) => ({
-			id: String(employee.id),
-			employeeId: String(employee.id),
-			employeeName: employee.name,
-			employeeEmail: `${employee.name.toLowerCase().replace(/\s+/g, '.')}@kendall.com`,
-			employeeRole: employee.role,
-			messages: [],
-		}))
-	}, [assignedEmployees])
+	const resolvedAssignedEmployees = useMemo(() => assignedEmployees ?? [], [assignedEmployees])
+	const hasVendorChat = resolvedAssignedEmployees.length > 0
 	return (
 		<section className="client-section-panel">
 			<div className="perfil-tabs" role="tablist" aria-label="Navegación de perfil">
-				{profileTabs.map((tab) => (
+				{profileTabs
+					.filter((tab) => tab.key !== 'chat-vendedor' || hasVendorChat)
+					.map((tab) => (
 					<button
 						key={tab.key}
 						type="button"
@@ -504,16 +498,25 @@ export default function Perfil({
 						steps={trackingSteps}
 						onOpenVendorChat={onGoVendorChat}
 						onGoCatalog={onGoCatalog}
+						hasVendorChat={hasVendorChat}
 					/>
 				)}
 				{mode === 'chat-vendedor' && (
-					<VendorChat
-						messages={vendorMessages}
-						onSend={onSendVendorMessage}
-						assignedEmployees={resolvedAssignedEmployees}
-						selectedEmployeeId={selectedEmployeeId}
-						onSelectEmployee={onSelectEmployee}
-					/>
+					resolvedAssignedEmployees.length > 0 ? (
+						<VendorChat
+							messages={vendorMessages}
+							onSend={onSendVendorMessage}
+							assignedEmployees={resolvedAssignedEmployees}
+							selectedEmployeeId={selectedEmployeeId}
+							onSelectEmployee={onSelectEmployee}
+						/>
+					) : (
+						<div className="perfil-empty-chat">
+							<h3>Chat no disponible aún</h3>
+							<p>El chat con un empleado se habilitará cuando tengas un pedido con un empleado asignado en tu región.</p>
+							<p>Realiza una compra para que el sistema asigne un empleado responsable y puedas iniciar la conversación.</p>
+						</div>
+					)
 				)}
 			</div>
 

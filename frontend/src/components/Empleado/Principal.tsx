@@ -1,13 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import { AuthService, PedidosService, ProductosService } from '../../api'
+import { AuthService, PedidosService, ProductosService, ChatService } from '../../api'
 import type { ChatMessage, Pedido, Producto, Usuario } from '../../api/types'
-import {
-	addVendorChatMessage,
-	getVendorChatThread,
-	listVendorChatThreads,
-	subscribeVendorChatThreads,
-	type VendorChatThread,
-} from '../../api/localChat'
+import type { VendorChatThread } from '../../api/localChat'
 import CancelacionesSection from './Cancelacion'
 import ChatClienteSection from './ChatCliente'
 import PedidosDiaSection from './Pedidos_dia'
@@ -85,8 +79,8 @@ export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) 
 	const [error, setError] = useState<string | null>(null)
 	const [actionMessage, setActionMessage] = useState<string | null>(null)
 	const [updatingOrderId, setUpdatingOrderId] = useState<number | null>(null)
-	const [chatThreads, setChatThreads] = useState<VendorChatThread[]>(() => listVendorChatThreads())
-	const [selectedClientId, setSelectedClientId] = useState<number | null>(null)
+	const [chatThreads, setChatThreads] = useState<VendorChatThread[]>([])
+	const [selectedPedidoId, setSelectedPedidoId] = useState<number | null>(null)
 	const [chatDraft, setChatDraft] = useState('')
 
 	useEffect(() => {
@@ -150,30 +144,68 @@ export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) 
 		.reduce((total, order) => total + (order.total || 0), 0)
 
 	useEffect(() => {
-		if (allOrders.length === 0) {
-			setChatThreads(listVendorChatThreads())
-			return
+		async function syncChatThreads() {
+			try {
+				const threads = await ChatService.listarThreads()
+				const mappedThreads: VendorChatThread[] = threads.map((thread) => ({
+					clienteId: thread.clienteId,
+					cliente: thread.clienteNombre,
+					pedidoCodigo: thread.pedidoCodigo,
+					pedidoId: thread.pedidoId,
+					assignedEmployee: {
+						id: thread.empleadoId ? String(thread.empleadoId) : 'regional-default',
+						name: thread.empleadoNombre || 'Empleado regional',
+						email: 'empleado@kendall.com',
+						role: 'Empleado regional',
+					},
+					updatedAt: thread.actualizadoEn,
+					messages: [],
+				}))
+
+				setChatThreads(mappedThreads)
+				setSelectedPedidoId((current) => current || mappedThreads[0]?.pedidoId || null)
+			} catch (err) {
+				console.error('Error loading employee chat threads', err)
+				setError(err instanceof Error ? err.message : 'No se pudieron cargar los chats')
+			}
 		}
 
-		allOrders.forEach((order) => {
-			getVendorChatThread(order.clienteId, order.cliente || `Cliente #${order.clienteId}`, order.codigo)
-		})
-
-		const threads = listVendorChatThreads()
-		setChatThreads(threads)
-		setSelectedClientId((current) => current || threads[0]?.clienteId || null)
+		void syncChatThreads()
 	}, [allOrders])
 
 	useEffect(() => {
-		function syncChatThreads() {
-			const threads = listVendorChatThreads()
-			setChatThreads(threads)
-			setSelectedClientId((current) => current || threads[0]?.clienteId || null)
+		async function loadSelectedThreadMessages() {
+			if (!selectedPedidoId) {
+				return
+			}
+
+			const thread = chatThreads.find((item) => item.pedidoId === selectedPedidoId)
+			if (!thread || thread.pedidoId == null) {
+				return
+			}
+
+			try {
+				const messages = await ChatService.listarMensajes(thread.pedidoId)
+				const mappedMessages: ChatMessage[] = messages.map((message) => ({
+					id: `chat-${message.id}`,
+					role: message.emisorRole === 'EMPLEADO' ? 'vendor' : 'user',
+					text: message.texto,
+					timestamp: new Date(message.creadoEn).toLocaleString('es-PE', {
+						dateStyle: 'short',
+						timeStyle: 'short',
+					}),
+				}))
+				setChatThreads((current) => current.map((item) =>
+					item.pedidoId === thread.pedidoId ? { ...item, messages: mappedMessages } : item,
+				))
+			} catch (err) {
+				console.error('Error loading chat messages for selected thread', err)
+				setError(err instanceof Error ? err.message : 'No se pudieron cargar los mensajes del chat')
+			}
 		}
 
-		syncChatThreads()
-		return subscribeVendorChatThreads(syncChatThreads)
-	}, [])
+		void loadSelectedThreadMessages()
+	}, [selectedPedidoId, chatThreads])
 
 	const filteredOrders = useMemo(() => {
 		if (section !== 'resumen') {
@@ -228,7 +260,7 @@ export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) 
 
 	const employeeName = employee ? `${employee.nombres} ${employee.apellidos}`.trim() : 'Empleado Kendall'
 	const employeeZone = employee?.zona || 'Zona no asignada'
-	const selectedThread = chatThreads.find((thread) => thread.clienteId === selectedClientId) || chatThreads[0]
+	const selectedThread = chatThreads.find((thread) => thread.pedidoId === selectedPedidoId) || chatThreads[0]
 
 	async function handleStatusChange(order: Pedido) {
 		const next = nextStatus[order.estado]
@@ -269,38 +301,35 @@ export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) 
 		}
 	}
 
-	function handleSendChatMessage(event: React.FormEvent<HTMLFormElement>) {
+	async function handleSendChatMessage(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault()
 
 		if (!selectedThread || !chatDraft.trim()) {
 			return
 		}
 
-		const message: ChatMessage = {
-			id: `vendor-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-			role: 'vendor',
-			text: chatDraft.trim(),
-			timestamp: 'Ahora',
-		}
-		const updatedThread = addVendorChatMessage(
-			selectedThread.clienteId,
-			selectedThread.cliente,
-			selectedThread.pedidoCodigo,
-			{
-				id: selectedThread.assignedEmployee?.id ?? 'regional-default',
-				name: selectedThread.assignedEmployee?.name ?? 'Empleado regional',
-				email: selectedThread.assignedEmployee?.email ?? 'empleado@kendall.com',
-				role: selectedThread.assignedEmployee?.role ?? 'Empleado regional',
-			},
-			message,
-		)
+		try {
+			const response = await ChatService.enviarMensaje({
+				pedidoId: selectedThread.pedidoId ?? 0,
+				texto: chatDraft.trim(),
+			})
+			const message: ChatMessage = ChatService.toChatMessage(response, 'vendor')
+			const updatedThread: VendorChatThread = {
+				...selectedThread,
+				messages: [...selectedThread.messages, message],
+				updatedAt: response.creadoEn,
+			}
 
-		setChatThreads((current) => {
-			const withoutUpdated = current.filter((thread) => thread.clienteId !== updatedThread.clienteId)
-			return [updatedThread, ...withoutUpdated]
-		})
-		setSelectedClientId(updatedThread.clienteId)
-		setChatDraft('')
+			setChatThreads((current) => {
+				const withoutUpdated = current.filter((thread) => thread.pedidoId !== updatedThread.pedidoId)
+				return [updatedThread, ...withoutUpdated]
+			})
+			setSelectedPedidoId(updatedThread.pedidoId ?? null)
+			setChatDraft('')
+			setActionMessage('Mensaje enviado al cliente.')
+		} catch (err) {
+			setError(err instanceof Error ? err.message : 'No se pudo enviar el mensaje al cliente')
+		}
 	}
 
 	return (
@@ -450,7 +479,7 @@ export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) 
 							chatThreads={chatThreads}
 							selectedThread={selectedThread}
 							chatDraft={chatDraft}
-							onSelectThread={setSelectedClientId}
+							onSelectThread={setSelectedPedidoId}
 							onDraftChange={setChatDraft}
 							onSendMessage={handleSendChatMessage}
 						/>

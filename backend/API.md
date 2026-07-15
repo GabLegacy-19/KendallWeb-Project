@@ -857,6 +857,112 @@ Response `200`:
 
 ---
 
+## Chat en tiempo real (Cliente ↔ Empleado)
+
+### WebSocket STOMP
+
+- Endpoint de conexión: `ws://localhost:8080/ws`
+- Destino de aplicación para enviar mensajes: `/app/chat/{pedidoId}`
+- Tema para recibir mensajes: `/topic/chat/{pedidoId}`
+- Debe incluir la cabecera `Authorization: Bearer <token>` en el handshake CONNECT.
+
+### Rutas REST para chat
+
+#### Listar hilos de chat
+
+```
+GET /api/chat/threads
+```
+
+Response `200`:
+
+```json
+[
+  {
+    "pedidoId": 12,
+    "pedidoCodigo": "PED123",
+    "clienteId": 5,
+    "clienteNombre": "Juan Pérez",
+    "empleadoId": 8,
+    "empleadoNombre": "María Gómez",
+    "ultimoTexto": "Hola, estoy en camino con tu pedido.",
+    "actualizadoEn": "2026-07-15T14:22:10Z"
+  }
+]
+```
+
+#### Listar mensajes de un pedido
+
+```
+GET /api/chat/pedidos/{pedidoId}/mensajes
+```
+
+Response `200`:
+
+```json
+[
+  {
+    "id": 101,
+    "pedidoId": 12,
+    "pedidoCodigo": "PED123",
+    "emisorId": 5,
+    "emisorEmail": "juan@example.com",
+    "emisorNombre": "Juan Pérez",
+    "emisorRole": "CLIENTE",
+    "receptorId": 8,
+    "receptorEmail": "maria@example.com",
+    "receptorNombre": "María Gómez",
+    "receptorRole": "EMPLEADO",
+    "texto": "Hola, ¿puedes confirmar la hora de entrega?",
+    "creadoEn": "2026-07-15T14:20:00Z"
+  }
+]
+```
+
+#### Enviar mensaje de chat
+
+```
+POST /api/chat/mensajes
+```
+
+Body (JSON):
+
+```json
+{
+  "pedidoId": 12,
+  "receptorId": 8,
+  "texto": "Hola, ¿puedes confirmar la hora de entrega?"
+}
+```
+
+Response `200`:
+
+```json
+{
+  "id": 102,
+  "pedidoId": 12,
+  "pedidoCodigo": "PED123",
+  "emisorId": 5,
+  "emisorEmail": "juan@example.com",
+  "emisorNombre": "Juan Pérez",
+  "emisorRole": "CLIENTE",
+  "receptorId": 8,
+  "receptorEmail": "maria@example.com",
+  "receptorNombre": "María Gómez",
+  "receptorRole": "EMPLEADO",
+  "texto": "Hola, ¿puedes confirmar la hora de entrega?",
+  "creadoEn": "2026-07-15T14:21:00Z"
+}
+```
+
+### Notas de seguridad
+
+- El chat usa el mismo JWT que el resto de la API.
+- Solo el cliente asociado al pedido, el empleado asignado y el admin pueden acceder a los mensajes.
+- Si un empleado responde a un pedido sin empleado asignado, el pedido se asigna automáticamente.
+
+---
+
 ## Notas
 
 - El frontend debe enviar `Authorization: Bearer <token>` en todas las rutas protegidas.
@@ -865,7 +971,7 @@ Response `200`:
 - Los endpoints de pedidos y pagos requieren rol `CLIENTE` o `EMPLEADO` según corresponda.
 - El endpoint de solicitud de empleado es público, pero el registro de usuario normal requiere rol `CLIENTE` por defecto al momento de registrarse por primera vez.
 - Solo el admin puede cambiar el rol de un usuario a `EMPLEADO` o `ADMIN` desde la ruta de actualización de usuario.
-- El cliente debe poder chatear con el empleado asignado a su pedido, pero esto se implementaría en el frontend usando WebSockets o similar, no es parte de esta API REST.
+- El cliente debe poder chatear con el empleado asignado a su pedido usando WebSockets y REST.
 - Solo el admin puede aceptar o rechazar solicitudes de empleado, lo que cambia el rol del usuario a `EMPLEADO` si es aceptado.
 - El endpoint de IA es público para que el frontend pueda usarlo para recomendaciones sin necesidad de autenticación, pero se puede proteger si se desea limitar su uso.
 - La IA es solo para el rol `CLIENTE` pero no guarda historial de consultas, es decir, no se asocia a un usuario específico.
@@ -883,3 +989,6 @@ Response `200`:
 - Spring Web
 - Spring websocket
 - Spring Actuator
+
+## Por agregar para futuras versiones
+- estadisticas de ventas, compras, clientes, productos, etc. Para el dashboard del admin.

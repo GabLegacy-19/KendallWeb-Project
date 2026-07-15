@@ -7,6 +7,7 @@ type RastreoProductoProps = {
 	steps: TrackingStep[]
 	onBackToCatalog: () => void
 	onOpenVendorChat: () => void
+	hasVendorChat: boolean
 }
 
 export default function RastreoProducto({
@@ -15,6 +16,7 @@ export default function RastreoProducto({
 	steps,
 	onBackToCatalog,
 	onOpenVendorChat,
+	hasVendorChat,
 }: RastreoProductoProps) {
 	return (
 		<section className="client-section-panel">
@@ -36,7 +38,9 @@ export default function RastreoProducto({
 			</div>
 
 			<div className="tracking-actions">
-				<button type="button" onClick={onOpenVendorChat}>Hablar con vendedor</button>
+			<button type="button" onClick={onOpenVendorChat} disabled={!hasVendorChat}>
+				{hasVendorChat ? 'Hablar con vendedor' : 'Chat no disponible aún'}
+			</button>
 				<button type="button" className="ghost" onClick={onBackToCatalog}>Volver al catalogo</button>
 			</div>
 		</section>

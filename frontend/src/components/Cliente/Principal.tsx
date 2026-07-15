@@ -11,8 +11,7 @@ import './Perfil.css'
 import SeccionPago from './SeccionPago'
 import type { AssignedEmployeeChat, CartItem, ChatMessage, ClientSection, Product, PurchaseReceipt, TrackingStep } from '../../api/types'
 import type { Usuario } from '../../api/types'
-import { ProductosService, PedidosService, AuthService, AiService } from '../../api'
-import { addVendorChatMessage, getVendorChatThread, listVendorChatThreads, subscribeVendorChatThreads } from '../../api/localChat'
+import { ProductosService, PedidosService, AuthService, AiService, ChatService } from '../../api'
 
 type PrincipalProps = {
   variant?: 'cliente' | 'guest'
@@ -75,7 +74,7 @@ function ReceiptPanel({
       <header className="client-section-header receipt-header">
         <div>
           <h2>Recibo de compra</h2>
-          <p>Comprobante simulado generado después de confirmar el pago.</p>
+          <p>Tu pedido fue registrado correctamente y está vinculado al backend.</p>
         </div>
         <span className="receipt-status">Pago aprobado</span>
       </header>
@@ -150,6 +149,7 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
     { title: 'Entregado', description: 'Tu pedido llegará a su destino.', done: false },
   ])
   const [currentOrderId, setCurrentOrderId] = useState('KD-2026-0500')
+  const [currentPedidoId, setCurrentPedidoId] = useState<number | null>(null)
   const [currentReceipt, setCurrentReceipt] = useState<PurchaseReceipt | null>(null)
   const [vendorMessages, setVendorMessages] = useState<ChatMessage[]>([])
   const [assignedEmployeeChats, setAssignedEmployeeChats] = useState<AssignedEmployeeChat[]>([])
@@ -259,66 +259,56 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
   }, [variant])
 
   useEffect(() => {
-    if (!usuario) {
+    if (!usuario || variant === 'guest') {
       return
     }
 
-    function syncVendorMessages() {
-      if (!usuario) {
-        return
-      }
+    async function syncVendorMessages() {
+      try {
+        const threads = await ChatService.listarThreads()
+        const realThreads = threads.filter((thread) => thread.empleadoId != null)
+        const nextAssignedEmployeeChats: AssignedEmployeeChat[] = realThreads.map((thread) => {
+          const employeeId = String(thread.empleadoId)
+          return {
+            id: employeeId,
+            employeeId,
+            employeeName: thread.empleadoNombre ?? 'Empleado asignado',
+            employeeEmail: 'empleado@kendall.com',
+            employeeRole: 'Empleado asignado',
+            pedidoId: thread.pedidoId,
+            messages: [],
+          }
+        })
 
-      const threads = listVendorChatThreads(usuario.id)
-      const nextAssignedEmployeeChats = threads.map((thread) => {
-        const employee = thread.assignedEmployee ?? {
-          id: 'regional-default',
-          name: 'Empleado regional',
-          email: 'empleado@kendall.com',
-          role: 'Empleado regional',
+        setAssignedEmployeeChats(nextAssignedEmployeeChats)
+        if (nextAssignedEmployeeChats.length === 0) {
+          setSelectedEmployeeId('')
+          setVendorMessages([])
+          return
         }
 
-        return {
-          id: employee.id,
-          employeeId: employee.id,
-          employeeName: employee.name,
-          employeeEmail: employee.email,
-          employeeRole: employee.role,
-          messages: thread.messages,
-        }
-      })
-      setAssignedEmployeeChats(nextAssignedEmployeeChats)
+        const selectedThread = nextAssignedEmployeeChats.find((employee) => employee.employeeId === selectedEmployeeId)
+        const fallbackEmployee = selectedThread ?? nextAssignedEmployeeChats[0]
 
-      const selectedThread = nextAssignedEmployeeChats.find((employee) => employee.employeeId === selectedEmployeeId)
-      const defaultThread = selectedThread
-        ? threads.find((thread) => {
-            const employee = thread.assignedEmployee ?? {
-              id: 'regional-default',
-              name: 'Empleado regional',
-              email: 'empleado@kendall.com',
-              role: 'Empleado regional',
-            }
-            return employee.id === selectedThread.employeeId
-          })
-        : threads[0] ?? getVendorChatThread(usuario.id, `${usuario.nombres} ${usuario.apellidos}`.trim(), currentOrderId)
-
-      if (defaultThread) {
-        const fallbackEmployee = defaultThread.assignedEmployee ?? {
-          id: 'regional-default',
-          name: 'Empleado regional',
-          email: 'empleado@kendall.com',
-          role: 'Empleado regional',
+        if (fallbackEmployee?.pedidoId && usuario) {
+          const messages = await ChatService.listarMensajes(fallbackEmployee.pedidoId)
+          const currentUserId = usuario.id
+          const mappedMessages = messages.map((message) => ChatService.toChatMessage(message, message.emisorId === currentUserId ? 'user' : 'vendor'))
+          setSelectedEmployeeId(fallbackEmployee.employeeId)
+          setVendorMessages(mappedMessages)
+        } else {
+          setSelectedEmployeeId(fallbackEmployee.employeeId)
+          setVendorMessages([])
         }
-        setSelectedEmployeeId(fallbackEmployee.id)
-        setVendorMessages(defaultThread.messages)
-      } else {
-        setSelectedEmployeeId('regional-default')
-        setVendorMessages([])
+      } catch (err) {
+        console.error('Error loading chat threads', err)
+        setError(err instanceof Error ? err.message : 'No se pudo cargar el chat')
+      } finally {
       }
     }
 
-    syncVendorMessages()
-    return subscribeVendorChatThreads(syncVendorMessages)
-  }, [currentOrderId, selectedEmployeeId, usuario])
+    void syncVendorMessages()
+  }, [currentOrderId, selectedEmployeeId, usuario, variant])
 
   const toggleFilter = (filter: string) => {
     setActiveFilters((currentFilters) =>
@@ -437,14 +427,16 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
         })),
       }
 
-      await PedidosService.crearPedido(pedidoPayload)
+      const createdPedido = await PedidosService.crearPedido(pedidoPayload)
 
       // Generar recibo
       const serial = buildReceiptStamp()
       const orderId = `KD-${serial}`
       const receiptId = `RCPT-${serial}`
 
-      setCurrentOrderId(orderId)
+      setCurrentPedidoId(createdPedido.id)
+      setCurrentOrderId(createdPedido.codigo || orderId)
+      setOrderHistory((currentOrders) => [createdPedido, ...currentOrders])
       setCurrentReceipt({
         receiptId,
         orderId,
@@ -462,43 +454,34 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
     }
   }
 
-  function handleSendVendorMessage(text: string) {
+  async function handleSendVendorMessage(text: string) {
     if (!usuario) {
       return
     }
 
     const activeEmployee = assignedEmployeeChats.find((employee) => employee.employeeId === selectedEmployeeId) ?? assignedEmployeeChats[0]
-    const employee = activeEmployee ?? {
-      id: 'regional-default',
-      employeeId: 'regional-default',
-      employeeName: 'Empleado regional',
-      employeeEmail: 'empleado@kendall.com',
-      employeeRole: 'Empleado regional',
-      messages: [],
+    const pedidoId = activeEmployee?.pedidoId ?? currentPedidoId ?? undefined
+
+    if (!pedidoId) {
+      setError('No hay un pedido activo para enviar el mensaje.')
+      return
     }
 
-    const messageObj: ChatMessage = { id: nextId('vendor-user'), role: 'user', text, timestamp: 'Ahora' }
+    try {
+      const response = await ChatService.enviarMensaje({
+        pedidoId,
+        texto: text,
+      })
 
-    const updatedThread = addVendorChatMessage(
-      usuario.id,
-      `${usuario.nombres} ${usuario.apellidos}`.trim(),
-      currentOrderId,
-      {
-        id: employee.employeeId,
-        name: employee.employeeName,
-        email: employee.employeeEmail,
-        role: employee.employeeRole,
-      },
-      messageObj,
-    )
-
-    // Replace the messages for the active employee with the authoritative thread
-    setAssignedEmployeeChats((current) =>
-      current.map((item) => (item.employeeId === employee.employeeId ? { ...item, messages: updatedThread.messages } : item)),
-    )
-
-    // Keep vendorMessages in sync with the selected thread
-    setVendorMessages(updatedThread.messages)
+      const messageObj = ChatService.toChatMessage(response, 'user')
+      setVendorMessages((current) => [...current, messageObj])
+      setAssignedEmployeeChats((current) => current.map((item) => item.employeeId === activeEmployee?.employeeId ? { ...item, messages: [...(item.messages || []), messageObj] } : item))
+      setError(null)
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'No se pudo enviar el mensaje.'
+      setError(message)
+      console.error('Error sending chat message:', err)
+    }
   }
 
   async function handleRequestCancelOrder(orderId: number, motivo: string) {
@@ -692,7 +675,18 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
           onSendVendorMessage={handleSendVendorMessage}
           assignedEmployees={assignedEmployeeChats}
           selectedEmployeeId={selectedEmployeeId}
-          onSelectEmployee={setSelectedEmployeeId}
+          hasVendorChat={assignedEmployeeChats.length > 0}
+          onSelectEmployee={(employeeId) => {
+            setSelectedEmployeeId(employeeId)
+            const selectedEmployee = assignedEmployeeChats.find((employee) => employee.employeeId === employeeId)
+            if (selectedEmployee?.pedidoId) {
+              void ChatService.listarMensajes(selectedEmployee.pedidoId).then((messages) => {
+                const mappedMessages = messages.map((message) => ChatService.toChatMessage(message, message.emisorId === usuario?.id ? 'user' : 'vendor'))
+                setVendorMessages(mappedMessages)
+                setAssignedEmployeeChats((current) => current.map((item) => item.employeeId === employeeId ? { ...item, messages: mappedMessages } : item))
+              })
+            }
+          }}
           onRequestCancelOrder={handleRequestCancelOrder}
           onGoVendorChat={() => setCurrentSection('chat-vendedor')}
           onNavigateSection={setCurrentSection}

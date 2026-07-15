@@ -7,7 +7,7 @@ type ChatClienteSectionProps = {
 	chatThreads: VendorChatThread[]
 	selectedThread?: VendorChatThread
 	chatDraft: string
-	onSelectThread: (clientId: number | null) => void
+	onSelectThread: (pedidoId: number | null) => void
 	onDraftChange: (value: string) => void
 	onSendMessage: (event: FormEvent<HTMLFormElement>) => void
 }
@@ -29,10 +29,10 @@ export default function ChatClienteSection({
 			<aside className="emp-chat-list">
 				{chatThreads.map((thread) => (
 					<button
-						key={thread.clienteId}
+						key={thread.pedidoId ?? thread.clienteId}
 						type="button"
-						className={thread.clienteId === selectedThread?.clienteId ? 'emp-chat-contact emp-chat-contact--active' : 'emp-chat-contact'}
-						onClick={() => onSelectThread(thread.clienteId)}
+						className={thread.pedidoId === selectedThread?.pedidoId ? 'emp-chat-contact emp-chat-contact--active' : 'emp-chat-contact'}
+						onClick={() => onSelectThread(thread.pedidoId ?? null)}
 					>
 						<span className="emp-message__avatar">{initials(thread.cliente)}</span>
 						<span>
