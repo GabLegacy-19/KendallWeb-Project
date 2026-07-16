@@ -211,7 +211,7 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
         setOrderHistory(pedidosData as HistoryOrder[])
 
         if (pedidosData.length > 0) {
-          const activeOrder = [...pedidosData].find((pedido) => !['ENTREGADO', 'CANCELADO', 'SOLICITUD_CANCELACION'].includes(String(pedido.estado || pedido.status || 'PENDIENTE').toUpperCase())) ?? pedidosData[0]
+          const activeOrder = [...pedidosData].find((pedido) => !['ENTREGADO', 'CANCELADO', 'SOLICITUD_CANCELACION'].includes(String(pedido.estado || 'PENDIENTE').toUpperCase())) ?? pedidosData[0]
           setCurrentOrderId(activeOrder.codigo || activeOrder.id)
         }
         setError(null)
@@ -237,7 +237,7 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
         if (isMounted) {
           setOrderHistory(pedidosData as HistoryOrder[])
           if (pedidosData.length > 0 && currentOrderId == null) {
-            const activeOrder = [...pedidosData].find((pedido) => !['ENTREGADO', 'CANCELADO', 'SOLICITUD_CANCELACION'].includes(String(pedido.estado || pedido.status || 'PENDIENTE').toUpperCase())) ?? pedidosData[0]
+            const activeOrder = [...pedidosData].find((pedido) => !['ENTREGADO', 'CANCELADO', 'SOLICITUD_CANCELACION'].includes(String(pedido.estado || 'PENDIENTE').toUpperCase())) ?? pedidosData[0]
             setCurrentOrderId(activeOrder.codigo || activeOrder.id)
           }
         }
@@ -266,6 +266,8 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
     if (!usuario || variant === 'guest') {
       return
     }
+
+    let refreshTimer: number | undefined
 
     async function syncVendorMessages() {
       try {
@@ -312,6 +314,15 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
     }
 
     void syncVendorMessages()
+    refreshTimer = window.setInterval(() => {
+      void syncVendorMessages()
+    }, 3000)
+
+    return () => {
+      if (refreshTimer) {
+        window.clearInterval(refreshTimer)
+      }
+    }
   }, [currentOrderId, selectedEmployeeId, usuario, variant])
 
   const toggleFilter = (filter: string) => {
@@ -478,6 +489,11 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
       setVendorMessages((current) => [...current, messageObj])
       setAssignedEmployeeChats((current) => current.map((item) => item.employeeId === activeEmployee?.employeeId ? { ...item, messages: [...(item.messages || []), messageObj] } : item))
       setError(null)
+    void ChatService.listarMensajes(pedidoId).then((messages) => {
+      const mappedMessages = messages.map((message) => ChatService.toChatMessage(message, message.emisorId === usuario.id ? 'user' : 'vendor'))
+      setVendorMessages(mappedMessages)
+      setAssignedEmployeeChats((current) => current.map((item) => item.employeeId === activeEmployee?.employeeId ? { ...item, messages: mappedMessages } : item))
+    })
     } catch (err) {
       const message = err instanceof Error ? err.message : 'No se pudo enviar el mensaje.'
       setError(message)
@@ -492,8 +508,12 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
         motivo,
         'Solicitud enviada desde el panel del cliente.',
       )
+      const normalizedUpdatedOrder = {
+        ...updatedOrder,
+        id: String(updatedOrder.id),
+      } as HistoryOrder
       setOrderHistory((currentOrders) =>
-        currentOrders.map((order) => (Number(order.id) === updatedOrder.id ? updatedOrder : order)),
+        currentOrders.map((order) => (Number(order.id) === updatedOrder.id ? normalizedUpdatedOrder : order)),
       )
       setError(null)
     } catch (err) {
@@ -691,6 +711,7 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
                 setVendorMessages(mappedMessages)
                 setAssignedEmployeeChats((current) => current.map((item) => item.employeeId === employeeId ? { ...item, messages: mappedMessages } : item))
               })
+              return
             }
           }}
           onRequestCancelOrder={handleRequestCancelOrder}

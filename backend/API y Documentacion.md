@@ -1108,4 +1108,3 @@ Response `200`:
 ## Por agregar para futuras versiones
 - estadisticas de ventas, compras, clientes, productos, etc. Para el dashboard del admin.
 - ver el tema de inventario, stock actual y stock mínimo, para que el admin pueda ver qué productos están bajos de stock y reponerlos. Cuando es stock mínimo, el sistema debería enviar una alerta al admin para que reponga el inventario (verificar si ya existe).
-- Corregir el chat en tiempo real entre cliente y empleado para el rol cliente, para que el cliente pueda comunicarse con el empleado asignado a su pedido y el empleado pueda responder. Se evidencia retraso en tiempo real del mensaje y solo aparece los del empleado cuando el cliente actualiza la pagina o cambia de vista. (El chat del empleado funciona correctamente, pero el del cliente no). Se debe corregir para que el cliente pueda ver los mensajes en tiempo real sin necesidad de actualizar la página.
