@@ -1,14 +1,10 @@
 import { useMemo, useState } from 'react'
 import RastreoProducto from './RastreoProducto'
 import VendorChat from './Chat_empleado'
+import HistorialPedido, { type HistoryOrder } from './Historal_pedido'
 import './Perfil.css'
-import type { AssignedEmployeeChat, ChatMessage, ClientSection, OrderHistoryItem, Pedido, Product, TrackingStep } from '../../api/types'
+import type { AssignedEmployeeChat, ChatMessage, ClientSection, Product, TrackingStep } from '../../api/types'
 import { getZonaLabel } from '../../api/regionales'
-
-type HistoryOrder = Partial<OrderHistoryItem> & Partial<Pedido> & {
-	id: string | number
-	total: number
-}
 
 type EditableUsuario = {
 	id: number
@@ -240,185 +236,6 @@ function ProfileOverview({ usuario }: { usuario: EditableUsuario | null }) {
 	)
 }
 
-const orderStatusLabels: Record<string, string> = {
-	PENDIENTE: 'Pendiente',
-	EN_PROCESO: 'En proceso',
-	DESPACHADO: 'Despachado',
-	EN_RUTA: 'En ruta',
-	ENTREGADO: 'Entregado',
-	SOLICITUD_CANCELACION: 'Solicitud de cancelacion',
-	CANCELADO: 'Cancelado',
-}
-
-function formatOrderDate(order: HistoryOrder) {
-	const value = order.date || order.creadoEn || order.fechaCreacion
-	if (!value) {
-		return 'Sin fecha'
-	}
-
-	return new Intl.DateTimeFormat('es-PE', {
-		dateStyle: 'medium',
-		timeStyle: 'short',
-	}).format(new Date(value))
-}
-
-function getOrderStatus(order: HistoryOrder) {
-	return order.estado || order.status || 'PENDIENTE'
-}
-
-function canRequestCancel(order: HistoryOrder) {
-	return ['PENDIENTE', 'EN_PROCESO', 'DESPACHADO'].includes(getOrderStatus(order))
-}
-
-function PurchaseHistory({
-	orders,
-	onRequestCancelOrder,
-}: {
-	orders: HistoryOrder[]
-	onRequestCancelOrder: (orderId: number, motivo: string) => Promise<void>
-}) {
-	const [cancelingId, setCancelingId] = useState<string | number | null>(null)
-	const [selectedOrder, setSelectedOrder] = useState<HistoryOrder | null>(null)
-	const [cancelReason, setCancelReason] = useState('')
-	const [cancelError, setCancelError] = useState<string | null>(null)
-
-	function openCancelModal(order: HistoryOrder) {
-		setSelectedOrder(order)
-		setCancelReason('')
-		setCancelError(null)
-	}
-
-	function closeCancelModal() {
-		if (cancelingId) {
-			return
-		}
-		setSelectedOrder(null)
-		setCancelReason('')
-		setCancelError(null)
-	}
-
-	async function handleCancelSubmit(event: React.FormEvent<HTMLFormElement>) {
-		event.preventDefault()
-
-		if (!selectedOrder) {
-			return
-		}
-
-		if (cancelReason.trim().length < 8) {
-			setCancelError('Describe brevemente el motivo, minimo 8 caracteres.')
-			return
-		}
-
-		try {
-			setCancelingId(selectedOrder.id)
-			await onRequestCancelOrder(Number(selectedOrder.id), cancelReason.trim())
-			closeCancelModal()
-		} catch (err) {
-			setCancelError(err instanceof Error ? err.message : 'No se pudo enviar la solicitud de cancelacion.')
-		} finally {
-			setCancelingId(null)
-		}
-	}
-
-	return (
-		<div className="perfil-card">
-			<h3>Historial de compra</h3>
-			<p className="perfil-helper">Puedes solicitar cancelacion si el pedido aun no fue entregado.</p>
-			<table className="perfil-table">
-				<thead>
-					<tr>
-						<th>Orden</th>
-						<th>Fecha</th>
-						<th>Estado</th>
-						<th>Total</th>
-						<th>Accion</th>
-					</tr>
-				</thead>
-				<tbody>
-					{orders.map((order) => (
-						<tr key={order.id}>
-							<td>{order.codigo || order.id}</td>
-							<td>{formatOrderDate(order)}</td>
-							<td>
-								<span className={`perfil-status perfil-status--${getOrderStatus(order).toLowerCase().replaceAll('_', '-')}`}>
-									{orderStatusLabels[getOrderStatus(order)] || getOrderStatus(order)}
-								</span>
-							</td>
-							<td>S/ {order.total.toFixed(2)}</td>
-							<td>
-								{canRequestCancel(order) ? (
-									<button
-										type="button"
-										className="perfil-action-button perfil-action-button--danger"
-										disabled={cancelingId === order.id}
-										onClick={() => openCancelModal(order)}
-									>
-										{cancelingId === order.id ? 'Enviando...' : 'Solicitar cancelacion'}
-									</button>
-								) : (
-									<span className="perfil-muted">No disponible</span>
-								)}
-							</td>
-						</tr>
-					))}
-				</tbody>
-			</table>
-
-			{selectedOrder && (
-				<div className="cancel-modal-backdrop" role="presentation" onClick={closeCancelModal}>
-					<div className="cancel-modal" role="dialog" aria-modal="true" aria-labelledby="cancel-modal-title" onClick={(event) => event.stopPropagation()}>
-						<header className="cancel-modal__header">
-							<div>
-								<span>Solicitud de cancelacion</span>
-								<h4 id="cancel-modal-title">Cancelar pedido {selectedOrder.codigo || selectedOrder.id}</h4>
-							</div>
-							<button type="button" aria-label="Cerrar" onClick={closeCancelModal} disabled={Boolean(cancelingId)}>×</button>
-						</header>
-
-						<div className="cancel-modal__summary">
-							<div>
-								<span>Estado actual</span>
-								<strong>{orderStatusLabels[getOrderStatus(selectedOrder)] || getOrderStatus(selectedOrder)}</strong>
-							</div>
-							<div>
-								<span>Total</span>
-								<strong>S/ {selectedOrder.total.toFixed(2)}</strong>
-							</div>
-						</div>
-
-						<form className="cancel-modal__form" onSubmit={handleCancelSubmit}>
-							<label>
-								Motivo de cancelacion
-								<textarea
-									value={cancelReason}
-									onChange={(event) => {
-										setCancelReason(event.target.value)
-										setCancelError(null)
-									}}
-									placeholder="Ejemplo: cambie de producto, ya no necesito el pedido, error en la direccion..."
-									rows={4}
-									disabled={Boolean(cancelingId)}
-									autoFocus
-								/>
-							</label>
-							{cancelError && <p className="cancel-modal__error">{cancelError}</p>}
-							<p className="cancel-modal__note">El empleado revisara tu solicitud antes de confirmar la cancelacion definitiva.</p>
-
-							<div className="cancel-modal__actions">
-								<button type="button" className="cancel-modal__secondary" onClick={closeCancelModal} disabled={Boolean(cancelingId)}>
-									Volver
-								</button>
-								<button type="submit" className="cancel-modal__primary" disabled={Boolean(cancelingId)}>
-									{cancelingId ? 'Enviando solicitud...' : 'Enviar solicitud'}
-								</button>
-							</div>
-						</form>
-					</div>
-				</div>
-			)}
-		</div>
-	)
-}
 
 function TrackingView({
 	orderId,
@@ -490,7 +307,7 @@ export default function Perfil({
 
 			<div className="perfil-content">
 				{mode === 'perfil' && <ProfileOverview usuario={usuario} />}
-				{mode === 'historial' && <PurchaseHistory orders={orders} onRequestCancelOrder={onRequestCancelOrder} />}
+				{mode === 'historial' && <HistorialPedido orders={orders} onRequestCancelOrder={onRequestCancelOrder} />}
 				{mode === 'rastreo' && (
 					<TrackingView
 						orderId={trackingOrderId}
