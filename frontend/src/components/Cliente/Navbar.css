@@ -15,7 +15,7 @@
   grid-template-columns: auto 1fr;
   align-items: center;
   gap: clamp(18px, 2vw, 28px);
-  min-height: 98px;
+  min-height: 92px;
 }
 
 .nav-actions {
@@ -30,21 +30,9 @@
 .nav-right {
   display: flex;
   align-items: center;
-  gap: clamp(10px, 1.4vw, 16px);
-  flex-wrap: wrap;
+  gap: clamp(10px, 1.2vw, 14px);
+  flex-wrap: nowrap;
   justify-content: flex-end;
-}
-
-.region-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
-  font-weight: 700;
 }
 
 .badge-dot {
@@ -100,20 +88,25 @@
   align-items: center;
   gap: 12px;
   width: 100%;
-  max-width: min(100%, 860px);
+  max-width: min(100%, 620px);
   min-width: 280px;
-  min-height: 58px;
+  min-height: 50px;
   padding: 0 20px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.92);
   border: 1px solid rgba(255, 255, 255, 0.22);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 12px 28px rgba(10, 35, 17, 0.12);
+  box-shadow: 0 12px 28px rgba(10, 35, 17, 0.12);
 }
 
 .nav-search svg {
   width: 20px;
   height: 20px;
-  color: rgba(255, 255, 255, 0.9);
+  color: var(--green-vivid);
+}
+
+.nav-search .bi {
+  font-size: 1rem;
+  color: var(--green-vivid);
 }
 
 .nav-search input {
@@ -121,13 +114,13 @@
   border: 0;
   outline: none;
   background: transparent;
-  color: #fff;
-  font-size: 0.98rem;
-  font-weight: 600;
+  color: var(--text-primary);
+  font-size: 0.92rem;
+  font-weight: 500;
 }
 
 .nav-search input::placeholder {
-  color: rgba(255, 255, 255, 0.7);
+  color: rgba(18, 46, 26, 0.55);
 }
 
 .nav-buttons {
@@ -148,6 +141,12 @@
   color: #fff;
   font-weight: 700;
   transition: transform 180ms ease, background-color 180ms ease, border-color 180ms ease;
+}
+
+.receipt-chip {
+  min-height: 42px;
+  padding-inline: 14px;
+  font-size: 0.82rem;
 }
 
 .nav-chip:hover,
@@ -201,28 +200,77 @@
 }
 
 .nav-ai {
-  padding: 11px 18px;
+  min-height: 42px;
+  padding: 0 16px;
   border-radius: 999px;
   background: linear-gradient(135deg, rgba(255,255,255,0.22), rgba(255,255,255,0.12));
-  font-weight: 700;
+  font-weight: 800;
+  font-size: 0.82rem;
+}
+
+.nav-ai .bi {
+  font-size: 0.95rem;
 }
 
 .nav-ai svg:hover {
   transform: translateX(2px);
 }
 
-.avatar {
-  width: 46px;
-  height: 46px;
-  min-width: 46px;
+.nav-icon-stack {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 56px;
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  position: relative;
+}
+
+.nav-icon-stack__icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
-  background: #fff;
-  color: var(--green-dark);
-  font-weight: 800;
-  display: grid;
-  place-items: center;
-  box-shadow: 0 14px 30px rgba(10, 35, 17, 0.15);
-  border: 1px solid rgba(46, 125, 50, 0.15);
+  color: #fff;
+}
+
+.nav-icon-stack__icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.nav-icon-stack__icon .bi {
+  font-size: 1.05rem;
+}
+
+.nav-icon-stack__label {
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.nav-icon-stack:hover .nav-icon-stack__icon,
+.nav-icon-stack:hover .nav-icon-stack__label {
+  transform: translateY(-1px);
+}
+
+.nav-icon-stack:active,
+.nav-ai:active,
+.nav-chip:active,
+.nav-search:focus-within {
+  animation: softPress 220ms ease;
+}
+
+.nav-icon-stack--pulse .nav-icon-stack__icon--cart {
+  animation: cartPulse 420ms ease;
 }
  
 @media (max-width: 1080px) {
@@ -234,8 +282,8 @@
     gap: 14px;
   }
 
-  .nav-buttons {
-    gap: 8px;
+  .receipt-chip {
+    display: none;
   }
 }
 
@@ -243,7 +291,19 @@
   .nav-search { display: none; }
   .client-nav__inner { grid-template-columns: 1fr auto; }
   .nav-right { gap: 8px; }
-  .nav-buttons { gap: 6px; }
   .kw-sub { display: none; }
+  .nav-ai span { display: none; }
+}
+
+@keyframes softPress {
+  0% { transform: scale(1); }
+  50% { transform: scale(0.97); }
+  100% { transform: scale(1); }
+}
+
+@keyframes cartPulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+  100% { transform: scale(1); }
 }
 

@@ -582,10 +582,14 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
 
     if (currentSection === 'catalogo') {
       return (
-        <main className="client-shell client-main-single">
-          <section className="client-welcome" style={{ marginBottom: '24px' }}>
-            <div>
-              <h1>
+        <main className="client-shell client-main-single client-main-single--catalog">
+          <section className="client-welcome">
+            <div className="client-welcome__content">
+              <p className="client-welcome__eyebrow">
+                <i className="bi bi-sunrise" aria-hidden="true" />
+                Panel de cliente Kendall
+              </p>
+              <h1 className="client-welcome__title">
                 Bienvenido
                 {' '}
                 {usuario ? (
@@ -594,6 +598,9 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
                   <span className="welcome-name">invitado</span>
                 )}
               </h1>
+              <p className="client-welcome__subtitle">
+                Explora tu catálogo personalizado, revisa tus productos disponibles y encuentra recomendaciones para tu cultivo con una experiencia más amplia y cómoda.
+              </p>
             </div>
           </section>
 

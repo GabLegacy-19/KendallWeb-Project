@@ -18,6 +18,27 @@ function FavoriteIcon() {
 	return <i className="bi bi-heart" aria-hidden="true" />
 }
 
+function getCategoryIconClass(category: string) {
+	switch (category.toLowerCase()) {
+		case 'todos':
+			return 'bi bi-grid'
+		case 'fertilizantes':
+			return 'bi bi-droplet'
+		case 'sustratos':
+			return 'bi bi-flower1'
+		case 'pesticidas':
+			return 'bi bi-shield-check'
+		case 'equipos':
+			return 'bi bi-tools'
+		case 'semillas':
+			return 'bi bi-tree'
+		case 'ofertas':
+			return 'bi bi-percent'
+		default:
+			return 'bi bi-box-seam'
+	}
+}
+
 function ProductCard({ product, onAddToCart, readOnly }: { product: Product; onAddToCart: (product: Product) => void; readOnly?: boolean }) {
 	const hasDiscount = typeof product.discount === 'number'
 
@@ -64,6 +85,7 @@ export default function ProductGrid({ categories, products, activeCategory, acti
 	const itemsPerPage = 20
 	const pageCount = Math.max(1, Math.ceil(products.length / itemsPerPage))
 	const uniqueCategories = Array.from(new Set(categories))
+	const sidebarCategories = uniqueCategories.filter((category) => category !== 'Todos' && category !== 'Ofertas')
 
 	const currentProducts = useMemo(() => {
 		const start = (currentPage - 1) * itemsPerPage
@@ -81,20 +103,21 @@ export default function ProductGrid({ categories, products, activeCategory, acti
 
 	return (
 		<>
-			<section className="client-hero">
-				<div className="client-shell hero-grid">
-					<div className="hero-copy">
-						<p className="eyebrow">Todo lo que necesitas para el campo en un solo lugar</p>
-						<h2>Equipamiento <span>profesional</span> para tu cosecha</h2>
-						<p>Productos especializados en agroqua­micos, fertilizantes y proteccion fitosanitaria con entrega rapida y asesoria experta.</p>
-						<div className="hero-actions">
-							<button className="btn-primary" type="button">Ver Equipos</button>
-							<button className="btn-secondary" type="button">Ver catalogo</button>
+			<section className="client-shell client-hero-wrap">
+				<div className="client-hero">
+					<div className="hero-grid">
+						<div className="hero-copy">
+							<span className="hero-offer-pill">
+								<i className="bi bi-tag" aria-hidden="true" />
+								Oferta por tiempo limitado
+							</span>
+							<h2>Sustratos y mezclas <span>premium</span></h2>
+							<p>Los mejores sustratos enriquecidos con micorrizas y perlita volcánica, con entrega rápida y asesoría experta para tu cultivo.</p>
+							<div className="hero-actions">
+								<button className="btn-primary" type="button" onClick={() => onCategoryChange('Sustratos')}>Ver Sustratos</button>
+								<button className="btn-secondary" type="button" onClick={() => onCategoryChange('Todos')}>Ver catálogo</button>
+							</div>
 						</div>
-					</div>
-					<div className="hero-image" aria-hidden="true">
-						<div className="hero-image-glow"></div>
-						<img src="https://images.unsplash.com/photo-1769660957771-9e4fd5f43971?auto=format&fit=crop&w=900&q=80" alt="Oferta" />
 						<div className="hero-arrow hero-arrow--prev" aria-hidden="true"><i className="bi bi-chevron-left" /></div>
 						<div className="hero-arrow hero-arrow--next" aria-hidden="true"><i className="bi bi-chevron-right" /></div>
 						<div className="hero-indicators" aria-hidden="true">
@@ -102,6 +125,22 @@ export default function ProductGrid({ categories, products, activeCategory, acti
 							<span className="hero-indicator"></span>
 							<span className="hero-indicator"></span>
 						</div>
+					</div>
+				</div>
+
+				<div className="category-bar-wrap">
+					<div className="category-bar">
+						{uniqueCategories.map((category) => (
+							<button
+								key={category}
+								type="button"
+								className={`category-pill category-pill--compact ${activeCategory === category ? 'category-pill--active' : ''}`}
+								onClick={() => onCategoryChange(category)}
+							>
+								<i className={getCategoryIconClass(category)} aria-hidden="true" />
+								{category}
+							</button>
+						))}
 					</div>
 				</div>
 			</section>
@@ -116,15 +155,19 @@ export default function ProductGrid({ categories, products, activeCategory, acti
 
 					<div className="filter-group">
 						<h4>Categoria</h4>
-						<div className="category-pill-wrap">
-							{uniqueCategories.map((category) => (
+						<div className="sidebar-category-list">
+							{sidebarCategories.map((category) => (
 								<button
 									key={category}
 									type="button"
-									className={`category-pill ${activeCategory === category ? 'category-pill--active' : ''}`}
+									className={`sidebar-category-item ${activeCategory === category ? 'sidebar-category-item--active' : ''}`}
 									onClick={() => onCategoryChange(category)}
 								>
-									{category}
+									<span className="sidebar-category-item__label">
+										<i className={getCategoryIconClass(category)} aria-hidden="true" />
+										{category}
+									</span>
+									<small>{products.filter((product) => product.category === category).length}</small>
 								</button>
 							))}
 						</div>
@@ -150,9 +193,12 @@ export default function ProductGrid({ categories, products, activeCategory, acti
 
 				<div className="client-products">
 					<div className="products-top">
-						<p className="muted">{products.length} productos encontrados</p>
+						<div className="products-heading">
+							<h3>{activeCategory === 'Todos' ? 'Todos los productos' : activeCategory}</h3>
+							<p className="muted">{products.length} productos encontrados</p>
+						</div>
 						<div className="products-actions">
-							<button className="sort-button" type="button">Ordenar por: Relevancia</button>
+							<button className="sort-button" type="button"><i className="bi bi-sliders2" aria-hidden="true" /> Ordenar por: Relevancia</button>
 						</div>
 					</div>
 

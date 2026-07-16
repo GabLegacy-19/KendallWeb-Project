@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ClientSection } from '../../api/types'
 
 import './Navbar.css'
@@ -14,42 +14,19 @@ type NavbarProps = {
 	onLogout?: () => void
 }
 
-function ChevronIcon() {
-	return (
-		<svg viewBox="0 0 24 24" aria-hidden="true">
-			<path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-		</svg>
-	)
-}
-
-function SearchIcon() {
-	return (
-		<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-			<path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85zm-5.242 1.656a5 5 0 1 1 0-10 5 5 0 0 1 0 10z" fill="currentColor" />
-		</svg>
-	)
-}
-
-function CartIcon() {
-	return (
-		<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-			<path d="M0 1.5A.5.5 0 0 1 .5 1H2a.5.5 0 0 1 .485.379L3.89 7H14.5a.5.5 0 0 1 .49.598l-1.5 6A.5.5 0 0 1 13 14H4a.5.5 0 0 1-.491-.408L1.01 2H.5a.5.5 0 0 1-.5-.5zM4.415 8l1.2 4.8H13l1.2-4.8H4.415z" fill="currentColor" />
-			<circle cx="6.5" cy="13.5" r="1" fill="currentColor" />
-			<circle cx="12.5" cy="13.5" r="1" fill="currentColor" />
-		</svg>
-	)
-}
-
-function AiIcon() {
-	return (
-		<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-			<path d="M4.5 1.75a.75.75 0 0 1 .75-.75h.5a.75.75 0 0 1 .75.75V3h1V1.75a.75.75 0 0 1 .75-.75h.5a.75.75 0 0 1 .75.75V3h.75a.75.75 0 0 1 .53 1.28L9.5 5.5l1.53 1.22a.75.75 0 0 1-.53 1.28H7.5v1.25a.75.75 0 0 1-1.5 0V6.78L4.97 5.5A.75.75 0 0 1 4.44 4.22L5.97 3H5V1.75z" fill="currentColor" />
-		</svg>
-	)
-}
-
 export default function Navbar({ cartCount, searchQuery, onSearchQueryChange, onNavigate, onGoHome, guestMode = false, hasReceipt = false, onLogout }: NavbarProps) {
 	const [openMenu, setOpenMenu] = useState(false)
+	const [pulseCart, setPulseCart] = useState(false)
+
+	useEffect(() => {
+		if (!cartCount) {
+			return
+		}
+
+		setPulseCart(true)
+		const timeout = window.setTimeout(() => setPulseCart(false), 480)
+		return () => window.clearTimeout(timeout)
+	}, [cartCount])
 
 	function handleNavigate(section: ClientSection) {
 		onNavigate(section)
@@ -66,27 +43,19 @@ export default function Navbar({ cartCount, searchQuery, onSearchQueryChange, on
 
 				<div className="nav-actions">
 					<label className="nav-search" aria-label="Buscar productos">
-						<SearchIcon />
+						<i className="bi bi-search" aria-hidden="true" />
 						<input
 							value={searchQuery}
 							onChange={(event) => onSearchQueryChange(event.target.value)}
-							placeholder="Buscar productos, marcas, cultivos..."
+							placeholder="Buscar productos, marcas..."
 						/>
 					</label>
 					<div className="nav-right">
-						<button className="nav-chip region-button" type="button">
-							Áncash <ChevronIcon />
-						</button>
-
 						{!guestMode && (
 							<>
-								<button className="icon-button" type="button" aria-label="Abrir carrito" onClick={() => onNavigate('carrito')}>
-									<CartIcon />
-									{cartCount > 0 && <span className="badge-dot badge-dot--green">{cartCount}</span>}
-								</button>
 								<button className="nav-ai" type="button" aria-label="Abrir asistente IA" onClick={() => onNavigate('chat-ia')}>
-									<AiIcon />
-									<span>Asistente IA</span>
+									<i className="bi bi-stars" aria-hidden="true" />
+									<span>KENDAI</span>
 								</button>
 								{hasReceipt && (
 									<button className="nav-chip receipt-chip" type="button" onClick={() => handleNavigate('recibo')}>
@@ -98,7 +67,10 @@ export default function Navbar({ cartCount, searchQuery, onSearchQueryChange, on
 
 						{!guestMode && (
 							<div className="profile-menu-wrap">
-								<button className="avatar" type="button" onClick={() => setOpenMenu((value) => !value)}>JD</button>
+								<button className="nav-icon-stack" type="button" onClick={() => setOpenMenu((value) => !value)} aria-label="Abrir opciones de cuenta">
+									<span className="nav-icon-stack__icon"><i className="bi bi-person" aria-hidden="true" /></span>
+									<span className="nav-icon-stack__label">Cuenta</span>
+								</button>
 
 								{openMenu && (
 									<div className="profile-menu" role="menu" aria-label="Opciones de perfil">
@@ -118,6 +90,16 @@ export default function Navbar({ cartCount, searchQuery, onSearchQueryChange, on
 									</div>
 								)}
 							</div>
+						)}
+
+						{!guestMode && (
+							<button className={`nav-icon-stack nav-icon-stack--cart ${pulseCart ? 'nav-icon-stack--pulse' : ''}`} type="button" aria-label="Abrir carrito" onClick={() => onNavigate('carrito')}>
+								<span className="nav-icon-stack__icon nav-icon-stack__icon--cart">
+									<i className="bi bi-cart3" aria-hidden="true" />
+									{cartCount > 0 && <span className="badge-dot badge-dot--green">{cartCount}</span>}
+								</span>
+								<span className="nav-icon-stack__label">Carrito</span>
+							</button>
 						)}
 					</div>
 				</div>
