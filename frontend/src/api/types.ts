@@ -192,6 +192,7 @@ export type TrackingStep = {
   title: string
   description: string
   done: boolean
+  time?: string
 }
 
 export type PurchaseReceiptItem = {

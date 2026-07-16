@@ -9,9 +9,10 @@ import './Carrito.css'
 import './SeccionPago.css'
 import './Perfil.css'
 import SeccionPago from './SeccionPago'
-import type { AssignedEmployeeChat, CartItem, ChatMessage, ClientSection, Product, PurchaseReceipt, TrackingStep } from '../../api/types'
+import type { AssignedEmployeeChat, CartItem, ChatMessage, ClientSection, Product, PurchaseReceipt } from '../../api/types'
 import type { Usuario } from '../../api/types'
 import { ProductosService, PedidosService, AuthService, AiService, ChatService } from '../../api'
+import type { HistoryOrder } from './Historal_pedido'
 
 type PrincipalProps = {
   variant?: 'cliente' | 'guest'
@@ -142,13 +143,7 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
   const [activeFilters, setActiveFilters] = useState<string[]>([])
   const [currentSection, setCurrentSection] = useState<ClientSection>('catalogo')
   const [cartItems, setCartItems] = useState<CartItem[]>([])
-  const [trackingSteps, setTrackingSteps] = useState<TrackingStep[]>([
-    { title: 'Pedido recibido', description: 'Tu pedido fue registrado y está siendo preparado.', done: true },
-    { title: 'Asignación regional', description: 'Se asignó un empleado cercano a tu zona para seguimiento.', done: true },
-    { title: 'En ruta', description: 'El pedido saldrá pronto hacia tu dirección.', done: false },
-    { title: 'Entregado', description: 'Tu pedido llegará a su destino.', done: false },
-  ])
-  const [currentOrderId, setCurrentOrderId] = useState('KD-2026-0500')
+  const [currentOrderId, setCurrentOrderId] = useState<string | number | null>(null)
   const [currentPedidoId, setCurrentPedidoId] = useState<number | null>(null)
   const [currentReceipt, setCurrentReceipt] = useState<PurchaseReceipt | null>(null)
   const [vendorMessages, setVendorMessages] = useState<ChatMessage[]>([])
@@ -163,7 +158,7 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
     },
   ])
   const [products, setProducts] = useState<Product[]>([])
-  const [orderHistory, setOrderHistory] = useState<any[]>([])
+  const [orderHistory, setOrderHistory] = useState<HistoryOrder[]>([])
   const [categories, setCategories] = useState<string[]>(['Todos', 'Ofertas'])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -213,7 +208,12 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
         }
 
         setProducts(productsFormatted)
-        setOrderHistory(pedidosData)
+        setOrderHistory(pedidosData as HistoryOrder[])
+
+        if (pedidosData.length > 0) {
+          const activeOrder = [...pedidosData].find((pedido) => !['ENTREGADO', 'CANCELADO', 'SOLICITUD_CANCELACION'].includes(String(pedido.estado || pedido.status || 'PENDIENTE').toUpperCase())) ?? pedidosData[0]
+          setCurrentOrderId(activeOrder.codigo || activeOrder.id)
+        }
         setError(null)
       } catch (err) {
         if (isMounted) {
@@ -235,7 +235,11 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
       try {
         const pedidosData = await PedidosService.getMisPedidos()
         if (isMounted) {
-          setOrderHistory(pedidosData)
+          setOrderHistory(pedidosData as HistoryOrder[])
+          if (pedidosData.length > 0 && currentOrderId == null) {
+            const activeOrder = [...pedidosData].find((pedido) => !['ENTREGADO', 'CANCELADO', 'SOLICITUD_CANCELACION'].includes(String(pedido.estado || pedido.status || 'PENDIENTE').toUpperCase())) ?? pedidosData[0]
+            setCurrentOrderId(activeOrder.codigo || activeOrder.id)
+          }
         }
       } catch (err) {
         if (isMounted) {
@@ -256,7 +260,7 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
         window.clearInterval(refreshTimer)
       }
     }
-  }, [variant])
+  }, [currentOrderId, variant])
 
   useEffect(() => {
     if (!usuario || variant === 'guest') {
@@ -435,17 +439,14 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
       const receiptId = `RCPT-${serial}`
 
       setCurrentPedidoId(createdPedido.id)
-      setCurrentOrderId(createdPedido.codigo || orderId)
-      setOrderHistory((currentOrders) => [createdPedido, ...currentOrders])
+      setCurrentOrderId(createdPedido.codigo || createdPedido.id)
+      setOrderHistory((currentOrders) => [createdPedido as HistoryOrder, ...currentOrders])
       setCurrentReceipt({
         receiptId,
         orderId,
         purchaseDate: formatReceiptDate(),
         ...receiptData,
       })
-      setTrackingSteps((steps) =>
-        steps.map((step, index) => (index < 2 ? { ...step, done: true } : { ...step, done: false })),
-      )
       setCartItems([])
       setCurrentSection('recibo')
     } catch (err) {
@@ -676,8 +677,6 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
           products={products}
           orders={orderHistory}
           trackingOrderId={currentOrderId}
-          trackingEta="Mañana entre 4:00 PM y 6:00 PM"
-          trackingSteps={trackingSteps}
           vendorMessages={vendorMessages}
           onSendVendorMessage={handleSendVendorMessage}
           assignedEmployees={assignedEmployeeChats}

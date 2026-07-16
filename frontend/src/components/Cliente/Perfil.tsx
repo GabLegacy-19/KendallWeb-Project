@@ -3,7 +3,7 @@ import RastreoProducto from './RastreoProducto'
 import VendorChat from './Chat_empleado'
 import HistorialPedido, { type HistoryOrder } from './Historal_pedido'
 import './Perfil.css'
-import type { AssignedEmployeeChat, ChatMessage, ClientSection, Product, TrackingStep } from '../../api/types'
+import type { AssignedEmployeeChat, ChatMessage, ClientSection, Product } from '../../api/types'
 import { getZonaLabel } from '../../api/regionales'
 
 type EditableUsuario = {
@@ -21,9 +21,7 @@ type PerfilProps = {
 	usuario: EditableUsuario | null
 	products: Product[]
 	orders: HistoryOrder[]
-	trackingOrderId: string
-	trackingEta: string
-	trackingSteps: TrackingStep[]
+	trackingOrderId: string | number | null
 	vendorMessages: ChatMessage[]
 	onSendVendorMessage: (text: string) => void
 	assignedEmployees?: AssignedEmployeeChat[]
@@ -238,16 +236,14 @@ function ProfileOverview({ usuario }: { usuario: EditableUsuario | null }) {
 
 
 function TrackingView({
-	orderId,
-	eta,
-	steps,
+	orders,
+	initialOrderId,
 	onOpenVendorChat,
 	onGoCatalog,
 	hasVendorChat,
 }: {
-	orderId: string
-	eta: string
-	steps: TrackingStep[]
+	orders: HistoryOrder[]
+	initialOrderId: string | number | null
 	onOpenVendorChat: () => void
 	onGoCatalog: () => void
 	hasVendorChat: boolean
@@ -255,9 +251,8 @@ function TrackingView({
 	return (
 		<div className="perfil-tracking-wrap">
 			<RastreoProducto
-				orderId={orderId}
-				eta={eta}
-				steps={steps}
+				orders={orders}
+				initialOrderId={initialOrderId}
 				onBackToCatalog={onGoCatalog}
 				onOpenVendorChat={onOpenVendorChat}
 				hasVendorChat={hasVendorChat}
@@ -271,8 +266,6 @@ export default function Perfil({
 	usuario,
 	orders,
 	trackingOrderId,
-	trackingEta,
-	trackingSteps,
 	vendorMessages,
 	onSendVendorMessage,
 	assignedEmployees,
@@ -310,9 +303,8 @@ export default function Perfil({
 				{mode === 'historial' && <HistorialPedido orders={orders} onRequestCancelOrder={onRequestCancelOrder} />}
 				{mode === 'rastreo' && (
 					<TrackingView
-						orderId={trackingOrderId}
-						eta={trackingEta}
-						steps={trackingSteps}
+						orders={orders}
+						initialOrderId={trackingOrderId}
 						onOpenVendorChat={onGoVendorChat}
 						onGoCatalog={onGoCatalog}
 						hasVendorChat={hasVendorChat}
