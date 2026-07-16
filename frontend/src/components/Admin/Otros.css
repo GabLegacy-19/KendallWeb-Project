@@ -34,3 +34,15 @@
   border-radius: 12px;
   min-width: 140px;
 }
+
+.otros-admin__actions {
+  white-space: nowrap;
+}
+
+.otros-admin__actions .btn {
+  min-width: auto;
+}
+
+.otros-admin__actions .btn + .btn {
+  margin-left: 0.5rem;
+}

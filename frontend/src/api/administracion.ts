@@ -14,6 +14,19 @@ export interface Zona {
   activo?: boolean
 }
 
+export interface GuardarZonaPayload {
+  nombre?: string
+  descripcion?: string
+  activo?: boolean
+}
+
+export interface GuardarAlmacenPayload {
+  zonaId?: number
+  nombre?: string
+  direccion?: string
+  activo?: boolean
+}
+
 export class AdministracionService {
   static async getRoles(): Promise<Role[]> {
     return ApiClient.get<Role[]>('/roles')
@@ -31,7 +44,15 @@ export class AdministracionService {
     return ApiClient.post<Zona>('/zonas', payload)
   }
 
+  static async actualizarZona(id: number, payload: GuardarZonaPayload): Promise<Zona> {
+    return ApiClient.put<Zona>(`/zonas/${id}`, payload)
+  }
+
   static async crearAlmacen(payload: { zonaId: number; nombre: string; direccion?: string; activo?: boolean }): Promise<Almacen> {
     return ApiClient.post<Almacen>('/almacenes', payload)
+  }
+
+  static async actualizarAlmacen(id: number, payload: GuardarAlmacenPayload): Promise<Almacen> {
+    return ApiClient.put<Almacen>(`/almacenes/${id}`, payload)
   }
 }

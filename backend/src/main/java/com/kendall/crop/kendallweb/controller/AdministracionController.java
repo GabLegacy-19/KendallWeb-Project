@@ -18,6 +18,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -62,6 +63,25 @@ public class AdministracionController {
         return ResponseEntity.status(HttpStatus.CREATED).body(zonaRepository.save(zona));
     }
 
+    @PutMapping("/zonas/{id}")
+    public ResponseEntity<Zona> actualizarZona(@PathVariable Long id, @RequestBody CrearZonaRequest request) {
+        return zonaRepository.findById(id)
+            .map(zona -> {
+                if (request.nombre() != null && !request.nombre().isBlank()) {
+                    zona.setNombre(request.nombre().trim());
+                }
+                if (request.descripcion() != null) {
+                    String descripcion = request.descripcion().trim();
+                    zona.setDescripcion(descripcion.isEmpty() ? null : descripcion);
+                }
+                if (request.activo() != null) {
+                    zona.setActivo(request.activo());
+                }
+                return ResponseEntity.ok(zonaRepository.save(zona));
+            })
+            .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
     @GetMapping("/almacenes")
     public List<Almacen> listarAlmacenes() {
         return almacenRepository.findAll();
@@ -78,6 +98,30 @@ public class AdministracionController {
         almacen.setDireccion(request.direccion());
         almacen.setActivo(request.activo() == null ? true : request.activo());
         return ResponseEntity.status(HttpStatus.CREATED).body(almacenRepository.save(almacen));
+    }
+
+    @PutMapping("/almacenes/{id}")
+    public ResponseEntity<Almacen> actualizarAlmacen(@PathVariable Long id, @RequestBody CrearAlmacenRequest request) {
+        return almacenRepository.findById(id)
+            .map(almacen -> {
+                if (request.zonaId() != null) {
+                    Zona zona = zonaRepository.findById(request.zonaId())
+                        .orElseThrow(() -> new IllegalArgumentException("La zona indicada no existe."));
+                    almacen.setZona(zona);
+                }
+                if (request.nombre() != null && !request.nombre().isBlank()) {
+                    almacen.setNombre(request.nombre().trim());
+                }
+                if (request.direccion() != null) {
+                    String direccion = request.direccion().trim();
+                    almacen.setDireccion(direccion.isEmpty() ? null : direccion);
+                }
+                if (request.activo() != null) {
+                    almacen.setActivo(request.activo());
+                }
+                return ResponseEntity.ok(almacenRepository.save(almacen));
+            })
+            .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @GetMapping("/inventarios")

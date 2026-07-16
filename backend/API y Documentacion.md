@@ -789,6 +789,26 @@ Response `200`: lista de zonas activas.
 
 ---
 
+#### 6.3.1 Actualizar zona
+
+```
+PUT /api/zonas/{id}
+```
+
+Body (JSON):
+
+```json
+{
+  "nombre": "Lima Norte",
+  "descripcion": "Zona de cobertura actualizada",
+  "activo": true
+}
+```
+
+Response `200`: objeto `Zona` actualizado.
+
+---
+
 #### 6.4 Listar almacenes
 
 ```
@@ -817,6 +837,27 @@ Body (JSON):
 ```
 
 Response `201`: objeto `Almacen` creado.
+
+---
+
+#### 6.5.1 Actualizar almacén
+
+```
+PUT /api/almacenes/{id}
+```
+
+Body (JSON):
+
+```json
+{
+  "zonaId": 2,
+  "nombre": "Almacén Sur",
+  "direccion": "Av. Central 123",
+  "activo": true
+}
+```
+
+Response `200`: objeto `Almacen` actualizado.
 
 ---
 
@@ -1067,8 +1108,5 @@ Response `200`:
 ## Por agregar para futuras versiones
 - estadisticas de ventas, compras, clientes, productos, etc. Para el dashboard del admin.
 - ver el tema de inventario, stock actual y stock mínimo, para que el admin pueda ver qué productos están bajos de stock y reponerlos. Cuando es stock mínimo, el sistema debería enviar una alerta al admin para que reponga el inventario (verificar si ya existe).
-- El stock actual de inventario se calcula según las ventas y reposiciones, cuando un cliente realiza una compra se debe restar del stock actual del inventario , asi mismo el admin al crear un nuevo producto se debe registrar en el inventario y con su respectivo almacen con su region (Esto en el frontend) En el archivo CrearProducto.tsx al momento de crear un nuevo producto, en el backend ya existe una tabla inventarios y Almacen. En el frontend al momento de crear un producto, se debe enviar el id del almacen y la cantidad inicial de stock y el minimo para la alerta, para que el backend cree un registro en la tabla inventarios con el producto, almacen y stock inicial. El admin puede ver y crear los productos, nuevas zonas y nuevos almacenes. En el frontend en la parte crear Producto se le debe dar los campos necesarios para que el admin pueda crear. Admin puede crear nuevas zonas para los clientes y empleados, para que el sistema pueda filtrar los productos según la zona del cliente y segun se registre, como tambien puede crear nuevos almacenes y posteriormente poder crear productos en ese almacen.
-- El cliente debe ver los productos disponibles en su zona, y el admin debe poder ver los productos de todas las zonas.
-
--Corregir el monitoreo del proceso del pedido del cliente, para que el cliente pueda ver el estado de su pedido y el empleado pueda actualizarlo. El cliente debe poder ver el historial de sus pedidos y el estado de cada uno. El empleado debe poder ver los pedidos asignados a él y actualizar su estado.
--Corregir el chat en tiempo real entre cliente y empleado para el rol cliente, para que el cliente pueda comunicarse con el empleado asignado a su pedido y el empleado pueda responder. Se evidencia retraso en tiempo real del mensaje y solo aparece los del empleado cuando el cliente actualiza la pagina o cambia de vista. (El chat del empleado funciona correctamente, pero el del cliente no). Se debe corregir para que el cliente pueda ver los mensajes en tiempo real sin necesidad de actualizar la página.
+- Corregir el monitoreo del proceso del pedido del cliente, para que el cliente pueda ver el estado de su pedido y el empleado pueda actualizarlo. El cliente debe poder ver el historial de sus pedidos y el estado de cada uno. El empleado debe poder ver los pedidos asignados a él y actualizar su estado.
+- Corregir el chat en tiempo real entre cliente y empleado para el rol cliente, para que el cliente pueda comunicarse con el empleado asignado a su pedido y el empleado pueda responder. Se evidencia retraso en tiempo real del mensaje y solo aparece los del empleado cuando el cliente actualiza la pagina o cambia de vista. (El chat del empleado funciona correctamente, pero el del cliente no). Se debe corregir para que el cliente pueda ver los mensajes en tiempo real sin necesidad de actualizar la página.
