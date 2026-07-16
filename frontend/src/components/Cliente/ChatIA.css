@@ -1,9 +1,10 @@
 .ia-container {
   display: grid;
-  grid-template-columns: 280px 1fr;
-  gap: 20px;
-  padding: 20px;
-  height: calc(100vh - 140px);
+  grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
+  gap: clamp(20px, 2vw, 30px);
+  padding: clamp(20px, 2vw, 28px);
+  min-height: calc(100vh - 160px);
+  height: auto;
   align-items: stretch;
 }
 
@@ -53,8 +54,8 @@
 
 .ia-header-card {
   background: linear-gradient(135deg, var(--green-dark) 0%, var(--green-mid) 100%);
-  border-radius: 16px;
-  padding: 20px;
+  border-radius: 22px;
+  padding: 24px;
   color: #fff;
   text-align: center;
   box-shadow: 0 8px 24px rgba(20, 83, 45, 0.15);
@@ -76,7 +77,8 @@
 
 .ia-header-card h2 {
   margin: 0 0 8px;
-  font-size: 24px;
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 2vw, 2.3rem);
   font-weight: 700;
 }
 
@@ -107,8 +109,8 @@
 
 .ia-capabilities {
   background: #fff;
-  border-radius: 16px;
-  padding: 20px;
+  border-radius: 20px;
+  padding: 22px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
 }
 
@@ -276,13 +278,13 @@
   flex: 1;
   min-height: 0;
   background: #fff;
-  border-radius: 16px;
+  border-radius: 24px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
   overflow: hidden;
 }
 
 .ia-chat-header {
-  padding: 16px 20px;
+  padding: 20px 24px;
   border-bottom: 1px solid #e5ebe6;
   display: flex;
   justify-content: space-between;
@@ -291,7 +293,8 @@
 
 .ia-chat-header h2 {
   margin: 0;
-  font-size: 18px;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
   font-weight: 700;
   color: var(--green-dark);
 }
@@ -315,10 +318,10 @@
 .ia-chat-box {
   flex: 1;
   overflow-y: auto;
-  padding: 20px;
+  padding: 24px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
   background: var(--gray-light);
   scroll-behavior: smooth;
 }
@@ -495,7 +498,7 @@
 
 .ia-input-area {
   border-top: 1px solid #e5ebe6;
-  padding: 16px 20px;
+  padding: 18px 24px;
   background: #fff;
 }
 

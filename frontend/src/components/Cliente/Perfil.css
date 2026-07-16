@@ -11,10 +11,11 @@
 
 .client-section-panel {
 	display: grid;
-	gap: 24px;
-	padding: 24px;
-	max-width: 1200px;
-	margin: 0 auto;
+	gap: clamp(20px, 2vw, 30px);
+	padding: clamp(22px, 2.2vw, 34px);
+	max-width: none;
+	margin: 0;
+	width: 100%;
 	animation: fadeIn 0.4s ease;
 }
 
@@ -106,9 +107,9 @@
 	grid-template-columns: auto minmax(0, 1fr) auto;
 	gap: 20px;
 	align-items: center;
-	padding: 32px 28px;
+	padding: clamp(28px, 3vw, 38px);
 	background: linear-gradient(135deg, var(--green-dark) 0%, var(--green-mid) 100%);
-	border-radius: 20px;
+	border-radius: 28px;
 	color: var(--white);
 	box-shadow: 0 20px 60px rgba(20, 83, 45, 0.2);
 	position: relative;
@@ -151,7 +152,8 @@
 
 .perfil-header__info h1 {
 	margin: 0;
-	font-size: 1.8rem;
+	font-family: var(--font-display);
+	font-size: clamp(2rem, 2vw, 2.8rem);
 	line-height: 1.2;
 	font-weight: 900;
 }
@@ -282,8 +284,8 @@
 .perfil-info-card {
 	background: var(--white);
 	border: 1px solid rgba(20, 83, 45, 0.08);
-	border-radius: 18px;
-	padding: 28px;
+	border-radius: 22px;
+	padding: clamp(22px, 2vw, 30px);
 	box-shadow: 0 12px 32px rgba(20, 83, 45, 0.06);
 	transition: all 240ms ease;
 }
@@ -464,8 +466,8 @@
 .perfil-card {
 	background: var(--white);
 	border: 1px solid rgba(20, 83, 45, 0.08);
-	border-radius: 18px;
-	padding: 28px;
+	border-radius: 22px;
+	padding: clamp(22px, 2vw, 30px);
 	box-shadow: 0 12px 32px rgba(20, 83, 45, 0.06);
 }
 
@@ -1095,7 +1097,7 @@
 
 @media (max-width: 768px) {
 	.client-section-panel {
-		padding: 16px;
+		padding: 18px;
 		gap: 18px;
 	}
 

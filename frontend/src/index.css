@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400,500,600,700,800&family=Playfair+Display:ital,wght@0,700;0,800;1,700;1,800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 :root {
   --green-dark: #184d32;
@@ -10,6 +10,8 @@
   --accent: #f2b93d;
   --gray-light: #f4f7f4;
   --white: #ffffff;
+  --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-display: 'Fraunces', Georgia, serif;
 
   --text-primary: #122e1a;
   --text-secondary: #4c6e51;
@@ -27,7 +29,7 @@
   --shadow-lg: 0 18px 34px rgba(6, 20, 10, 0.12);
 
   color-scheme: light;
-  font-family: 'Inter', system-ui, sans-serif;
+  font-family: var(--font-body);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -79,6 +81,7 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  font-family: var(--font-body);
   color: var(--text-primary);
   background: var(--bg);
 }

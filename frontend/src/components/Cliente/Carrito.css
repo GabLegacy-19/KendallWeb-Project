@@ -1,7 +1,7 @@
 ﻿.carrito-panel {
   display: grid;
-  gap: 24px;
-  padding: 24px;
+  gap: clamp(22px, 2vw, 30px);
+  padding: clamp(22px, 2.2vw, 34px);
   border-radius: 32px;
   background: radial-gradient(circle at top left, rgba(34, 197, 94, 0.14), transparent 42%), var(--white);
   box-shadow: 0 38px 90px rgba(18, 70, 22, 0.12);
@@ -13,7 +13,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  padding: 22px 24px;
+  padding: clamp(22px, 2vw, 30px);
   border-radius: 26px;
   background: linear-gradient(135deg, rgba(21, 128, 61, 0.14), rgba(255, 255, 255, 0.9));
   border: 1px solid rgba(20, 83, 45, 0.12);
@@ -35,14 +35,15 @@
 
 .carrito-topbar h2 {
   margin: 12px 0 6px;
-  font-size: clamp(1.8rem, 2.1vw, 2.6rem);
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 2.4vw, 2.8rem);
   color: var(--text-primary);
 }
 
 .carrito-topbar p {
   margin: 0;
   color: var(--text-secondary);
-  max-width: 520px;
+  max-width: 60ch;
   line-height: 1.6;
 }
 
@@ -97,8 +98,8 @@
 
 .carrito-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(320px, 420px);
-  gap: 24px;
+  grid-template-columns: minmax(0, 1.45fr) minmax(340px, 460px);
+  gap: clamp(22px, 2vw, 30px);
   align-items: start;
 }
 
@@ -109,9 +110,9 @@
 
 .carrito-item {
   display: grid;
-  grid-template-columns: 120px minmax(0, 1fr);
-  gap: 18px;
-  padding: 24px;
+  grid-template-columns: 136px minmax(0, 1fr) minmax(220px, 280px);
+  gap: 20px;
+  padding: 26px;
   border-radius: 28px;
   border: 1px solid rgba(20, 83, 45, 0.12);
   background: var(--white);
@@ -124,8 +125,8 @@
 }
 
 .carrito-item__media {
-  width: 120px;
-  min-width: 120px;
+  width: 136px;
+  min-width: 136px;
   aspect-ratio: 4 / 3;
   border-radius: 22px;
   overflow: hidden;
@@ -142,7 +143,7 @@
 
 .carrito-item__details h3 {
   margin: 0 0 8px;
-  font-size: 1.05rem;
+  font-size: 1.12rem;
   color: var(--text-primary);
 }
 
@@ -176,7 +177,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  align-items: stretch;
+  align-items: flex-end;
   gap: 14px;
 }
 
@@ -275,7 +276,7 @@
   display: grid;
   gap: 20px;
   align-self: start;
-  padding: 28px;
+  padding: clamp(24px, 2vw, 30px);
   border-radius: 28px;
   background: linear-gradient(180deg, var(--white) 0%, var(--green-bright) 100%);
   border: 1px solid rgba(20, 83, 45, 0.14);
@@ -400,6 +401,15 @@
   .carrito-grid {
     grid-template-columns: 1fr;
   }
+
+  .carrito-item {
+    grid-template-columns: 120px minmax(0, 1fr);
+  }
+
+  .carrito-item__actions {
+    grid-column: 1 / -1;
+    align-items: stretch;
+  }
 }
 
 @media (max-width: 720px) {
@@ -409,6 +419,11 @@
 
   .carrito-item {
     grid-template-columns: 1fr;
+  }
+
+  .carrito-topbar {
+    flex-direction: column;
+    align-items: flex-start;
   }
 
   .carrito-item__actions {

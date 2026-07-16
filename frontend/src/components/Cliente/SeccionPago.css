@@ -1,10 +1,10 @@
 .stripe-checkout {
 	display: grid;
-	grid-template-columns: minmax(360px, 0.94fr) minmax(420px, 1fr);
-	min-height: calc(100vh - 96px);
+	grid-template-columns: minmax(380px, 0.98fr) minmax(0, 1.08fr);
+	min-height: calc(100vh - 120px);
 	background: var(--white);
 	border: 1px solid rgba(15, 23, 42, 0.08);
-	border-radius: 18px;
+	border-radius: 26px;
 	overflow: hidden;
 	box-shadow: 0 24px 70px rgba(15, 23, 42, 0.08);
 }
@@ -14,7 +14,7 @@
 	display: flex;
 	flex-direction: column;
 	gap: 28px;
-	padding: 34px 46px;
+	padding: clamp(26px, 2.6vw, 40px) clamp(24px, 3vw, 46px);
 	background: var(--gray-soft);
 	border-right: 1px solid rgba(20, 83, 45, 0.08);
 }
@@ -87,6 +87,7 @@
 
 .stripe-summary-heading strong {
 	color: #1f2937;
+	font-family: var(--font-display);
 	font-size: clamp(2.4rem, 5vw, 4rem);
 	line-height: 1;
 	letter-spacing: 0;
@@ -174,9 +175,9 @@
 	display: flex;
 	flex-direction: column;
 	gap: 16px;
-	width: min(100%, 520px);
+	width: min(100%, 620px);
 	justify-self: center;
-	padding: 34px 46px;
+	padding: clamp(26px, 2.6vw, 40px) clamp(24px, 3vw, 46px);
 }
 
 .stripe-submit:disabled,
