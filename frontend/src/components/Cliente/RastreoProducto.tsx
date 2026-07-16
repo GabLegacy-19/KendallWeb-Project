@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import './RastreoProducto.css'
 import type { TrackingStep } from '../../api/types'
 import type { HistoryOrder } from './Historal_pedido'
@@ -42,8 +42,37 @@ function getProductImageSource(product: unknown) {
 		return null
 	}
 
-	const candidate = product as { imagenUrl?: string; imagen?: string }
-	return candidate.imagenUrl || candidate.imagen || null
+	const candidate = product as {
+		image?: string
+		imageUrl?: string
+		imagen?: string
+		imagenUrl?: string
+		urlImagen?: string
+		producto?: unknown
+		detalle?: unknown
+	}
+
+	const nestedProduct = candidate.producto && typeof candidate.producto === 'object' ? (candidate.producto as { image?: string; imageUrl?: string; imagen?: string; imagenUrl?: string; urlImagen?: string }) : null
+	const nestedDetail = candidate.detalle && typeof candidate.detalle === 'object' ? (candidate.detalle as { image?: string; imageUrl?: string; imagen?: string; imagenUrl?: string; urlImagen?: string }) : null
+
+	return (
+		candidate.image ||
+		candidate.imageUrl ||
+		candidate.imagen ||
+		candidate.imagenUrl ||
+		candidate.urlImagen ||
+		nestedProduct?.image ||
+		nestedProduct?.imageUrl ||
+		nestedProduct?.imagen ||
+		nestedProduct?.imagenUrl ||
+		nestedProduct?.urlImagen ||
+		nestedDetail?.image ||
+		nestedDetail?.imageUrl ||
+		nestedDetail?.imagen ||
+		nestedDetail?.imagenUrl ||
+		nestedDetail?.urlImagen ||
+		null
+	)
 }
 
 function getProductNameSource(product: unknown) {
@@ -176,27 +205,6 @@ export default function RastreoProducto({
 	hasVendorChat,
 }: RastreoProductoProps) {
 	const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null)
-	const hasInitializedSelection = useRef(false)
-
-	const initialSelection = useMemo(() => {
-		if (initialOrderId != null) {
-			return String(initialOrderId)
-		}
-
-		const activeOrder = orders.find((order) => {
-			const status = getOrderStatus(order)
-			return status !== 'ENTREGADO' && status !== 'CANCELADO' && status !== 'SOLICITUD_CANCELACION'
-		})
-
-		return activeOrder ? getOrderIdentity(activeOrder) : orders[0] ? getOrderIdentity(orders[0]) : ''
-	}, [initialOrderId, orders])
-
-	useEffect(() => {
-		if (!hasInitializedSelection.current && initialSelection) {
-			setSelectedOrderId(initialSelection)
-			hasInitializedSelection.current = true
-		}
-	}, [initialSelection])
 
 	useEffect(() => {
 		if (selectedOrderId == null) {
@@ -204,10 +212,10 @@ export default function RastreoProducto({
 		}
 
 		const currentSelectionExists = orders.some((order) => getOrderIdentity(order) === selectedOrderId)
-		if (!currentSelectionExists && initialSelection) {
-			setSelectedOrderId(initialSelection)
+		if (!currentSelectionExists) {
+			setSelectedOrderId(null)
 		}
-	}, [initialSelection, orders, selectedOrderId])
+	}, [orders, selectedOrderId])
 
 	const selectedOrder = useMemo(
 		() => (selectedOrderId ? orders.find((order) => getOrderIdentity(order) === selectedOrderId) ?? null : null),
