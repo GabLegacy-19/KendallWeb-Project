@@ -1,10 +1,27 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ProductosService } from '../../api'
-import type { Categoria, Producto } from '../../api'
+import { AdministracionService, ProductosService } from '../../api'
+import type { Categoria, Producto, Almacen } from '../../api'
 import './CrearProducto.css'
 
 interface CrearProductoProps {
   onCreated?: () => void
+}
+
+function getAlmacenZonaId(almacen: Almacen): number | undefined {
+  if (typeof almacen.zonaId === 'number') {
+    return almacen.zonaId
+  }
+
+  if (typeof almacen.zona === 'object' && almacen.zona !== null && typeof almacen.zona.id === 'number') {
+    return almacen.zona.id
+  }
+
+  const zonaAsNumber = Number(almacen.zona)
+  if (Number.isFinite(zonaAsNumber) && zonaAsNumber > 0) {
+    return zonaAsNumber
+  }
+
+  return undefined
 }
 
 export default function CrearProducto({ onCreated }: CrearProductoProps) {
@@ -16,11 +33,16 @@ export default function CrearProducto({ onCreated }: CrearProductoProps) {
   const [precio, setPrecio] = useState('0')
   const [descuento, setDescuento] = useState('0')
   const [stock, setStock] = useState('0')
+  const [stockMinimo, setStockMinimo] = useState('0')
+  const [zonaId, setZonaId] = useState<number | undefined>(undefined)
+  const [almacenId, setAlmacenId] = useState<number | undefined>(undefined)
   const [categoriaId, setCategoriaId] = useState<number | undefined>(undefined)
   const [imagenFile, setImagenFile] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
   const [categorias, setCategorias] = useState<Categoria[]>([])
   const [productos, setProductos] = useState<Producto[]>([])
+  const [zonas, setZonas] = useState<{ id: number; nombre: string; descripcion?: string; activo?: boolean }[]>([])
+  const [almacenes, setAlmacenes] = useState<Almacen[]>([])
   const [filterCategoryId, setFilterCategoryId] = useState<number | 'all'>('all')
   const [filterTerm, setFilterTerm] = useState('')
   const [editingProducto, setEditingProducto] = useState<Producto | null>(null)
@@ -33,7 +55,7 @@ export default function CrearProducto({ onCreated }: CrearProductoProps) {
       try {
         const data = await ProductosService.getCategorias()
         setCategorias(data || [])
-        setCategoriaId(data?.[0]?.id)
+        setCategoriaId((prev) => prev ?? data?.[0]?.id)
       } catch (err) {
         console.error('Error cargando categorías:', err)
       }
@@ -48,8 +70,26 @@ export default function CrearProducto({ onCreated }: CrearProductoProps) {
       }
     }
 
+    async function loadCatalogAdminData() {
+      try {
+        const [zonasData, almacenesData] = await Promise.all([
+          AdministracionService.getZonas(),
+          AdministracionService.getAlmacenes(),
+        ])
+        const zonasList = zonasData || []
+        const almacenesList = almacenesData || []
+
+        setZonas(zonasList)
+        setAlmacenes(almacenesList)
+        setZonaId((prev) => prev ?? zonasList[0]?.id)
+      } catch (err) {
+        console.error('Error cargando zonas y almacenes:', err)
+      }
+    }
+
     loadCategorias()
     loadProductos()
+    loadCatalogAdminData()
   }, [])
 
   useEffect(() => {
@@ -62,6 +102,29 @@ export default function CrearProducto({ onCreated }: CrearProductoProps) {
     return () => URL.revokeObjectURL(objectUrl)
   }, [imagenFile])
 
+  const almacenesFiltrados = useMemo(() => {
+    return almacenes.filter((almacen) => {
+      if (!zonaId) {
+        return true
+      }
+      return getAlmacenZonaId(almacen) === zonaId
+    })
+  }, [almacenes, zonaId])
+
+  useEffect(() => {
+    if (almacenes.length === 0) {
+      setAlmacenId(undefined)
+      return
+    }
+
+    setAlmacenId((prev) => {
+      if (prev && almacenesFiltrados.some((almacen) => almacen.id === prev)) {
+        return prev
+      }
+      return almacenesFiltrados[0]?.id ?? almacenes[0]?.id
+    })
+  }, [almacenes, almacenesFiltrados])
+
   const filteredProducts = useMemo(() => {
     return productos.filter((producto) => {
       const matchesCategory = filterCategoryId === 'all' || producto.categoriaId === filterCategoryId
@@ -73,9 +136,9 @@ export default function CrearProducto({ onCreated }: CrearProductoProps) {
 
   const canSubmit = useMemo(
     () => Boolean(
-      nombre.trim() && descripcion.trim() && categoriaId && Number(precio) > 0 && Number(stock) >= 0 && (imagenFile || editingProducto),
+      nombre.trim() && descripcion.trim() && categoriaId && Number(precio) > 0 && Number(stock) >= 0 && Number(stockMinimo) >= 0 && almacenId,
     ),
-    [nombre, descripcion, categoriaId, precio, stock, imagenFile, editingProducto],
+    [nombre, descripcion, categoriaId, precio, stock, stockMinimo, almacenId],
   )
 
   async function loadProductos() {
@@ -97,7 +160,12 @@ export default function CrearProducto({ onCreated }: CrearProductoProps) {
     setPrecio('0')
     setDescuento('0')
     setStock('0')
+    setStockMinimo('0')
     setCategoriaId(categorias?.[0]?.id)
+    const defaultZonaId = zonas?.[0]?.id
+    setZonaId(defaultZonaId)
+    const firstAlmacen = almacenes.find((almacen) => !defaultZonaId || getAlmacenZonaId(almacen) === defaultZonaId)
+    setAlmacenId(firstAlmacen?.id ?? almacenes?.[0]?.id)
     setImagenFile(null)
     setImagePreview(null)
     setError(null)
@@ -133,6 +201,9 @@ export default function CrearProducto({ onCreated }: CrearProductoProps) {
         imagenUrl,
         categoriaId: categoriaId!,
         stock: Number(stock),
+        stockMinimo: Number(stockMinimo),
+        almacenId,
+        zonaId,
         activo: true,
       }
 
@@ -167,7 +238,10 @@ export default function CrearProducto({ onCreated }: CrearProductoProps) {
     setPrecio(String(producto.precio ?? 0))
     setDescuento(String(producto.descuentoPorcentaje ?? producto.descuento ?? 0))
     setStock(String(producto.stock ?? 0))
+    setStockMinimo(String(producto.stockMinimo ?? 0))
     setCategoriaId(producto.categoriaId)
+    setZonaId(producto.zonaId)
+    setAlmacenId(producto.almacenId)
     setImagenFile(null)
     setImagePreview(producto.imagen || producto.imagenUrl || null)
     setMessage(null)
@@ -291,7 +365,7 @@ export default function CrearProducto({ onCreated }: CrearProductoProps) {
                 />
               </label>
               <label>
-                <span>Stock</span>
+                <span>Stock inicial</span>
                 <input
                   type="number"
                   value={stock}
@@ -301,6 +375,45 @@ export default function CrearProducto({ onCreated }: CrearProductoProps) {
                   required
                 />
               </label>
+              <label>
+                <span>Stock mínimo</span>
+                <input
+                  type="number"
+                  value={stockMinimo}
+                  onChange={(event) => setStockMinimo(event.target.value)}
+                  min="0"
+                  step="1"
+                  required
+                />
+              </label>
+            </div>
+
+            <div className="field-grid">
+              <label>
+                <span>Zona</span>
+                <select value={zonaId ?? ''} onChange={(event) => setZonaId(Number(event.target.value) || undefined)}>
+                  <option value="">Selecciona una zona</option>
+                  {zonas.map((zona) => (
+                    <option key={zona.id} value={zona.id}>
+                      {zona.nombre}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <span>Almacén</span>
+                <select value={almacenId ?? ''} onChange={(event) => setAlmacenId(Number(event.target.value) || undefined)}>
+                  <option value="">Selecciona un almacén</option>
+                  {almacenesFiltrados.map((almacen) => (
+                    <option key={almacen.id} value={almacen.id}>
+                      {almacen.nombre}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <div className="field-grid">
               <label>
                 <span>Unidad</span>
                 <input

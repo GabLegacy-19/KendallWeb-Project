@@ -4,6 +4,7 @@ import './Principal.css'
 import CrearProducto from './CrearProducto'
 import Empleados from './Empleados'
 import InventarioGlobal from './Inventario_Global'
+import Otros from './Otros'
 import Solicitudes from './Solicitudes'
 import Usuarios from './Usuarios'
 import { UsuariosService, ProductosService } from '../../api'
@@ -122,7 +123,7 @@ function NavItem({ icon, label, badge, active, onClick }: NavItemProps) {
 
 // Main Admin Component
 export default function AdminPrincipal() {
-	const [section, setSection] = useState<'dashboard' | 'productos' | 'empleados' | 'inventario' | 'solicitudes' | 'clientes'>('dashboard')
+	const [section, setSection] = useState<'dashboard' | 'productos' | 'empleados' | 'inventario' | 'solicitudes' | 'clientes' | 'otros'>('dashboard')
 	const [usuarios, setUsuarios] = useState<Usuario[]>([])
 	const [productos, setProductos] = useState<Producto[]>([])
 	const [pendingRequestsCount, setPendingRequestsCount] = useState(0)
@@ -177,6 +178,10 @@ export default function AdminPrincipal() {
 			title: 'Usuarios',
 			subtitle: 'Administra usuarios clientes en este panel.',
 		},
+		otros: {
+			title: 'Zonas y almacenes',
+			subtitle: 'Gestiona zonas y almacenes administrativos desde un solo lugar.',
+		},
 		productos: {
 			title: 'Productos',
 			subtitle: 'Crea y administra los productos disponibles en el catálogo.',
@@ -195,6 +200,8 @@ export default function AdminPrincipal() {
 				return <Empleados />
 			case 'productos':
 				return <CrearProducto onCreated={loadData} />
+			case 'otros':
+				return <Otros />
 			case 'inventario':
 				return <InventarioGlobal />
 			case 'solicitudes':
@@ -284,8 +291,7 @@ export default function AdminPrincipal() {
 						<p className="admin-nav__title">GESTIÓN</p>
 						<ul className="admin-nav__list">
 <NavItem icon={<UserIcon />} label="Usuarios" badge={totalUsers.toString()} active={section === 'clientes'} onClick={() => setSection('clientes')} />
-				<NavItem icon={<FertilizerBagIcon />} label="Productos" badge={totalProducts.toString()} active={section === 'productos'} onClick={() => setSection('productos')} />
-				<NavItem icon={<DashboardIcon />} label="Empleados" badge={activeEmployees.toString()} active={section === 'empleados'} onClick={() => setSection('empleados')} />
+				<NavItem icon={<FertilizerBagIcon />} label="Productos" badge={totalProducts.toString()} active={section === 'productos'} onClick={() => setSection('productos')} />					<NavItem icon={<InventoryIcon />} label="Zonas y almacenes" active={section === 'otros'} onClick={() => setSection('otros')} />				<NavItem icon={<DashboardIcon />} label="Empleados" badge={activeEmployees.toString()} active={section === 'empleados'} onClick={() => setSection('empleados')} />
 							<NavItem icon={<InventoryIcon />} label="Inventario global" badge={totalProducts.toString()} active={section === 'inventario'} onClick={() => setSection('inventario')} />
 						</ul>
 					</div>

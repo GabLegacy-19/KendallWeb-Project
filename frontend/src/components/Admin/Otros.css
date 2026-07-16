@@ -1,0 +1,36 @@
+.otros-admin {
+  max-width: 1200px;
+}
+
+.otros-admin .card {
+  border-radius: 20px;
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.otros-admin .card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+}
+
+.otros-admin .card-title {
+  margin-bottom: 1rem;
+}
+
+.otros-admin table {
+  margin-bottom: 0;
+}
+
+.otros-admin .table td,
+.otros-admin .table th {
+  vertical-align: middle;
+}
+
+.otros-admin .form-control,
+.otros-admin .form-select {
+  border-radius: 12px;
+}
+
+.otros-admin .btn-primary {
+  border-radius: 12px;
+  min-width: 140px;
+}

@@ -43,6 +43,9 @@ export interface Producto {
   categoriaId: number
   categoria?: Categoria | string
   stock: number
+  stockMinimo?: number
+  almacenId?: number
+  zonaId?: number
   stockTotal?: number
   bajoStock?: boolean
   activo?: boolean
@@ -59,6 +62,13 @@ export interface Categoria {
   descripcion?: string
 }
 
+export interface Zona {
+  id: number
+  nombre: string
+  descripcion?: string
+  activo?: boolean
+}
+
 export interface InventarioResponse {
   id: number
   productoId: number
@@ -71,6 +81,15 @@ export interface InventarioResponse {
   stockMinimo: number
   bajoStock?: boolean
   actualizadoEn?: string
+}
+
+export interface Almacen {
+  id: number
+  nombre: string
+  direccion?: string
+  zonaId?: number
+  zona?: string | { id?: number; nombre?: string; activo?: boolean; descripcion?: string }
+  activo?: boolean
 }
 
 export interface Pedido {

@@ -39,4 +39,16 @@ public class Zona {
     public Boolean getActivo() {
         return activo;
     }
+
+    public void setNombre(String nombre) {
+        this.nombre = nombre;
+    }
+
+    public void setDescripcion(String descripcion) {
+        this.descripcion = descripcion;
+    }
+
+    public void setActivo(Boolean activo) {
+        this.activo = activo;
+    }
 }

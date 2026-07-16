@@ -40,8 +40,8 @@ public class CatalogoController {
     }
 
     @GetMapping("/productos")
-    public List<ProductoResponse> listarProductos() {
-        return catalogoService.listarProductos();
+    public List<ProductoResponse> listarProductos(Authentication authentication) {
+        return catalogoService.listarProductos(authentication);
     }
 
     @GetMapping("/productos/{id}")
@@ -52,13 +52,13 @@ public class CatalogoController {
     }
 
     @GetMapping("/productos/buscar")
-    public List<ProductoResponse> buscarProductos(@RequestParam String nombre) {
-        return catalogoService.buscarProductosPorNombre(nombre);
+    public List<ProductoResponse> buscarProductos(@RequestParam String nombre, Authentication authentication) {
+        return catalogoService.buscarProductosPorNombre(nombre, authentication);
     }
 
     @GetMapping("/productos/categoria/{categoriaId}")
-    public List<ProductoResponse> listarProductosPorCategoria(@PathVariable Long categoriaId) {
-        return catalogoService.listarProductosPorCategoria(categoriaId);
+    public List<ProductoResponse> listarProductosPorCategoria(@PathVariable Long categoriaId, Authentication authentication) {
+        return catalogoService.listarProductosPorCategoria(categoriaId, authentication);
     }
 
     @PostMapping("/productos")
