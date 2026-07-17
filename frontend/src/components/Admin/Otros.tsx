@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AdministracionService } from '../../api'
 import type { Almacen, Zona } from '../../api'
+import { ICheck, IEdit, IMapPin, IPlus, ISearch, ITrash, IWarehouse, IX } from './figmaIcons'
 import './Otros.css'
 
 type ZonaEditForm = {
@@ -28,6 +29,26 @@ function getZonaLabel(zona: Almacen['zona']) {
   return 'Sin zona'
 }
 
+function getZonaCode(index: number) {
+  return `Z-${String(index + 1).padStart(2, '0')}`
+}
+
+function getAlmacenCode(index: number) {
+  return `A-${String(index + 1).padStart(2, '0')}`
+}
+
+function getZonaIdFromAlmacen(almacen: Almacen) {
+  if (typeof almacen.zonaId === 'number') {
+    return almacen.zonaId
+  }
+
+  if (typeof almacen.zona === 'object' && almacen.zona !== null && typeof almacen.zona.id === 'number') {
+    return almacen.zona.id
+  }
+
+  return undefined
+}
+
 export default function Otros() {
   const [zonas, setZonas] = useState<Zona[]>([])
   const [almacenes, setAlmacenes] = useState<Almacen[]>([])
@@ -46,6 +67,8 @@ export default function Otros() {
   const [creatingAlmacen, setCreatingAlmacen] = useState(false)
   const [savingZona, setSavingZona] = useState(false)
   const [savingAlmacen, setSavingAlmacen] = useState(false)
+  const [searchZona, setSearchZona] = useState('')
+  const [searchAlmacen, setSearchAlmacen] = useState('')
 
   useEffect(() => {
     loadAdminData()
@@ -216,73 +239,283 @@ export default function Otros() {
     }
   }
 
+  async function handleToggleZonaStatus(zona: Zona) {
+    try {
+      setError(null)
+      setMessage(null)
+      const updated = await AdministracionService.actualizarZona(zona.id, {
+        nombre: zona.nombre,
+        descripcion: zona.descripcion,
+        activo: zona.activo === false,
+      })
+      setZonas((prev) => prev.map((item) => (item.id === zona.id ? updated : item)))
+      setMessage(`Zona ${updated.nombre} ${updated.activo === false ? 'desactivada' : 'activada'} correctamente.`)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo actualizar el estado de la zona.')
+    }
+  }
+
+  async function handleToggleAlmacenStatus(almacen: Almacen) {
+    try {
+      const zonaId = getZonaIdFromAlmacen(almacen)
+      if (!zonaId) {
+        setError('No se encontró una zona válida para este almacén.')
+        return
+      }
+
+      setError(null)
+      setMessage(null)
+      const updated = await AdministracionService.actualizarAlmacen(almacen.id, {
+        nombre: almacen.nombre,
+        direccion: almacen.direccion,
+        zonaId,
+        activo: almacen.activo === false,
+      })
+      setAlmacenes((prev) => prev.map((item) => (item.id === almacen.id ? updated : item)))
+      setMessage(`Almacén ${updated.nombre} ${updated.activo === false ? 'desactivado' : 'activado'} correctamente.`)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo actualizar el estado del almacén.')
+    }
+  }
+
+  const filteredZonas = zonas.filter((zona) => {
+    const term = searchZona.trim().toLowerCase()
+    if (!term) {
+      return true
+    }
+
+    const text = [zona.nombre, zona.descripcion || '', zona.activo === false ? 'inactiva' : 'activa'].join(' ').toLowerCase()
+    return text.includes(term)
+  })
+
+  const filteredAlmacenes = almacenes.filter((almacen) => {
+    const term = searchAlmacen.trim().toLowerCase()
+    if (!term) {
+      return true
+    }
+
+    const text = [
+      almacen.nombre,
+      almacen.direccion || '',
+      getZonaLabel(almacen.zona),
+      almacen.activo === false ? 'inactivo' : 'activo',
+    ]
+      .join(' ')
+      .toLowerCase()
+
+    return text.includes(term)
+  })
+
   return (
-    <div className="otros-admin container py-4">
-      <div className="mb-4">
-        <h2 className="h4 mb-2">Gestión de zonas y almacenes</h2>
-        <p className="text-muted">Administra las zonas geográficas y los almacenes vinculados al inventario.</p>
-      </div>
+    <div className="otros-admin py-2">
 
       {error && (
-        <div className="alert alert-danger" role="alert">
+        <div className="alert alert-danger otros-admin__alert" role="alert">
           {error}
         </div>
       )}
       {message && (
-        <div className="alert alert-success" role="alert">
+        <div className="alert alert-success otros-admin__alert" role="alert">
           {message}
         </div>
       )}
 
-      <div className="row gy-4">
-        <div className="col-lg-6">
-          <div className="card shadow-sm">
-            <div className="card-body">
-              <h3 className="card-title h5 mb-3">Crear nueva zona</h3>
-              <form onSubmit={handleCreateZona}>
-                <div className="mb-3">
-                  <label className="form-label">Nombre de la zona</label>
+      <div className="otros-admin__grid">
+        <section className="otros-admin__panel card shadow-sm">
+          <div className="card-body p-4">
+            <div className="otros-admin__panel-title">
+              <span className="otros-admin__dot" aria-hidden="true" />
+              <IMapPin s={17} />
+              <h3>Gestión de zonas</h3>
+            </div>
+
+            <form onSubmit={handleCreateZona}>
+              <div className="row g-3 align-items-end">
+                <div className="col-12 col-md-6">
+                  <label className="form-label">Nombre de zona</label>
                   <input
                     type="text"
                     className="form-control"
                     value={zonaNombre}
                     onChange={(event) => setZonaNombre(event.target.value)}
-                    placeholder="Ej. Lima Norte"
+                    placeholder="Ej. Ancash Norte"
                     required
                   />
                 </div>
-                <div className="mb-3">
-                  <label className="form-label">Descripción</label>
+                <div className="col-12 col-md-6">
+                  <label className="form-label">Región</label>
                   <input
                     type="text"
                     className="form-control"
                     value={zonaDescripcion}
                     onChange={(event) => setZonaDescripcion(event.target.value)}
-                    placeholder="Descripción opcional"
+                    placeholder="Ej. Ancash"
                   />
                 </div>
-                <button type="submit" className="btn btn-primary" disabled={creatingZona}>
-                  {creatingZona ? 'Guardando...' : 'Crear zona'}
+              </div>
+
+              <div className="otros-admin__form-actions">
+                <button
+                  type="button"
+                  className="btn btn-outline-secondary"
+                  onClick={() => {
+                    setZonaNombre('')
+                    setZonaDescripcion('')
+                  }}
+                  disabled={creatingZona}
+                >
+                  <IX s={13} />
+                  <span>Cancelar</span>
                 </button>
-              </form>
+                <button type="submit" className="btn btn-success" disabled={creatingZona}>
+                  <IPlus s={14} />
+                  <span>{creatingZona ? 'Guardando...' : 'Agregar zona'}</span>
+                </button>
+              </div>
+            </form>
+
+            <div className="otros-admin__divider" />
+
+            <div className="otros-admin__search">
+              <ISearch s={16} />
+              <input
+                type="text"
+                className="form-control"
+                value={searchZona}
+                onChange={(event) => setSearchZona(event.target.value)}
+                placeholder="Buscar..."
+                aria-label="Buscar zonas"
+              />
+            </div>
+
+            <div className="table-responsive otros-admin__table-wrap">
+              <table className="table align-middle mb-0 otros-admin__table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>ZONA</th>
+                    <th>REGIÓN</th>
+                    <th>ESTADO</th>
+                    <th>ACCIONES</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredZonas.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="text-center text-muted py-4">
+                        No hay zonas registradas.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredZonas.map((zona, index) => (
+                      <tr key={zona.id}>
+                        <td className="otros-admin__id">{getZonaCode(index)}</td>
+                        <td className="otros-admin__main-cell">
+                          {editingZonaId === zona.id && zonaEditForm ? (
+                            <input
+                              type="text"
+                              className="form-control form-control-sm"
+                              value={zonaEditForm.nombre}
+                              onChange={(event) =>
+                                setZonaEditForm((prev) => (prev ? { ...prev, nombre: event.target.value } : prev))
+                              }
+                            />
+                          ) : (
+                            zona.nombre
+                          )}
+                        </td>
+                        <td>
+                          {editingZonaId === zona.id && zonaEditForm ? (
+                            <input
+                              type="text"
+                              className="form-control form-control-sm"
+                              value={zonaEditForm.descripcion}
+                              onChange={(event) =>
+                                setZonaEditForm((prev) => (prev ? { ...prev, descripcion: event.target.value } : prev))
+                              }
+                            />
+                          ) : (
+                            zona.descripcion || 'Sin región'
+                          )}
+                        </td>
+                        <td>
+                          {editingZonaId === zona.id && zonaEditForm ? (
+                            <select
+                              className="form-select form-select-sm"
+                              value={zonaEditForm.activo ? 'true' : 'false'}
+                              onChange={(event) =>
+                                setZonaEditForm((prev) => (prev ? { ...prev, activo: event.target.value === 'true' } : prev))
+                              }
+                            >
+                              <option value="true">Activa</option>
+                              <option value="false">Inactiva</option>
+                            </select>
+                          ) : (
+                            <span className={`otros-admin__status ${zona.activo === false ? 'otros-admin__status--off' : ''}`}>
+                              {zona.activo === false ? 'Inactiva' : 'Activa'}
+                            </span>
+                          )}
+                        </td>
+                        <td>
+                          {editingZonaId === zona.id ? (
+                            <div className="otros-admin__actions">
+                              <button type="button" className="otros-admin__icon-btn otros-admin__icon-btn--ok" onClick={handleSaveZona} disabled={savingZona}>
+                                <ICheck s={13} />
+                              </button>
+                              <button type="button" className="otros-admin__icon-btn" onClick={handleCancelZonaEdit} disabled={savingZona}>
+                                <IX s={13} />
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="otros-admin__actions">
+                              <button type="button" className="otros-admin__icon-btn otros-admin__icon-btn--ok" onClick={() => handleEditZona(zona)} title="Editar zona">
+                                <IEdit s={13} />
+                              </button>
+                              <button type="button" className="otros-admin__icon-btn otros-admin__icon-btn--danger" onClick={() => handleToggleZonaStatus(zona)} title={zona.activo === false ? 'Activar zona' : 'Desactivar zona'}>
+                                <ITrash s={13} />
+                              </button>
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
             </div>
           </div>
-        </div>
+        </section>
 
-        <div className="col-lg-6">
-          <div className="card shadow-sm">
-            <div className="card-body">
-              <h3 className="card-title h5 mb-3">Crear nuevo almacén</h3>
-              <form onSubmit={handleCreateAlmacen}>
-                <div className="mb-3">
-                  <label className="form-label">Zona</label>
+        <section className="otros-admin__panel card shadow-sm">
+          <div className="card-body p-4">
+            <div className="otros-admin__panel-title">
+              <span className="otros-admin__dot" aria-hidden="true" />
+              <IWarehouse s={17} />
+              <h3>Gestión de almacenes</h3>
+            </div>
+
+            <form onSubmit={handleCreateAlmacen}>
+              <div className="row g-3 align-items-end">
+                <div className="col-12 col-md-6">
+                  <label className="form-label">Nombre del almacén</label>
+                  <input
+                    type="text"
+                    className="form-control"
+                    value={almacenNombre}
+                    onChange={(event) => setAlmacenNombre(event.target.value)}
+                    placeholder="Ej. Almacén Central"
+                    required
+                  />
+                </div>
+                <div className="col-12 col-md-6">
+                  <label className="form-label">Zona asignada</label>
                   <select
                     className="form-select"
                     value={almacenZonaId ?? ''}
                     onChange={(event) => setAlmacenZonaId(Number(event.target.value) || undefined)}
                     required
                   >
-                    <option value="">Selecciona una zona</option>
+                    <option value="">Seleccionar zona</option>
                     {zonas.map((zona) => (
                       <option key={zona.id} value={zona.id}>
                         {zona.nombre}
@@ -290,231 +523,170 @@ export default function Otros() {
                     ))}
                   </select>
                 </div>
-                <div className="mb-3">
-                  <label className="form-label">Nombre del almacén</label>
-                  <input
-                    type="text"
-                    className="form-control"
-                    value={almacenNombre}
-                    onChange={(event) => setAlmacenNombre(event.target.value)}
-                    placeholder="Ej. Almacén Sur"
-                    required
-                  />
-                </div>
-                <div className="mb-3">
+                <div className="col-12">
                   <label className="form-label">Dirección</label>
                   <input
                     type="text"
                     className="form-control"
                     value={almacenDireccion}
                     onChange={(event) => setAlmacenDireccion(event.target.value)}
-                    placeholder="Dirección opcional"
+                    placeholder="Dirección del almacén"
                   />
                 </div>
-                <button type="submit" className="btn btn-primary" disabled={creatingAlmacen}>
-                  {creatingAlmacen ? 'Guardando...' : 'Crear almacén'}
+              </div>
+
+              <div className="otros-admin__form-actions">
+                <button
+                  type="button"
+                  className="btn btn-outline-secondary"
+                  onClick={() => {
+                    setAlmacenNombre('')
+                    setAlmacenDireccion('')
+                  }}
+                  disabled={creatingAlmacen}
+                >
+                  <IX s={13} />
+                  <span>Cancelar</span>
                 </button>
-              </form>
-            </div>
-          </div>
-        </div>
-      </div>
+                <button type="submit" className="btn btn-success" disabled={creatingAlmacen}>
+                  <IPlus s={14} />
+                  <span>{creatingAlmacen ? 'Guardando...' : 'Agregar almacén'}</span>
+                </button>
+              </div>
+            </form>
 
-      <div className="row gy-4 mt-4">
-        <div className="col-lg-6">
-          <div className="card shadow-sm">
-            <div className="card-body">
-              <h3 className="card-title h5 mb-3">Zonas existentes</h3>
-              <div className="table-responsive">
-                <table className="table table-striped table-borderless align-middle mb-0">
-                  <thead>
+            <div className="otros-admin__divider" />
+
+            <div className="otros-admin__search">
+              <ISearch s={16} />
+              <input
+                type="text"
+                className="form-control"
+                value={searchAlmacen}
+                onChange={(event) => setSearchAlmacen(event.target.value)}
+                placeholder="Buscar..."
+                aria-label="Buscar almacenes"
+              />
+            </div>
+
+            <div className="table-responsive otros-admin__table-wrap">
+              <table className="table align-middle mb-0 otros-admin__table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>ALMACÉN</th>
+                    <th>ZONA</th>
+                    <th>DIRECCIÓN</th>
+                    <th>ESTADO</th>
+                    <th>ACCIONES</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredAlmacenes.length === 0 ? (
                     <tr>
-                      <th>Zona</th>
-                      <th>Descripción</th>
-                      <th>Activo</th>
-                      <th>Acciones</th>
+                      <td colSpan={6} className="text-center text-muted py-4">
+                        No hay almacenes registrados.
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {zonas.length === 0 ? (
-                      <tr>
-                        <td colSpan={4} className="text-center text-muted py-4">
-                          No hay zonas registradas.
+                  ) : (
+                    filteredAlmacenes.map((almacen, index) => (
+                      <tr key={almacen.id}>
+                        <td className="otros-admin__id">{getAlmacenCode(index)}</td>
+                        <td className="otros-admin__main-cell">
+                          {editingAlmacenId === almacen.id && almacenEditForm ? (
+                            <input
+                              type="text"
+                              className="form-control form-control-sm"
+                              value={almacenEditForm.nombre}
+                              onChange={(event) =>
+                                setAlmacenEditForm((prev) => (prev ? { ...prev, nombre: event.target.value } : prev))
+                              }
+                            />
+                          ) : (
+                            almacen.nombre
+                          )}
+                        </td>
+                        <td>
+                          {editingAlmacenId === almacen.id && almacenEditForm ? (
+                            <select
+                              className="form-select form-select-sm"
+                              value={almacenEditForm.zonaId ?? ''}
+                              onChange={(event) =>
+                                setAlmacenEditForm((prev) => (prev ? { ...prev, zonaId: Number(event.target.value) || undefined } : prev))
+                              }
+                            >
+                              <option value="">Seleccionar zona</option>
+                              {zonas.map((zona) => (
+                                <option key={zona.id} value={zona.id}>
+                                  {zona.nombre}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            getZonaLabel(almacen.zona)
+                          )}
+                        </td>
+                        <td>
+                          {editingAlmacenId === almacen.id && almacenEditForm ? (
+                            <input
+                              type="text"
+                              className="form-control form-control-sm"
+                              value={almacenEditForm.direccion}
+                              onChange={(event) =>
+                                setAlmacenEditForm((prev) => (prev ? { ...prev, direccion: event.target.value } : prev))
+                              }
+                            />
+                          ) : (
+                            almacen.direccion || 'Sin dirección'
+                          )}
+                        </td>
+                        <td>
+                          {editingAlmacenId === almacen.id && almacenEditForm ? (
+                            <select
+                              className="form-select form-select-sm"
+                              value={almacenEditForm.activo ? 'true' : 'false'}
+                              onChange={(event) =>
+                                setAlmacenEditForm((prev) => (prev ? { ...prev, activo: event.target.value === 'true' } : prev))
+                              }
+                            >
+                              <option value="true">Activo</option>
+                              <option value="false">Inactivo</option>
+                            </select>
+                          ) : (
+                            <span className={`otros-admin__status ${almacen.activo === false ? 'otros-admin__status--off' : ''}`}>
+                              {almacen.activo === false ? 'Inactivo' : 'Activo'}
+                            </span>
+                          )}
+                        </td>
+                        <td>
+                          {editingAlmacenId === almacen.id ? (
+                            <div className="otros-admin__actions">
+                              <button type="button" className="otros-admin__icon-btn otros-admin__icon-btn--ok" onClick={handleSaveAlmacen} disabled={savingAlmacen}>
+                                <ICheck s={13} />
+                              </button>
+                              <button type="button" className="otros-admin__icon-btn" onClick={handleCancelAlmacenEdit} disabled={savingAlmacen}>
+                                <IX s={13} />
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="otros-admin__actions">
+                              <button type="button" className="otros-admin__icon-btn otros-admin__icon-btn--ok" onClick={() => handleEditAlmacen(almacen)} title="Editar almacén">
+                                <IEdit s={13} />
+                              </button>
+                              <button type="button" className="otros-admin__icon-btn otros-admin__icon-btn--danger" onClick={() => handleToggleAlmacenStatus(almacen)} title={almacen.activo === false ? 'Activar almacén' : 'Desactivar almacén'}>
+                                <ITrash s={13} />
+                              </button>
+                            </div>
+                          )}
                         </td>
                       </tr>
-                    ) : (
-                      zonas.map((zona) => (
-                        <tr key={zona.id}>
-                          <td>
-                            {editingZonaId === zona.id && zonaEditForm ? (
-                              <input
-                                type="text"
-                                className="form-control form-control-sm"
-                                value={zonaEditForm.nombre}
-                                onChange={(event) => setZonaEditForm((prev) => prev ? { ...prev, nombre: event.target.value } : prev)}
-                              />
-                            ) : (
-                              zona.nombre
-                            )}
-                          </td>
-                          <td>
-                            {editingZonaId === zona.id && zonaEditForm ? (
-                              <input
-                                type="text"
-                                className="form-control form-control-sm"
-                                value={zonaEditForm.descripcion}
-                                onChange={(event) => setZonaEditForm((prev) => prev ? { ...prev, descripcion: event.target.value } : prev)}
-                              />
-                            ) : (
-                              zona.descripcion || 'Sin descripción'
-                            )}
-                          </td>
-                          <td>
-                            {editingZonaId === zona.id && zonaEditForm ? (
-                              <select
-                                className="form-select form-select-sm"
-                                value={zonaEditForm.activo ? 'true' : 'false'}
-                                onChange={(event) => setZonaEditForm((prev) => prev ? { ...prev, activo: event.target.value === 'true' } : prev)}
-                              >
-                                <option value="true">Sí</option>
-                                <option value="false">No</option>
-                              </select>
-                            ) : (
-                              zona.activo === false ? 'No' : 'Sí'
-                            )}
-                          </td>
-                          <td className="otros-admin__actions">
-                            {editingZonaId === zona.id ? (
-                              <>
-                                <button type="button" className="btn btn-sm btn-primary" onClick={handleSaveZona} disabled={savingZona}>
-                                  {savingZona ? 'Guardando...' : 'Guardar'}
-                                </button>
-                                <button type="button" className="btn btn-sm btn-outline-secondary" onClick={handleCancelZonaEdit} disabled={savingZona}>
-                                  Cancelar
-                                </button>
-                              </>
-                            ) : (
-                              <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => handleEditZona(zona)}>
-                                Editar
-                              </button>
-                            )}
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
+                    ))
+                  )}
+                </tbody>
+              </table>
             </div>
           </div>
-        </div>
-
-        <div className="col-lg-6">
-          <div className="card shadow-sm">
-            <div className="card-body">
-              <h3 className="card-title h5 mb-3">Almacenes existentes</h3>
-              <div className="table-responsive">
-                <table className="table table-striped table-borderless align-middle mb-0">
-                  <thead>
-                    <tr>
-                      <th>Almacén</th>
-                      <th>Zona</th>
-                      <th>Dirección</th>
-                      <th>Activo</th>
-                      <th>Acciones</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {almacenes.length === 0 ? (
-                      <tr>
-                        <td colSpan={5} className="text-center text-muted py-4">
-                          No hay almacenes registrados.
-                        </td>
-                      </tr>
-                    ) : (
-                      almacenes.map((almacen) => (
-                        <tr key={almacen.id}>
-                          <td>
-                            {editingAlmacenId === almacen.id && almacenEditForm ? (
-                              <input
-                                type="text"
-                                className="form-control form-control-sm"
-                                value={almacenEditForm.nombre}
-                                onChange={(event) => setAlmacenEditForm((prev) => prev ? { ...prev, nombre: event.target.value } : prev)}
-                              />
-                            ) : (
-                              almacen.nombre
-                            )}
-                          </td>
-                          <td>
-                            {editingAlmacenId === almacen.id && almacenEditForm ? (
-                              <select
-                                className="form-select form-select-sm"
-                                value={almacenEditForm.zonaId ?? ''}
-                                onChange={(event) => setAlmacenEditForm((prev) => prev ? { ...prev, zonaId: Number(event.target.value) || undefined } : prev)}
-                              >
-                                <option value="">Selecciona una zona</option>
-                                {zonas.map((zona) => (
-                                  <option key={zona.id} value={zona.id}>
-                                    {zona.nombre}
-                                  </option>
-                                ))}
-                              </select>
-                            ) : (
-                              getZonaLabel(almacen.zona)
-                            )}
-                          </td>
-                          <td>
-                            {editingAlmacenId === almacen.id && almacenEditForm ? (
-                              <input
-                                type="text"
-                                className="form-control form-control-sm"
-                                value={almacenEditForm.direccion}
-                                onChange={(event) => setAlmacenEditForm((prev) => prev ? { ...prev, direccion: event.target.value } : prev)}
-                              />
-                            ) : (
-                              almacen.direccion || 'Sin dirección'
-                            )}
-                          </td>
-                          <td>
-                            {editingAlmacenId === almacen.id && almacenEditForm ? (
-                              <select
-                                className="form-select form-select-sm"
-                                value={almacenEditForm.activo ? 'true' : 'false'}
-                                onChange={(event) => setAlmacenEditForm((prev) => prev ? { ...prev, activo: event.target.value === 'true' } : prev)}
-                              >
-                                <option value="true">Sí</option>
-                                <option value="false">No</option>
-                              </select>
-                            ) : (
-                              almacen.activo === false ? 'No' : 'Sí'
-                            )}
-                          </td>
-                          <td className="otros-admin__actions">
-                            {editingAlmacenId === almacen.id ? (
-                              <>
-                                <button type="button" className="btn btn-sm btn-primary" onClick={handleSaveAlmacen} disabled={savingAlmacen}>
-                                  {savingAlmacen ? 'Guardando...' : 'Guardar'}
-                                </button>
-                                <button type="button" className="btn btn-sm btn-outline-secondary" onClick={handleCancelAlmacenEdit} disabled={savingAlmacen}>
-                                  Cancelar
-                                </button>
-                              </>
-                            ) : (
-                              <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => handleEditAlmacen(almacen)}>
-                                Editar
-                              </button>
-                            )}
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        </div>
+        </section>
       </div>
     </div>
   )
