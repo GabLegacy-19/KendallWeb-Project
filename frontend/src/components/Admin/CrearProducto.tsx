@@ -554,35 +554,44 @@ export default function CrearProducto({ onCreated }: CrearProductoProps) {
             <h3>{panelMode === 'edit' ? 'Editar producto' : 'Nuevo producto'}</h3>
             <form className="row g-3" onSubmit={handleSubmit}>
               <div className="col-md-6">
-                <input className="form-control" value={nombre} onChange={(event) => setNombre(event.target.value)} placeholder="Nombre" required />
+                <label htmlFor="producto-nombre" className="form-label">Nombre del producto *</label>
+                <input id="producto-nombre" className="form-control" value={nombre} onChange={(event) => setNombre(event.target.value)} placeholder="Ej. Fertilizante Líquido 360" required />
               </div>
               <div className="col-md-6">
-                <input className="form-control" value={marca} onChange={(event) => setMarca(event.target.value)} placeholder="Marca" />
+                <label htmlFor="producto-marca" className="form-label">Marca</label>
+                <input id="producto-marca" className="form-control" value={marca} onChange={(event) => setMarca(event.target.value)} placeholder="Ej. AgroQuim" />
               </div>
               <div className="col-md-4">
-                <select className="form-select" value={categoriaId} onChange={(event) => setCategoriaId(Number(event.target.value))}>
+                <label htmlFor="producto-categoria" className="form-label">Categoría *</label>
+                <select id="producto-categoria" className="form-select" value={categoriaId} onChange={(event) => setCategoriaId(Number(event.target.value))}>
                   {categorias.map((categoria) => (
                     <option key={categoria.id} value={categoria.id}>{categoria.nombre}</option>
                   ))}
                 </select>
               </div>
               <div className="col-md-4">
-                <input type="number" className="form-control" value={precio} onChange={(event) => setPrecio(event.target.value)} min="0" step="0.01" placeholder="Precio" required />
+                <label htmlFor="producto-precio" className="form-label">Precio (S/) *</label>
+                <input id="producto-precio" type="number" className="form-control" value={precio} onChange={(event) => setPrecio(event.target.value)} min="0" step="0.01" placeholder="0.00" required />
               </div>
               <div className="col-md-4">
-                <input type="number" className="form-control" value={descuento} onChange={(event) => setDescuento(event.target.value)} min="0" max="100" step="0.1" placeholder="Descuento %" />
+                <label htmlFor="producto-descuento" className="form-label">Descuento (%)</label>
+                <input id="producto-descuento" type="number" className="form-control" value={descuento} onChange={(event) => setDescuento(event.target.value)} min="0" max="100" step="0.1" placeholder="0" />
               </div>
               <div className="col-md-4">
-                <input type="number" className="form-control" value={stock} onChange={(event) => setStock(event.target.value)} min="0" step="1" placeholder="Stock" required />
+                <label htmlFor="producto-stock" className="form-label">Stock actual *</label>
+                <input id="producto-stock" type="number" className="form-control" value={stock} onChange={(event) => setStock(event.target.value)} min="0" step="1" placeholder="0" required />
               </div>
               <div className="col-md-4">
-                <input type="number" className="form-control" value={stockMinimo} onChange={(event) => setStockMinimo(event.target.value)} min="0" step="1" placeholder="Stock mínimo" required />
+                <label htmlFor="producto-stock-minimo" className="form-label">Stock mínimo *</label>
+                <input id="producto-stock-minimo" type="number" className="form-control" value={stockMinimo} onChange={(event) => setStockMinimo(event.target.value)} min="0" step="1" placeholder="0" required />
               </div>
               <div className="col-md-4">
-                <input className="form-control" value={unidad} onChange={(event) => setUnidad(event.target.value)} placeholder="Unidad" />
+                <label htmlFor="producto-unidad" className="form-label">Unidad de medida</label>
+                <input id="producto-unidad" className="form-control" value={unidad} onChange={(event) => setUnidad(event.target.value)} placeholder="Ej. kg, litro, unidad" />
               </div>
               <div className="col-md-6">
-                <select className="form-select" value={zonaId ?? ''} onChange={(event) => setZonaId(Number(event.target.value) || undefined)}>
+                <label htmlFor="producto-zona" className="form-label">Zona</label>
+                <select id="producto-zona" className="form-select" value={zonaId ?? ''} onChange={(event) => setZonaId(Number(event.target.value) || undefined)}>
                   <option value="">Selecciona zona</option>
                   {zonas.map((zona) => (
                     <option key={zona.id} value={zona.id}>{zona.nombre}</option>
@@ -590,7 +599,8 @@ export default function CrearProducto({ onCreated }: CrearProductoProps) {
                 </select>
               </div>
               <div className="col-md-6">
-                <select className="form-select" value={almacenId ?? ''} onChange={(event) => setAlmacenId(Number(event.target.value) || undefined)}>
+                <label htmlFor="producto-almacen" className="form-label">Almacén *</label>
+                <select id="producto-almacen" className="form-select" value={almacenId ?? ''} onChange={(event) => setAlmacenId(Number(event.target.value) || undefined)}>
                   <option value="">Selecciona almacén</option>
                   {almacenesFiltrados.map((almacen) => (
                     <option key={almacen.id} value={almacen.id}>{almacen.nombre}</option>
@@ -598,13 +608,16 @@ export default function CrearProducto({ onCreated }: CrearProductoProps) {
                 </select>
               </div>
               <div className="col-md-6">
-                <input className="form-control" value={presentacion} onChange={(event) => setPresentacion(event.target.value)} placeholder="Presentación" />
+                <label htmlFor="producto-presentacion" className="form-label">Presentación</label>
+                <input id="producto-presentacion" className="form-control" value={presentacion} onChange={(event) => setPresentacion(event.target.value)} placeholder="Ej. Bolsa 25kg, Botella 1L" />
               </div>
               <div className="col-md-6">
-                <input type="file" className="form-control" accept="image/*" onChange={(event) => setImagenFile(event.target.files?.[0] ?? null)} />
+                <label htmlFor="producto-imagen" className="form-label">Imagen del producto</label>
+                <input id="producto-imagen" type="file" className="form-control" accept="image/*" onChange={(event) => setImagenFile(event.target.files?.[0] ?? null)} />
               </div>
               <div className="col-12">
-                <textarea className="form-control" rows={3} value={descripcion} onChange={(event) => setDescripcion(event.target.value)} placeholder="Descripción" required />
+                <label htmlFor="producto-descripcion" className="form-label">Descripción *</label>
+                <textarea id="producto-descripcion" className="form-control" rows={3} value={descripcion} onChange={(event) => setDescripcion(event.target.value)} placeholder="Describe el producto, uso y características" required />
               </div>
               {imagePreview && (
                 <div className="col-12">

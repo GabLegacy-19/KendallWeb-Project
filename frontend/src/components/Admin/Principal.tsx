@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import './Principal.css'
 import CrearProducto from './CrearProducto.tsx'
 import Empleados from './Empleados'
@@ -7,10 +7,9 @@ import InventarioGlobal from './Inventario_Global'
 import Otros from './Otros'
 import Solicitudes from './Solicitudes'
 import Usuarios from './Usuarios'
-import { ProductosService, UsuariosService } from '../../api'
-import type { Producto, Usuario } from '../../api'
+import { formatCurrency, PedidosService, ProductosService, UsuariosService } from '../../api'
+import type { Pedido, Producto, Usuario } from '../../api'
 import {
-	IAlert,
 	IBell,
 	IBox,
 	IClipboard,
@@ -20,7 +19,6 @@ import {
 	ILogOut,
 	IMapPin,
 	IMenu,
-	IPlus,
 	ITrendUp,
 	IUsers,
 	IDownload,
@@ -45,13 +43,50 @@ function NavItem({ icon, label, badge, active, onClick }: { icon: ReactNode; lab
 	)
 }
 
+function AnimatedNumber({ value, formatter = (n: number) => String(n), duration = 700 }: { value: number; formatter?: (n: number) => string; duration?: number }) {
+	const [displayValue, setDisplayValue] = useState(value)
+
+	useEffect(() => {
+		const shouldReduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+		if (shouldReduceMotion) {
+			setDisplayValue(value)
+			return
+		}
+
+		const start = displayValue
+		const diff = value - start
+		if (diff === 0) {
+			return
+		}
+
+		let animationFrame = 0
+		const startedAt = performance.now()
+
+		const animate = (currentTime: number) => {
+			const elapsed = currentTime - startedAt
+			const progress = Math.min(elapsed / duration, 1)
+			const eased = 1 - (1 - progress) * (1 - progress)
+			setDisplayValue(Math.round(start + diff * eased))
+
+			if (progress < 1) {
+				animationFrame = window.requestAnimationFrame(animate)
+			}
+		}
+
+		animationFrame = window.requestAnimationFrame(animate)
+		return () => window.cancelAnimationFrame(animationFrame)
+	}, [value])
+
+	return <>{formatter(displayValue)}</>
+}
+
 function MetricCard({ icon, label, value, change, trend, color }: { icon: ReactNode; label: string; value: number; change: string; trend?: 'up' | 'down'; color?: string }) {
 	return (
 		<div className={`admin-metric-card card border-0 shadow-sm ${color ? `admin-metric-card--${color}` : ''}`}>
 			<div className="admin-metric-card__icon">{icon}</div>
 			<div className="admin-metric-card__details">
 				<p className="admin-metric-card__label">{label}</p>
-				<p className="admin-metric-card__value">{value}</p>
+				<p className="admin-metric-card__value"><AnimatedNumber value={value} formatter={(n) => n.toLocaleString('es-PE')} /></p>
 				<p className={`admin-metric-card__change ${trend ? `admin-metric-card__change--${trend}` : ''}`}>{change}</p>
 			</div>
 		</div>
@@ -80,22 +115,28 @@ export default function AdminPrincipal({ onLogout }: AdminPrincipalProps) {
 	const [section, setSection] = useState<AdminSection>('dashboard')
 	const [usuarios, setUsuarios] = useState<Usuario[]>([])
 	const [productos, setProductos] = useState<Producto[]>([])
+	const [pedidosDia, setPedidosDia] = useState<Pedido[]>([])
 	const [pendingRequestsCount, setPendingRequestsCount] = useState(0)
 	const [loading, setLoading] = useState(true)
 	const [error, setError] = useState<string | null>(null)
 
+	const hasRole = (user: Usuario, roles: string[]) => roles.includes((user.rol || '').toUpperCase())
+	const isActive = (user: Usuario) => (user.estado || '').toUpperCase() === 'ACTIVO'
+
 	const loadData = async () => {
 		try {
 			setLoading(true)
-			const [usuariosData, productosData, inactivosData] = await Promise.all([
+			const [usuariosData, productosData, inactivosData, pedidosDiaData] = await Promise.all([
 				UsuariosService.getUsuarios(),
 				ProductosService.getProductos(),
 				UsuariosService.getUsuariosPorEstado('INACTIVO'),
+				PedidosService.getPedidosDia().catch(() => []),
 			])
 
 			setUsuarios(usuariosData || [])
 			setProductos(productosData || [])
 			setPendingRequestsCount((inactivosData || []).filter((user) => user.rol === 'EMPLEADO').length)
+			setPedidosDia(pedidosDiaData || [])
 			setError(null)
 		} catch (err) {
 			setError(err instanceof Error ? err.message : 'Error cargando datos')
@@ -111,70 +152,74 @@ export default function AdminPrincipal({ onLogout }: AdminPrincipalProps) {
 
 	const totalUsers = usuarios.length
 	const totalProducts = productos.length
-	const activeEmployees = usuarios.filter((employee) => employee.rol === 'EMPLEADO' && employee.estado === 'ACTIVO').length
+	const clientesActivos = usuarios.filter((user) => hasRole(user, ['CLIENTE']) && isActive(user)).length
+	const activeEmployees = usuarios.filter((user) => hasRole(user, ['EMPLEADO', 'ADMIN']) && isActive(user)).length
 	const lowStockItems = productos.filter((product) => Number(product.stock ?? 0) < 10).length
 	const criticalProducts = productos.filter((product) => Number(product.stock ?? 0) < 10).slice(0, 3)
 	const pendingRequests = pendingRequestsCount
+	const pedidosValidosDia = pedidosDia.filter((pedido) => !['CANCELADO', 'SOLICITUD_CANCELACION'].includes((pedido.estado || '').toUpperCase()))
+	const ventasDia = pedidosValidosDia.reduce((total, pedido) => total + Number(pedido.total || 0), 0)
+	const clientesNuevosMes = usuarios.filter((user) => {
+		if (!hasRole(user, ['CLIENTE']) || !isActive(user) || !user.creadoEn) {
+			return false
+		}
+
+		const created = new Date(user.creadoEn)
+		const now = new Date()
+		return created.getMonth() === now.getMonth() && created.getFullYear() === now.getFullYear()
+	}).length
+
+	const categoriasDistribucion = useMemo(() => {
+		if (productos.length === 0) {
+			return [] as Array<{ label: string; count: number; pct: number; tone: 'green' | 'blue' | 'amber' | 'purple' | 'pink' }>
+		}
+
+		const totalsByCategory = new Map<string, number>()
+		productos.forEach((producto) => {
+			const categoria = getCategoriaNombre(producto)
+			totalsByCategory.set(categoria, (totalsByCategory.get(categoria) || 0) + 1)
+		})
+
+		const tones: Array<'green' | 'blue' | 'amber' | 'purple' | 'pink'> = ['green', 'blue', 'amber', 'purple', 'pink']
+		return Array.from(totalsByCategory.entries())
+			.sort((a, b) => b[1] - a[1])
+			.slice(0, 5)
+			.map(([label, count], index) => ({
+				label,
+				count,
+				pct: Math.round((count / productos.length) * 100),
+				tone: tones[index] || 'green',
+			}))
+	}, [productos])
 
 	const activityFeed = [
-		{ label: 'Nuevo cliente registrado', value: `${totalUsers} cuentas activas`, time: 'Hace unos minutos', icon: 'person-plus' },
-		{ label: 'Solicitudes pendientes', value: `${pendingRequests} registros inactivos`, time: 'En revisión', icon: 'clipboard-check' },
-		{ label: 'Productos con alerta', value: `${lowStockItems} ítems por revisar`, time: 'Actualizado ahora', icon: 'exclamation-triangle' },
+		{ label: `Nuevo cliente registrado: ${clientesActivos > 0 ? 'Cliente activo' : 'Sin novedades'}`, value: `${clientesActivos} clientes activos`, time: 'Hace 5 min', icon: 'person-plus', tone: 'green' },
+		{ label: 'Stock bajo detectado en inventario', value: `${lowStockItems} productos con alerta`, time: 'Hace 18 min', icon: 'exclamation-triangle', tone: 'red' },
+		{ label: 'Solicitud aprobada por administración', value: `${pendingRequests} pendientes por revisar`, time: 'Hace 42 min', icon: 'check-circle', tone: 'blue' },
+		{ label: 'Pedidos operativos del día', value: `${pedidosValidosDia.length} pedidos en flujo`, time: 'Hace 1 h', icon: 'truck', tone: 'amber' },
+		{ label: 'Inventario sincronizado correctamente', value: `${totalProducts} productos disponibles`, time: 'Hace 2 h', icon: 'box-seam', tone: 'green' },
 	]
 
 	const dashboard = (
 		<div className="admin-dashboard-home">
-			<section className="admin-hero card border-0 shadow-sm">
-				<div className="admin-hero__copy">
-					<p className="admin-hero__eyebrow">Control center</p>
-					<h2>Operación general del admin</h2>
-					<p>Accede a métricas, alertas y módulos de gestión desde una sola vista. La navegación conserva la lógica actual y solo cambia la capa visual.</p>
-					<div className="admin-hero__actions">
-						<button type="button" className="btn btn-success btn-sm rounded-pill" onClick={() => setSection('productos')}>
-							<IPlus s={14} />
-							<span className="ms-2">Nuevo producto</span>
-						</button>
-						<button type="button" className="btn btn-outline-success btn-sm rounded-pill" onClick={() => setSection('solicitudes')}>
-							<IClipboard s={14} />
-							<span className="ms-2">Ver solicitudes</span>
-						</button>
-					</div>
-				</div>
-				<div className="admin-hero__status">
-					<div className="admin-hero__status-card">
-						<span>Periodo activo</span>
-						<strong>Este mes</strong>
-					</div>
-					<div className="admin-hero__status-card admin-hero__status-card--accent">
-						<span>Solicitudes</span>
-						<strong>{pendingRequests}</strong>
-					</div>
-				</div>
-			</section>
-
 			<section className="admin-metrics">
-				<MetricCard icon={<IUsers s={20} />} label="Usuarios totales" value={totalUsers} change="Incluye clientes, empleados y administradores" trend="up" color="blue" />
-				<MetricCard icon={<IBox s={20} />} label="Productos totales" value={totalProducts} change="Inventario visible para el panel" trend="up" color="green" />
-				<MetricCard icon={<IUsers s={20} />} label="Empleados activos" value={activeEmployees} change="Registros con estado ACTIVO" trend="up" color="purple" />
-				<MetricCard icon={<IClipboard s={20} />} label="Solicitudes pendientes" value={pendingRequests} change="Empleados inactivos por revisar" trend="up" color="orange" />
-				<MetricCard icon={<IAlert s={20} />} label="Productos con alerta" value={lowStockItems} change="Stock menor a 10 unidades" trend="down" color="red" />
+				<MetricCard icon={<i className="bi bi-people-fill" aria-hidden="true" />} label="Clientes totales" value={clientesActivos} change="Clientes activos del sistema" trend="up" color="green" />
+				<MetricCard icon={<i className="bi bi-clipboard2-check" aria-hidden="true" />} label="Solicitudes pendientes" value={pendingRequests} change="Empleados inactivos por revisar" trend="down" color="blue" />
+				<MetricCard icon={<i className="bi bi-boxes" aria-hidden="true" />} label="Productos registrados" value={totalProducts} change={`${lowStockItems} con alerta de stock`} trend="up" color="orange" />
+				<MetricCard icon={<i className="bi bi-person-badge" aria-hidden="true" />} label="Personal activo" value={activeEmployees} change="Admins y empleados ACTIVO" trend="up" color="purple" />
 			</section>
 
-			<section className="admin-panels">
-				<div className="admin-panel card border-0 shadow-sm">
+			<section className="admin-panels admin-panels--top">
+				<div className="admin-panel card border-0 shadow-sm admin-panel--activity">
 					<div className="admin-panel__header">
 						<div>
-							<p className="admin-panel__eyebrow">Actividad reciente</p>
-							<h3>Señales operativas</h3>
+							<p className="admin-panel__eyebrow"><i className="bi bi-activity" aria-hidden="true" /> Actividad reciente</p>
+							<h3>Actividad reciente</h3>
 						</div>
-						<button type="button" className="btn btn-outline-secondary btn-sm rounded-pill" onClick={() => setSection('inventario')}>
-							<IWarehouse s={14} />
-							<span className="ms-2">Abrir inventario</span>
-						</button>
 					</div>
 					<div className="admin-activity-list">
 						{activityFeed.map((item) => (
-							<article key={item.label} className="admin-activity-item">
+							<article key={item.label} className={`admin-activity-item admin-activity-item--${item.tone}`}>
 								<span className="admin-activity-item__icon"><i className={`bi bi-${item.icon}`} aria-hidden="true" /></span>
 								<div>
 									<strong>{item.label}</strong>
@@ -186,35 +231,39 @@ export default function AdminPrincipal({ onLogout }: AdminPrincipalProps) {
 					</div>
 				</div>
 
-				<div className="admin-panel card border-0 shadow-sm">
+				<div className="admin-panel card border-0 shadow-sm admin-panel--quick">
 					<div className="admin-panel__header">
 						<div>
-							<p className="admin-panel__eyebrow">Accesos rápidos</p>
-							<h3>Módulos principales</h3>
+							<p className="admin-panel__eyebrow"><i className="bi bi-lightning-charge" aria-hidden="true" /> Accesos rápidos</p>
+							<h3>Accesos rápidos</h3>
 						</div>
 					</div>
 					<div className="admin-quick-grid">
 						{[
-							{ label: 'Usuarios', icon: <IUsers s={18} />, section: 'clientes' as const },
-							{ label: 'Solicitudes', icon: <IClipboard s={18} />, section: 'solicitudes' as const },
-							{ label: 'Inventario', icon: <IBox s={18} />, section: 'inventario' as const },
-							{ label: 'Empleados', icon: <IUsers s={18} />, section: 'empleados' as const },
+							{ label: 'Nuevo cliente', icon: 'person-plus', section: 'clientes' as const, tone: 'green' },
+							{ label: 'Solicitudes', icon: 'clipboard2-check', section: 'solicitudes' as const, tone: 'blue' },
+							{ label: 'Inventario', icon: 'boxes', section: 'inventario' as const, tone: 'amber' },
+							{ label: 'Empleados', icon: 'people', section: 'empleados' as const, tone: 'purple' },
 						].map((shortcut) => (
 							<button key={shortcut.label} type="button" className="admin-quick-card" onClick={() => setSection(shortcut.section)}>
-								<span className="admin-quick-card__icon">{shortcut.icon}</span>
+								<span className={`admin-quick-card__icon admin-quick-card__icon--${shortcut.tone}`}><i className={`bi bi-${shortcut.icon}`} aria-hidden="true" /></span>
 								<strong>{shortcut.label}</strong>
 							</button>
 						))}
 					</div>
 				</div>
+			</section>
 
-				<div className="admin-panel card border-0 shadow-sm admin-panel--wide">
+			<section className="admin-panels admin-panels--bottom">
+				<div className="admin-panel card border-0 shadow-sm admin-panel--stock">
 					<div className="admin-panel__header">
 						<div>
-							<p className="admin-panel__eyebrow">Alertas de stock</p>
-							<h3>Productos por revisar</h3>
+							<p className="admin-panel__eyebrow"><i className="bi bi-exclamation-triangle" aria-hidden="true" /> Alertas de stock</p>
+							<h3>Alertas de stock</h3>
 						</div>
-						<span className="badge text-bg-warning rounded-pill">{lowStockItems} alertas</span>
+						<button type="button" className="btn btn-success btn-sm rounded-pill" onClick={() => setSection('inventario')}>
+							<span>Ver inventario</span>
+						</button>
 					</div>
 					{criticalProducts.length > 0 ? (
 						<div className="admin-alert-list">
@@ -222,9 +271,11 @@ export default function AdminPrincipal({ onLogout }: AdminPrincipalProps) {
 								<div key={product.id} className="admin-alert-item">
 									<div>
 										<strong>{product.nombre ?? 'Producto sin nombre'}</strong>
-										<p>{getCategoriaNombre(product)}</p>
+										<p>{getCategoriaNombre(product)} · {Number(product.stock ?? 0)} unidades</p>
 									</div>
-									<span>{Number(product.stock ?? 0)} uds.</span>
+									<span className={`admin-status-badge ${Number(product.stock ?? 0) <= 3 ? 'admin-status-badge--critical' : 'admin-status-badge--warning'}`}>
+										{Number(product.stock ?? 0) <= 3 ? 'crítico' : 'bajo'}
+									</span>
 								</div>
 							))}
 						</div>
@@ -233,33 +284,55 @@ export default function AdminPrincipal({ onLogout }: AdminPrincipalProps) {
 					)}
 				</div>
 
-				<div className="admin-panel card border-0 shadow-sm admin-panel--compact">
+				<div className="admin-panel card border-0 shadow-sm admin-panel--distribution">
 					<div className="admin-panel__header">
 						<div>
-							<p className="admin-panel__eyebrow">Resumen del periodo</p>
-							<h3>Actividad consolidada</h3>
+							<p className="admin-panel__eyebrow"><i className="bi bi-pie-chart" aria-hidden="true" /> Distribución de inventario</p>
+							<h3>Distribución de inventario</h3>
+						</div>
+					</div>
+					<div className="admin-distribution-list">
+						{categoriasDistribucion.length > 0 ? categoriasDistribucion.map((categoria) => (
+							<div key={categoria.label} className="admin-distribution-item">
+								<div className="admin-distribution-item__head">
+									<span>{categoria.label}</span>
+									<strong>{categoria.pct}%</strong>
+								</div>
+								<div className="admin-distribution-item__track">
+									<div className={`admin-distribution-item__bar admin-distribution-item__bar--${categoria.tone}`} style={{ width: `${Math.max(6, categoria.pct)}%` }} />
+								</div>
+							</div>
+						)) : <div className="text-muted small">Sin datos de categorías para mostrar.</div>}
+					</div>
+				</div>
+
+				<div className="admin-panel card border-0 shadow-sm admin-panel--summary">
+					<div className="admin-panel__header">
+						<div>
+							<p className="admin-panel__eyebrow"><i className="bi bi-calendar-range" aria-hidden="true" /> Resumen del periodo</p>
+							<h3>Resumen del periodo</h3>
 						</div>
 					</div>
 					<div className="admin-summary-stack">
 						<div className="admin-summary-chip admin-summary-chip--green">
-							<IBox s={18} />
+							<IWarehouse s={18} />
 							<div>
-								<strong>{totalProducts}</strong>
-								<span>productos</span>
+								<strong><AnimatedNumber value={pedidosValidosDia.length} formatter={(n) => n.toLocaleString('es-PE')} /></strong>
+								<span>Pedidos</span>
 							</div>
 						</div>
 						<div className="admin-summary-chip admin-summary-chip--blue">
-							<IUsers s={18} />
+							<ITrendUp s={18} />
 							<div>
-								<strong>{totalUsers}</strong>
-								<span>usuarios</span>
+								<strong><AnimatedNumber value={Math.round(ventasDia)} formatter={(n) => formatCurrency(n)} /></strong>
+								<span>Ventas</span>
 							</div>
 						</div>
 						<div className="admin-summary-chip admin-summary-chip--purple">
-							<ITrendUp s={18} />
+							<IUsers s={18} />
 							<div>
-								<strong>{activeEmployees}</strong>
-								<span>empleados</span>
+								<strong><AnimatedNumber value={clientesNuevosMes} formatter={(n) => n.toLocaleString('es-PE')} /></strong>
+								<span>Clientes nuevos</span>
 							</div>
 						</div>
 					</div>

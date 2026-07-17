@@ -1112,4 +1112,4 @@ Response `200`:
 - Spring Actuator
 
 ## Por agregar para futuras versiones
-- estadisticas de ventas, compras, clientes, productos, etc. Para el dashboard del admin.
+- Ver las alertas si el stock de un producto está bajo el mínimo en la vista de inventario, en este caso 20 (verificar en el frontend).
