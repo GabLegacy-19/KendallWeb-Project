@@ -11,26 +11,7 @@ import {
 } from './adminData'
 import { InventariosService } from '../../api'
 import type { InventarioResponse } from '../../api'
-
-function AlertIcon() {
-	return (
-		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-			<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-			<line x1="12" y1="9" x2="12" y2="13" />
-			<line x1="12" y1="17" x2="12.01" y2="17" />
-		</svg>
-	)
-}
-
-function InventoryIcon() {
-	return (
-		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-			<path d="M20 13V7a2 2 0 0 0-1.11-1.79l-6-3a2 2 0 0 0-1.78 0l-6 3A2 2 0 0 0 4 7v6a2 2 0 0 0 1.11 1.79l6 3a2 2 0 0 0 1.78 0l6-3A2 2 0 0 0 20 13z" />
-			<path d="M4.27 6.96L12 11l7.73-4.04" />
-			<path d="M12 22V11" />
-		</svg>
-	)
-}
+import { IAlert, IBox } from './figmaIcons'
 
 const categoryColorMap: Record<string, string> = {
 	Fertilizantes: 'admin-inventory__chip--amber',
@@ -188,7 +169,7 @@ export default function InventarioGlobal() {
 					</p>
 				</div>
 				<div className="admin-inventory__hero-card">
-					<InventoryIcon />
+					<IBox s={24} />
 					<div>
 						<strong>{items.reduce((s, it) => s + (it.total || 0), 0)}</strong>
 						<span>unidades registradas</span>
@@ -281,7 +262,7 @@ export default function InventarioGlobal() {
 						<p>Productos con riesgo de agotarse y solicitudes pendientes al proveedor.</p>
 					</div>
 					<div className="admin-inventory__alert-card">
-						<AlertIcon />
+						<IAlert s={24} />
 						<div>
 							<strong>{lowStockItems.length}</strong>
 							<span>referencias en alerta</span>

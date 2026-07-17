@@ -4,36 +4,7 @@ import { UsuariosService } from '../../api'
 import { AdministracionService } from '../../api/administracion'
 import type { Usuario, CrearUsuarioPayload } from '../../api'
 import type { Role, Zona } from '../../api/administracion'
-
-function SearchIcon() {
-	return (
-		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-			<circle cx="11" cy="11" r="7" />
-			<path d="M21 21l-4.3-4.3" />
-		</svg>
-	)
-}
-
-function TrashIcon() {
-	return (
-		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-			<polyline points="3 6 5 6 21 6" />
-			<path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
-			<path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-			<line x1="10" y1="11" x2="10" y2="17" />
-			<line x1="14" y1="11" x2="14" y2="17" />
-		</svg>
-	)
-}
-
-function EditIcon() {
-	return (
-		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-			<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-			<path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-		</svg>
-	)
-}
+import { IEdit, IPlus, ISearch, ITrash, IUsers } from './figmaIcons'
 
 export default function Usuarios() {
 	const [usuarios, setUsuarios] = useState<Usuario[]>([])
@@ -212,6 +183,13 @@ export default function Usuarios() {
 						Administra clientes normales y clientes especiales con beneficios de la plataforma.
 					</p>
 				</div>
+				<div className="admin-clients__hero-card">
+					<IUsers s={24} />
+					<div>
+						<strong>{usuarios.length}</strong>
+						<span>clientes registrados</span>
+					</div>
+				</div>
 			</header>
 
 			{error && (
@@ -239,8 +217,8 @@ export default function Usuarios() {
 				</article>
 			</div>
 
-			<label className="admin-employees__search">
-				<SearchIcon />
+			<label className="admin-clients__search">
+				<ISearch s={18} />
 				<input
 					type="search"
 					placeholder="Buscar por nombre, email o teléfono"
@@ -249,27 +227,19 @@ export default function Usuarios() {
 				/>
 			</label>
 
-			<div style={{ marginBottom: '16px' }}>
+			<div className="admin-clients__toolbar">
 				<button
 					type="button"
+					className="admin-clients__create-btn"
 					onClick={() => setShowCreateForm(!showCreateForm)}
-					style={{
-						padding: '10px 20px',
-						backgroundColor: '#3b82f6',
-						color: 'white',
-						border: 'none',
-						borderRadius: '6px',
-						cursor: 'pointer',
-						fontWeight: '600',
-						fontSize: '0.95rem',
-					}}
 				>
-					+ Crear nuevo cliente
+					<IPlus s={14} />
+					<span>{showCreateForm ? 'Cerrar formulario' : 'Crear nuevo cliente'}</span>
 				</button>
 			</div>
 
 			{showCreateForm && (
-				<div style={{
+				<div className="admin-clients__create-panel" style={{
 					background: '#eff6ff',
 					padding: '20px',
 					borderRadius: '8px',
@@ -486,15 +456,8 @@ export default function Usuarios() {
 											<span>{cliente.email}</span>
 											<span style={{ marginLeft: '10px', color: '#666' }}>Tel: {cliente.telefono || 'N/A'}</span>
 										</div>
-										<div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-											<span style={{ 
-												padding: '5px 10px',
-												backgroundColor: cliente.estado === 'ACTIVO' ? '#c8e6c9' : '#ffcdd2',
-												color: cliente.estado === 'ACTIVO' ? '#2e7d32' : '#c62828',
-												borderRadius: '4px',
-												fontSize: '0.85em',
-												fontWeight: '600'
-											}}>
+										<div>
+											<span className={`admin-clients__status ${cliente.estado === 'ACTIVO' ? 'admin-clients__status--active' : 'admin-clients__status--inactive'}`}>
 												{cliente.estado}
 											</span>
 										</div>
@@ -509,40 +472,20 @@ export default function Usuarios() {
 											<span>Monto Gastado</span>
 											<strong>S/ {(cliente.montoGastado || 0).toFixed(2)}</strong>
 										</div>
-										<div style={{ display: 'flex', gap: '8px' }}>
+										<div className="admin-clients__actions">
 											<button
+												className="admin-clients__action-btn admin-clients__action-btn--edit"
 												onClick={() => handleEdit(cliente)}
-												style={{
-													padding: '6px 12px',
-													backgroundColor: '#3b82f6',
-													color: 'white',
-													border: 'none',
-													borderRadius: '4px',
-													cursor: 'pointer',
-													fontSize: '0.85em',
-													display: 'flex',
-													alignItems: 'center',
-													gap: '4px',
-												}}
+												title="Editar"
 											>
-												<EditIcon /> Editar
+												<IEdit s={14} />
 											</button>
 											<button
+												className="admin-clients__action-btn admin-clients__action-btn--delete"
 												onClick={() => handleDeleteUsuario(cliente.id)}
-												style={{
-													padding: '6px 12px',
-													backgroundColor: '#ef4444',
-													color: 'white',
-													border: 'none',
-													borderRadius: '4px',
-													cursor: 'pointer',
-													fontSize: '0.85em',
-													display: 'flex',
-													alignItems: 'center',
-													gap: '4px',
-												}}
+												title="Eliminar"
 											>
-												<TrashIcon /> Eliminar
+												<ITrash s={14} />
 											</button>
 										</div>
 									</div>
@@ -649,15 +592,8 @@ export default function Usuarios() {
 											<span>{cliente.email}</span>
 											<span style={{ marginLeft: '10px', color: '#666' }}>Tel: {cliente.telefono || 'N/A'}</span>
 										</div>
-										<div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-											<span style={{ 
-												padding: '5px 10px',
-												backgroundColor: cliente.estado === 'ACTIVO' ? '#c8e6c9' : '#ffcdd2',
-												color: cliente.estado === 'ACTIVO' ? '#2e7d32' : '#c62828',
-												borderRadius: '4px',
-												fontSize: '0.85em',
-												fontWeight: '600'
-											}}>
+										<div>
+											<span className={`admin-clients__status ${cliente.estado === 'ACTIVO' ? 'admin-clients__status--active' : 'admin-clients__status--inactive'}`}>
 												{cliente.estado}
 											</span>
 										</div>
@@ -672,40 +608,20 @@ export default function Usuarios() {
 											<span>Monto Gastado</span>
 											<strong>S/ {(cliente.montoGastado || 0).toFixed(2)}</strong>
 										</div>
-										<div style={{ display: 'flex', gap: '8px' }}>
+										<div className="admin-clients__actions">
 											<button
+												className="admin-clients__action-btn admin-clients__action-btn--edit"
 												onClick={() => handleEdit(cliente)}
-												style={{
-													padding: '6px 12px',
-													backgroundColor: '#3b82f6',
-													color: 'white',
-													border: 'none',
-													borderRadius: '4px',
-													cursor: 'pointer',
-													fontSize: '0.85em',
-													display: 'flex',
-													alignItems: 'center',
-													gap: '4px',
-												}}
+												title="Editar"
 											>
-												<EditIcon /> Editar
+												<IEdit s={14} />
 											</button>
 											<button
+												className="admin-clients__action-btn admin-clients__action-btn--delete"
 												onClick={() => handleDeleteUsuario(cliente.id)}
-												style={{
-													padding: '6px 12px',
-													backgroundColor: '#ef4444',
-													color: 'white',
-													border: 'none',
-													borderRadius: '4px',
-													cursor: 'pointer',
-													fontSize: '0.85em',
-													display: 'flex',
-													alignItems: 'center',
-													gap: '4px',
-												}}
+												title="Eliminar"
 											>
-												<TrashIcon /> Eliminar
+												<ITrash s={14} />
 											</button>
 										</div>
 									</div>

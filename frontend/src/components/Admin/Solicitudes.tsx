@@ -3,30 +3,23 @@ import './Solicitudes.css'
 import { formatDate } from './adminData'
 import { UsuariosService } from '../../api'
 import type { Usuario } from '../../api'
+import { IAlert, ICheck, IX } from './figmaIcons'
 
 function CheckIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-      <polyline points="20 6 9 17 4 12" />
-    </svg>
+    <ICheck s={16} />
   )
 }
 
 function XIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-      <line x1="18" y1="6" x2="6" y2="18" />
-      <line x1="6" y1="6" x2="18" y2="18" />
-    </svg>
+    <IX s={16} />
   )
 }
 
 function ClockIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-      <circle cx="12" cy="12" r="10" />
-      <polyline points="12 6 12 12 16 14" />
-    </svg>
+    <IAlert s={22} />
   )
 }
 

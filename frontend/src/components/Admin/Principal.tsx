@@ -7,111 +7,35 @@ import InventarioGlobal from './Inventario_Global'
 import Otros from './Otros'
 import Solicitudes from './Solicitudes'
 import Usuarios from './Usuarios'
-import { UsuariosService, ProductosService } from '../../api'
-import type { Usuario, Producto } from '../../api'
+import { ProductosService, UsuariosService } from '../../api'
+import type { Producto, Usuario } from '../../api'
+import {
+	IAlert,
+	IBell,
+	IBox,
+	IClipboard,
+	IChevronDown,
+	IGrid,
+	ILeaf,
+	ILogOut,
+	IMapPin,
+	IMenu,
+	IPlus,
+	ITrendUp,
+	IUsers,
+	IDownload,
+	IWarehouse,
+} from './figmaIcons'
 
-function DashboardIcon() {
-	return (
-		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-			<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-			<polyline points="9 22 9 12 15 12 15 22" />
-		</svg>
-	)
+type AdminSection = 'dashboard' | 'productos' | 'empleados' | 'inventario' | 'solicitudes' | 'clientes' | 'otros'
+
+type AdminPrincipalProps = {
+	onLogout?: () => void
 }
 
-function ReportIcon() {
+function NavItem({ icon, label, badge, active, onClick }: { icon: ReactNode; label: string; badge?: string; active?: boolean; onClick?: () => void }) {
 	return (
-		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-			<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-			<polyline points="14 2 14 8 20 8" />
-			<line x1="12" y1="13" x2="12" y2="17" />
-			<line x1="8" y1="15" x2="8" y2="17" />
-			<line x1="16" y1="15" x2="16" y2="17" />
-		</svg>
-	)
-}
-
-function InventoryIcon() {
-	return (
-		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-			<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-			<polyline points="3.27 6.96 12 12.01 20.73 6.96" />
-			<line x1="12" y1="22.08" x2="12" y2="12" />
-		</svg>
-	)
-}
-
-function UserIcon() {
-	return (
-		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-			<path d="M20 21a8.8 8.8 0 0 0-16 0" />
-			<circle cx="12" cy="8.5" r="3.5" />
-		</svg>
-	)
-}
-
-function BellIcon() {
-	return (
-		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-			<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
-			<path d="M13.73 21a2 2 0 0 1-3.46 0" />
-		</svg>
-	)
-}
-
-function MenuIcon() {
-	return (
-		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-			<line x1="4" y1="6" x2="20" y2="6" />
-			<line x1="4" y1="12" x2="20" y2="12" />
-			<line x1="4" y1="18" x2="20" y2="18" />
-		</svg>
-	)
-}
-
-function FertilizerBagIcon() {
-	return (
-		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-			<path d="M6 21h12a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-1v-3a5 5 0 0 0-10 0v3H6a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1z" />
-			<path d="M8 10V7a4 4 0 0 1 8 0v3" />
-			<path d="M9 15h6" />
-			<path d="M9 18h6" />
-		</svg>
-	)
-}
-
-function ChevronDownIcon() {
-	return (
-		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-			<polyline points="6 9 12 15 18 9" />
-		</svg>
-	)
-}
-
-function MetricCard({ icon, label, value, change, trend, color }: { icon: ReactNode; label: string; value: number; change: string; trend?: 'up' | 'down'; color?: string }) {
-	return (
-		<div className={`admin-metric-card ${color ? `admin-metric-card--${color}` : ''} ${trend ? `admin-metric-card--${trend}` : ''}`}>
-			<div className="admin-metric-card__icon">{icon}</div>
-			<div className="admin-metric-card__details">
-				<p className="admin-metric-card__label">{label}</p>
-				<p className="admin-metric-card__value">{value}</p>
-				<p className="admin-metric-card__change">{change}</p>
-			</div>
-		</div>
-	)
-}
-
-interface NavItemProps {
-	icon: ReactNode
-	label: string
-	badge?: string
-	active?: boolean
-	onClick?: () => void
-}
-
-function NavItem({ icon, label, badge, active, onClick }: NavItemProps) {
-	return (
-			<li className={`admin-nav__item ${active ? 'admin-nav__item--active' : ''}`}>
+		<li className={`admin-nav__item ${active ? 'admin-nav__item--active' : ''}`}>
 			<button type="button" className="admin-nav__link admin-nav__link--button" onClick={onClick}>
 				<span className="admin-nav__icon">{icon}</span>
 				<span className="admin-nav__label">{label}</span>
@@ -121,9 +45,39 @@ function NavItem({ icon, label, badge, active, onClick }: NavItemProps) {
 	)
 }
 
-// Main Admin Component
-export default function AdminPrincipal() {
-	const [section, setSection] = useState<'dashboard' | 'productos' | 'empleados' | 'inventario' | 'solicitudes' | 'clientes' | 'otros'>('dashboard')
+function MetricCard({ icon, label, value, change, trend, color }: { icon: ReactNode; label: string; value: number; change: string; trend?: 'up' | 'down'; color?: string }) {
+	return (
+		<div className={`admin-metric-card card border-0 shadow-sm ${color ? `admin-metric-card--${color}` : ''}`}>
+			<div className="admin-metric-card__icon">{icon}</div>
+			<div className="admin-metric-card__details">
+				<p className="admin-metric-card__label">{label}</p>
+				<p className="admin-metric-card__value">{value}</p>
+				<p className={`admin-metric-card__change ${trend ? `admin-metric-card__change--${trend}` : ''}`}>{change}</p>
+			</div>
+		</div>
+	)
+}
+
+const sectionTitles: Record<AdminSection, { title: string; subtitle: string }> = {
+	dashboard: { title: 'Dashboard', subtitle: 'Vista general con indicadores, accesos rápidos y alertas operativas.' },
+	empleados: { title: 'Empleados', subtitle: 'Lista y administración de personal con acciones de mantenimiento.' },
+	inventario: { title: 'Inventario global', subtitle: 'Stock, alertas y movimientos para mantener el catálogo controlado.' },
+	solicitudes: { title: 'Solicitudes', subtitle: 'Aprobación de usuarios inactivos y registro de nuevas solicitudes.' },
+	clientes: { title: 'Usuarios', subtitle: 'Gestión de clientes y cuentas del sistema.' },
+	otros: { title: 'Zonas y almacenes', subtitle: 'Configuración administrativa de ubicación y depósitos.' },
+	productos: { title: 'Productos', subtitle: 'Alta, edición y control del catálogo de productos.' },
+}
+
+function getCategoriaNombre(product: Producto): string {
+	if (typeof product.categoria === 'string') {
+		return product.categoria
+	}
+
+	return product.categoria?.nombre ?? 'Sin categoría'
+}
+
+export default function AdminPrincipal({ onLogout }: AdminPrincipalProps) {
+	const [section, setSection] = useState<AdminSection>('dashboard')
 	const [usuarios, setUsuarios] = useState<Usuario[]>([])
 	const [productos, setProductos] = useState<Producto[]>([])
 	const [pendingRequestsCount, setPendingRequestsCount] = useState(0)
@@ -141,9 +95,7 @@ export default function AdminPrincipal() {
 
 			setUsuarios(usuariosData || [])
 			setProductos(productosData || [])
-			setPendingRequestsCount(
-				(inactivosData || []).filter((user) => user.rol === 'EMPLEADO').length,
-			)
+			setPendingRequestsCount((inactivosData || []).filter((user) => user.rol === 'EMPLEADO').length)
 			setError(null)
 		} catch (err) {
 			setError(err instanceof Error ? err.message : 'Error cargando datos')
@@ -157,109 +109,177 @@ export default function AdminPrincipal() {
 		loadData()
 	}, [])
 
-	const sectionTitles = {
-		dashboard: {
-			title: 'Dashboard General',
-			subtitle: 'Resumen operativo de ventas, inventario, solicitudes y clientes con beneficios.',
-		},
-		empleados: {
-			title: 'Empleados',
-			subtitle: 'Lista completa de empleados y eliminación de registros internos.',
-		},
-		inventario: {
-			title: 'Inventario global',
-			subtitle: 'Cantidad total, disponible y alertas de stock por producto o categoría.',
-		},
-		solicitudes: {
-			title: 'Solicitudes',
-			subtitle: 'Peticiones de registro de empleados pendientes de aprobación.',
-		},
-		clientes: {
-			title: 'Usuarios',
-			subtitle: 'Administra usuarios clientes en este panel.',
-		},
-		otros: {
-			title: 'Zonas y almacenes',
-			subtitle: 'Gestiona zonas y almacenes administrativos desde un solo lugar.',
-		},
-		productos: {
-			title: 'Productos',
-			subtitle: 'Crea y administra los productos disponibles en el catálogo.',
-		},
-	} as const
-
 	const totalUsers = usuarios.length
 	const totalProducts = productos.length
 	const activeEmployees = usuarios.filter((employee) => employee.rol === 'EMPLEADO' && employee.estado === 'ACTIVO').length
-	const lowStockItems = productos.filter((p) => (p.stock ?? 0) < 10).length
+	const lowStockItems = productos.filter((product) => Number(product.stock ?? 0) < 10).length
+	const criticalProducts = productos.filter((product) => Number(product.stock ?? 0) < 10).slice(0, 3)
 	const pendingRequests = pendingRequestsCount
 
-	const renderSectionContent = () => {
-		switch (section) {
-			case 'empleados':
-				return <Empleados />
-			case 'productos':
-				return <CrearProducto onCreated={loadData} />
-			case 'otros':
-				return <Otros />
-			case 'inventario':
-				return <InventarioGlobal />
-			case 'solicitudes':
-				return <Solicitudes />
-			case 'clientes':
-				return <Usuarios />
-			default:
-				if (loading) {
-					return <p style={{ padding: '20px', textAlign: 'center' }}>Cargando dashboard...</p>
-				}
-				if (error) {
-					return <p style={{ padding: '20px', textAlign: 'center', color: 'red' }}>Error: {error}</p>
-				}
-				return (
-					<section className="admin-metrics">
-						<MetricCard
-							icon={<UserIcon />}
-							label="Usuarios totales"
-							value={totalUsers}
-							change="Incluye clientes, empleados y admins"
-							trend="up"
-							color="blue"
-						/>
-						<MetricCard
-							icon={<InventoryIcon />}
-							label="Productos totales"
-							value={totalProducts}
-							change="Ítems listados en el inventario"
-							trend="up"
-							color="green"
-						/>
-						<MetricCard
-							icon={<ReportIcon />}
-							label="Empleados activos"
-							value={activeEmployees}
-							change="Registros con estado ACTIVO"
-							trend="up"
-							color="purple"
-						/>
-						<MetricCard
-							icon={<BellIcon />}
-							label="Solicitudes pendientes"
-							value={pendingRequests}
-							change="Empleados INACTIVOS a revisar"
-							trend="up"
-							color="orange"
-						/>
-						<MetricCard
-							icon={<DashboardIcon />}
-							label="Productos con alerta"
-							value={lowStockItems}
-							change="Stock menor a 10 unidades"
-							trend="up"
-							color="red"
-						/>
-					</section>
-				)
-		}
+	const activityFeed = [
+		{ label: 'Nuevo cliente registrado', value: `${totalUsers} cuentas activas`, time: 'Hace unos minutos', icon: 'person-plus' },
+		{ label: 'Solicitudes pendientes', value: `${pendingRequests} registros inactivos`, time: 'En revisión', icon: 'clipboard-check' },
+		{ label: 'Productos con alerta', value: `${lowStockItems} ítems por revisar`, time: 'Actualizado ahora', icon: 'exclamation-triangle' },
+	]
+
+	const dashboard = (
+		<div className="admin-dashboard-home">
+			<section className="admin-hero card border-0 shadow-sm">
+				<div className="admin-hero__copy">
+					<p className="admin-hero__eyebrow">Control center</p>
+					<h2>Operación general del admin</h2>
+					<p>Accede a métricas, alertas y módulos de gestión desde una sola vista. La navegación conserva la lógica actual y solo cambia la capa visual.</p>
+					<div className="admin-hero__actions">
+						<button type="button" className="btn btn-success btn-sm rounded-pill" onClick={() => setSection('productos')}>
+							<IPlus s={14} />
+							<span className="ms-2">Nuevo producto</span>
+						</button>
+						<button type="button" className="btn btn-outline-success btn-sm rounded-pill" onClick={() => setSection('solicitudes')}>
+							<IClipboard s={14} />
+							<span className="ms-2">Ver solicitudes</span>
+						</button>
+					</div>
+				</div>
+				<div className="admin-hero__status">
+					<div className="admin-hero__status-card">
+						<span>Periodo activo</span>
+						<strong>Este mes</strong>
+					</div>
+					<div className="admin-hero__status-card admin-hero__status-card--accent">
+						<span>Solicitudes</span>
+						<strong>{pendingRequests}</strong>
+					</div>
+				</div>
+			</section>
+
+			<section className="admin-metrics">
+				<MetricCard icon={<IUsers s={20} />} label="Usuarios totales" value={totalUsers} change="Incluye clientes, empleados y administradores" trend="up" color="blue" />
+				<MetricCard icon={<IBox s={20} />} label="Productos totales" value={totalProducts} change="Inventario visible para el panel" trend="up" color="green" />
+				<MetricCard icon={<IUsers s={20} />} label="Empleados activos" value={activeEmployees} change="Registros con estado ACTIVO" trend="up" color="purple" />
+				<MetricCard icon={<IClipboard s={20} />} label="Solicitudes pendientes" value={pendingRequests} change="Empleados inactivos por revisar" trend="up" color="orange" />
+				<MetricCard icon={<IAlert s={20} />} label="Productos con alerta" value={lowStockItems} change="Stock menor a 10 unidades" trend="down" color="red" />
+			</section>
+
+			<section className="admin-panels">
+				<div className="admin-panel card border-0 shadow-sm">
+					<div className="admin-panel__header">
+						<div>
+							<p className="admin-panel__eyebrow">Actividad reciente</p>
+							<h3>Señales operativas</h3>
+						</div>
+						<button type="button" className="btn btn-outline-secondary btn-sm rounded-pill" onClick={() => setSection('inventario')}>
+							<IWarehouse s={14} />
+							<span className="ms-2">Abrir inventario</span>
+						</button>
+					</div>
+					<div className="admin-activity-list">
+						{activityFeed.map((item) => (
+							<article key={item.label} className="admin-activity-item">
+								<span className="admin-activity-item__icon"><i className={`bi bi-${item.icon}`} aria-hidden="true" /></span>
+								<div>
+									<strong>{item.label}</strong>
+									<p>{item.value}</p>
+								</div>
+								<small>{item.time}</small>
+							</article>
+						))}
+					</div>
+				</div>
+
+				<div className="admin-panel card border-0 shadow-sm">
+					<div className="admin-panel__header">
+						<div>
+							<p className="admin-panel__eyebrow">Accesos rápidos</p>
+							<h3>Módulos principales</h3>
+						</div>
+					</div>
+					<div className="admin-quick-grid">
+						{[
+							{ label: 'Usuarios', icon: <IUsers s={18} />, section: 'clientes' as const },
+							{ label: 'Solicitudes', icon: <IClipboard s={18} />, section: 'solicitudes' as const },
+							{ label: 'Inventario', icon: <IBox s={18} />, section: 'inventario' as const },
+							{ label: 'Empleados', icon: <IUsers s={18} />, section: 'empleados' as const },
+						].map((shortcut) => (
+							<button key={shortcut.label} type="button" className="admin-quick-card" onClick={() => setSection(shortcut.section)}>
+								<span className="admin-quick-card__icon">{shortcut.icon}</span>
+								<strong>{shortcut.label}</strong>
+							</button>
+						))}
+					</div>
+				</div>
+
+				<div className="admin-panel card border-0 shadow-sm admin-panel--wide">
+					<div className="admin-panel__header">
+						<div>
+							<p className="admin-panel__eyebrow">Alertas de stock</p>
+							<h3>Productos por revisar</h3>
+						</div>
+						<span className="badge text-bg-warning rounded-pill">{lowStockItems} alertas</span>
+					</div>
+					{criticalProducts.length > 0 ? (
+						<div className="admin-alert-list">
+							{criticalProducts.map((product) => (
+								<div key={product.id} className="admin-alert-item">
+									<div>
+										<strong>{product.nombre ?? 'Producto sin nombre'}</strong>
+										<p>{getCategoriaNombre(product)}</p>
+									</div>
+									<span>{Number(product.stock ?? 0)} uds.</span>
+								</div>
+							))}
+						</div>
+					) : (
+						<div className="alert alert-light border mb-0">No hay alertas críticas por ahora.</div>
+					)}
+				</div>
+
+				<div className="admin-panel card border-0 shadow-sm admin-panel--compact">
+					<div className="admin-panel__header">
+						<div>
+							<p className="admin-panel__eyebrow">Resumen del periodo</p>
+							<h3>Actividad consolidada</h3>
+						</div>
+					</div>
+					<div className="admin-summary-stack">
+						<div className="admin-summary-chip admin-summary-chip--green">
+							<IBox s={18} />
+							<div>
+								<strong>{totalProducts}</strong>
+								<span>productos</span>
+							</div>
+						</div>
+						<div className="admin-summary-chip admin-summary-chip--blue">
+							<IUsers s={18} />
+							<div>
+								<strong>{totalUsers}</strong>
+								<span>usuarios</span>
+							</div>
+						</div>
+						<div className="admin-summary-chip admin-summary-chip--purple">
+							<ITrendUp s={18} />
+							<div>
+								<strong>{activeEmployees}</strong>
+								<span>empleados</span>
+							</div>
+						</div>
+					</div>
+				</div>
+			</section>
+		</div>
+	)
+
+	const navItems = {
+		principal: [
+			{ icon: <IGrid s={18} />, label: 'Dashboard', section: 'dashboard' as const },
+			{ icon: <IClipboard s={18} />, label: 'Solicitudes', badge: String(pendingRequests), section: 'solicitudes' as const },
+		],
+		gestion: [
+			{ icon: <IUsers s={18} />, label: 'Usuarios', badge: String(totalUsers), section: 'clientes' as const },
+			{ icon: <IBox s={18} />, label: 'Productos', badge: String(totalProducts), section: 'productos' as const },
+			{ icon: <IMapPin s={18} />, label: 'Zonas y almacenes', section: 'otros' as const },
+			{ icon: <IUsers s={18} />, label: 'Empleados', badge: String(activeEmployees), section: 'empleados' as const },
+			{ icon: <IWarehouse s={18} />, label: 'Inventario global', badge: String(totalProducts), section: 'inventario' as const },
+		],
 	}
 
 	return (
@@ -267,73 +287,109 @@ export default function AdminPrincipal() {
 			<aside className="admin-sidebar">
 				<div className="admin-sidebar__header">
 					<div className="admin-sidebar__logo">
-						<div className="admin-sidebar__avatar">AG</div>
+						<div className="admin-sidebar__avatar bg-success-subtle text-success-emphasis">
+							<ILeaf s={18} />
+						</div>
 						<div>
-							<p className="admin-sidebar__name">Admin General</p>
-							<p className="admin-sidebar__role">Administrador</p>
+							<p className="admin-sidebar__name">Kendall Admin</p>
+							<p className="admin-sidebar__role">Panel administrativo</p>
 						</div>
 					</div>
-					<button className="admin-sidebar__toggle" aria-label="Toggle sidebar">
-						<MenuIcon />
+					<button className="admin-sidebar__toggle" type="button" aria-label="Alternar navegación">
+						<IMenu s={20} />
 					</button>
 				</div>
 
 				<nav className="admin-nav">
 					<div className="admin-nav__section">
-						<p className="admin-nav__title">PRINCIPAL</p>
+						<p className="admin-nav__title">Principal</p>
 						<ul className="admin-nav__list">
-							<NavItem icon={<DashboardIcon />} label="Dashboard" active={section === 'dashboard'} onClick={() => setSection('dashboard')} />
-						<NavItem icon={<ReportIcon />} label="Solicitudes" badge={pendingRequests.toString()} active={section === 'solicitudes'} onClick={() => setSection('solicitudes')} />
+							{navItems.principal.map((item) => (
+								<NavItem key={item.label} icon={item.icon} label={item.label} badge={item.badge} active={section === item.section} onClick={() => setSection(item.section)} />
+							))}
 						</ul>
 					</div>
 
 					<div className="admin-nav__section">
-						<p className="admin-nav__title">GESTIÓN</p>
+						<p className="admin-nav__title">Gestión</p>
 						<ul className="admin-nav__list">
-<NavItem icon={<UserIcon />} label="Usuarios" badge={totalUsers.toString()} active={section === 'clientes'} onClick={() => setSection('clientes')} />
-				<NavItem icon={<FertilizerBagIcon />} label="Productos" badge={totalProducts.toString()} active={section === 'productos'} onClick={() => setSection('productos')} />					<NavItem icon={<InventoryIcon />} label="Zonas y almacenes" active={section === 'otros'} onClick={() => setSection('otros')} />				<NavItem icon={<DashboardIcon />} label="Empleados" badge={activeEmployees.toString()} active={section === 'empleados'} onClick={() => setSection('empleados')} />
-							<NavItem icon={<InventoryIcon />} label="Inventario global" badge={totalProducts.toString()} active={section === 'inventario'} onClick={() => setSection('inventario')} />
+							{navItems.gestion.map((item) => (
+								<NavItem key={item.label} icon={item.icon} label={item.label} badge={item.badge} active={section === item.section} onClick={() => setSection(item.section)} />
+							))}
 						</ul>
 					</div>
 				</nav>
 
 				<div className="admin-sidebar__footer">
 					<p>KENDALL</p>
-					<p>CRM</p>
+					<p>ERP / CRM</p>
+					{onLogout && (
+						<button
+							type="button"
+							className="btn btn-outline-light btn-sm rounded-pill admin-sidebar__logout"
+							onClick={() => {
+								if (confirm('¿Deseas cerrar sesión?')) {
+									onLogout()
+								}
+							}}
+						>
+							<ILogOut s={14} />
+							<span>Cerrar sesión</span>
+						</button>
+					)}
 				</div>
 			</aside>
 
 			<main className="admin-main">
-				{/* Header */}
 				<header className="admin-header">
 					<div className="admin-header__left">
+						<nav className="admin-breadcrumb" aria-label="breadcrumb">
+							<span>Inicio</span>
+							<span>{sectionTitles[section].title}</span>
+						</nav>
 						<h1>{sectionTitles[section].title}</h1>
 						<p>{sectionTitles[section].subtitle}</p>
 					</div>
-					<div className="admin-header__center">
-						<nav className="admin-breadcrumb">
-							<a href="#">Admin</a>
-							<a href="#">{sectionTitles[section].title}</a>
-						</nav>
-					</div>
+
 					<div className="admin-header__right">
-						<button className="admin-header__btn admin-header__btn--date">
-							1 may — 21 may 2025
+						<select className="form-select form-select-sm admin-header__select">
+							<option>Este mes</option>
+							<option>Últimos 30 días</option>
+							<option>Este año</option>
+						</select>
+						<button type="button" className="btn btn-success admin-header__btn admin-header__btn--export">
+							<IDownload s={15} />
+							<span className="ms-2">Exportar reporte</span>
 						</button>
-						<button className="admin-header__btn admin-header__btn--export">
-							📥 Exportar reporte
-						</button>
-						<button className="admin-header__notification" aria-label="Notifications">
-							<BellIcon />
+						<button type="button" className="admin-header__notification btn btn-light border" aria-label="Notificaciones">
+							<IBell s={18} />
 							<span className="admin-header__badge">1</span>
 						</button>
-						<button className="admin-header__profile">
-							<div className="admin-header__avatar">AG</div>
-							<ChevronDownIcon />
+						<button type="button" className="admin-header__profile">
+							<div className="admin-header__avatar bg-success-subtle text-success-emphasis">SA</div>
+							<div className="admin-header__profile-text">
+								<strong>Superadmin</strong>
+								<small>Administrador</small>
+							</div>
+							<IChevronDown s={14} />
 						</button>
 					</div>
 				</header>
-				<div className="admin-content">{renderSectionContent()}</div>
+
+				<div className="admin-content">
+					{section === 'dashboard' ? (
+						loading ? <div className="alert alert-light border shadow-sm mb-0">Cargando dashboard...</div> : error ? <div className="alert alert-danger mb-0">Error: {error}</div> : dashboard
+					) : (
+						<>
+							{section === 'empleados' && <Empleados />}
+							{section === 'productos' && <CrearProducto onCreated={loadData} />}
+							{section === 'otros' && <Otros />}
+							{section === 'inventario' && <InventarioGlobal />}
+							{section === 'solicitudes' && <Solicitudes />}
+							{section === 'clientes' && <Usuarios />}
+						</>
+					)}
+				</div>
 			</main>
 		</div>
 	)

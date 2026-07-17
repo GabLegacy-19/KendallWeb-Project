@@ -102,12 +102,19 @@
 .admin-requests__action {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   border: none;
   border-radius: 9999px;
   padding: 10px 18px;
   cursor: pointer;
   font-weight: 700;
+}
+
+.admin-requests__action svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.2;
 }
 
 .admin-requests__action--send {
@@ -118,4 +125,47 @@
 .admin-requests__action--receive {
   background: #ef4444;
   color: white;
+}
+
+.admin-requests {
+  padding: 0;
+  background: transparent;
+  color: #173322;
+}
+
+.admin-requests__hero {
+  padding: 26px;
+  border-radius: 26px;
+  background: linear-gradient(135deg, rgba(12, 86, 43, 0.96) 0%, rgba(16, 185, 129, 0.78) 100%);
+  color: #f8fff9;
+  box-shadow: 0 18px 40px rgba(16, 24, 40, 0.12);
+}
+
+.admin-requests__hero p,
+.admin-requests__hero-card span,
+.admin-requests__summary span,
+.admin-requests__category,
+.admin-requests__meta span {
+  color: #647a6e;
+}
+
+.admin-requests__summary article,
+.admin-requests__hero-card,
+.admin-requests__card {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  box-shadow: 0 16px 34px rgba(16, 24, 40, 0.06);
+}
+
+.admin-requests__badge--pending {
+  background: #fef3c7;
+  color: #a16207;
+}
+
+.admin-requests__action--send {
+  background: linear-gradient(135deg, #16a34a, #0f7a39);
+}
+
+.admin-requests__action--receive {
+  background: #dc2626;
 }

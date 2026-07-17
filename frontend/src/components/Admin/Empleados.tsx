@@ -5,45 +5,7 @@ import { UsuariosService } from '../../api'
 import { AdministracionService } from '../../api/administracion'
 import type { Usuario, CrearUsuarioPayload } from '../../api'
 import type { Role, Zona } from '../../api/administracion'
-
-function EmployeeIcon() {
-	return (
-		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-			<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-			<circle cx="12" cy="7" r="4" />
-		</svg>
-	)
-}
-
-function TrashIcon() {
-	return (
-		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-			<polyline points="3 6 5 6 21 6" />
-			<path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
-			<path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-			<line x1="10" y1="11" x2="10" y2="17" />
-			<line x1="14" y1="11" x2="14" y2="17" />
-		</svg>
-	)
-}
-
-function EditIcon() {
-	return (
-		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-			<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-			<path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-		</svg>
-	)
-}
-
-function SearchIcon() {
-	return (
-		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-			<circle cx="11" cy="11" r="7" />
-			<path d="M21 21l-4.3-4.3" />
-		</svg>
-	)
-}
+import { IEdit, IPlus, ISearch, ITrash, IUsers } from './figmaIcons'
 
 const employeeInitials = (name: string) =>
 	name
@@ -239,7 +201,7 @@ export default function Empleados() {
 					</p>
 				</div>
 				<div className="admin-employees__hero-card">
-					<EmployeeIcon />
+					<IUsers s={24} />
 					<div>
 						<strong>{employeeList.length}</strong>
 						<span>personal total</span>
@@ -267,7 +229,7 @@ export default function Empleados() {
 			</div>
 
 			<label className="admin-employees__search">
-				<SearchIcon />
+				<ISearch s={18} />
 				<input
 					type="search"
 					placeholder="Buscar por nombre, email o rol"
@@ -276,22 +238,14 @@ export default function Empleados() {
 				/>
 			</label>
 
-			<div style={{ marginBottom: '16px' }}>
+			<div className="admin-employees__toolbar">
 				<button
 					type="button"
+					className="admin-employees__create-btn"
 					onClick={() => setShowCreateForm(!showCreateForm)}
-					style={{
-						padding: '10px 20px',
-						backgroundColor: '#10b981',
-						color: 'white',
-						border: 'none',
-						borderRadius: '6px',
-						cursor: 'pointer',
-						fontWeight: '600',
-						fontSize: '0.95rem',
-					}}
 				>
-					+ Crear nuevo usuario
+					<IPlus s={14} />
+					<span>{showCreateForm ? 'Cerrar formulario' : 'Crear nuevo usuario'}</span>
 				</button>
 			</div>
 
@@ -415,20 +369,21 @@ export default function Empleados() {
 				</div>
 			)}
 
-			<table className="admin-employees__table">
-				<thead>
-					<tr>
-						<th>Persona</th>
-						<th>Email</th>
-						<th>Rol</th>
-						<th>Teléfono</th>
-						<th>Estado</th>
-						<th>Registrado</th>
-						<th>Acciones</th>
-					</tr>
-				</thead>
-				<tbody>
-					{filteredEmployees.map((employee) =>
+			<div className="admin-employees__table-wrap">
+				<table className="admin-employees__table">
+					<thead>
+						<tr>
+							<th>Persona</th>
+							<th>Email</th>
+							<th>Rol</th>
+							<th>Teléfono</th>
+							<th>Estado</th>
+							<th>Registrado</th>
+							<th>Acciones</th>
+						</tr>
+					</thead>
+					<tbody>
+						{filteredEmployees.map((employee) =>
 						editingId === employee.id && editForm ? (
 							<tr key={employee.id} style={{ background: '#fffbf0' }}>
 								<td colSpan={7} style={{ padding: '15px' }}>
@@ -546,76 +501,43 @@ export default function Empleados() {
 								</td>
 								<td>{employee.email}</td>
 								<td>
-									<span style={{
-										padding: '4px 8px',
-										borderRadius: '4px',
-										fontSize: '0.85rem',
-										fontWeight: '600',
-										background: employee.rol === 'ADMIN' ? '#dbeafe' : '#fce7f3',
-										color: employee.rol === 'ADMIN' ? '#0c4a6e' : '#831843',
-									}}>
+									<span className={`admin-employees__pill ${employee.rol === 'ADMIN' ? 'admin-employees__pill--admin' : 'admin-employees__pill--employee'}`}>
 										{employee.rol}
 									</span>
 								</td>
 								<td>{employee.telefono || '-'}</td>
 								<td>
-									<span style={{
-										padding: '4px 8px',
-										borderRadius: '4px',
-										fontSize: '0.85rem',
-										fontWeight: '600',
-										background: employee.estado === 'ACTIVO' ? '#dcfce7' : employee.estado === 'INACTIVO' ? '#fecaca' : '#fee2e2',
-										color: employee.estado === 'ACTIVO' ? '#16a34a' : employee.estado === 'INACTIVO' ? '#dc2626' : '#991b1b',
-									}}>
+									<span className={`admin-employees__pill ${employee.estado === 'ACTIVO' ? 'admin-employees__pill--active' : 'admin-employees__pill--inactive'}`}>
 										{employee.estado}
 									</span>
 								</td>
 								<td>{formatDate(employee.creadoEn || new Date().toISOString())}</td>
 								<td>
-									<div style={{ display: 'flex', gap: '6px' }}>
+									<div className="admin-employees__actions">
 										<button
 											type="button"
+											className="admin-employees__action-btn admin-employees__action-btn--edit"
+											title="Editar"
 											onClick={() => handleEdit(employee)}
-											style={{
-												padding: '4px 8px',
-												backgroundColor: '#3b82f6',
-												color: 'white',
-												border: 'none',
-												borderRadius: '4px',
-												cursor: 'pointer',
-												fontSize: '0.8em',
-												display: 'flex',
-												alignItems: 'center',
-												gap: '3px',
-											}}
 										>
-											<EditIcon /> Editar
+											<IEdit s={14} />
 										</button>
 										<button
 											type="button"
+											className="admin-employees__action-btn admin-employees__action-btn--delete"
+											title="Eliminar"
 											onClick={() => handleDelete(employee.id)}
-											style={{
-												padding: '4px 8px',
-												backgroundColor: '#ef4444',
-												color: 'white',
-												border: 'none',
-												borderRadius: '4px',
-												cursor: 'pointer',
-												fontSize: '0.8em',
-												display: 'flex',
-												alignItems: 'center',
-												gap: '3px',
-											}}
 										>
-											<TrashIcon /> Eliminar
+											<ITrash s={14} />
 										</button>
 									</div>
 								</td>
 							</tr>
 						)
-					)}
-				</tbody>
-			</table>
+						)}
+					</tbody>
+				</table>
+			</div>
 		</section>
 	)
 }
