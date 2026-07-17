@@ -1,11 +1,25 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AdministracionService, ProductosService } from '../../api'
-import type { Categoria, Producto, Almacen } from '../../api'
+import type { Almacen, Categoria, Producto } from '../../api'
+import { formatCurrencyWithDecimals } from './adminData'
+import { IAlert, IBox, ICheck, IClipboard, IEdit, IGrid, IPlus, ISearch, ITrash, IX } from './figmaIcons'
 import './CrearProducto.css'
 
 interface CrearProductoProps {
   onCreated?: () => void
 }
+
+type PanelMode = 'closed' | 'new' | 'edit'
+type ViewMode = 'table' | 'grid'
+
+type ZonaOption = {
+  id: number
+  nombre: string
+  descripcion?: string
+  activo?: boolean
+}
+
+const PER_PAGE = 6
 
 function getAlmacenZonaId(almacen: Almacen): number | undefined {
   if (typeof almacen.zonaId === 'number') {
@@ -24,6 +38,70 @@ function getAlmacenZonaId(almacen: Almacen): number | undefined {
   return undefined
 }
 
+function getCategoriaNombre(producto: Producto): string {
+  if (typeof producto.categoria === 'string') {
+    return producto.categoria
+  }
+
+  return producto.categoria?.nombre || 'Sin categoría'
+}
+
+function getProductCode(producto: Producto, index: number): string {
+  const seed = Number(producto.id) || index + 1
+  return `PRD-${String(seed).padStart(3, '0')}`
+}
+
+function getProductImage(producto: Producto): string {
+  return producto.imagen || producto.imagenUrl || 'https://via.placeholder.com/96x96?text=IMG'
+}
+
+function getDiscountPercent(producto: Producto): number {
+  return Number(producto.descuentoPorcentaje ?? producto.descuento ?? 0)
+}
+
+function getDiscountedPrice(producto: Producto): number {
+  const discount = getDiscountPercent(producto)
+  if (!discount) {
+    return Number(producto.precio || 0)
+  }
+  return Number(producto.precio || 0) * (1 - discount / 100)
+}
+
+function getStockState(producto: Producto): 'out' | 'low' | 'ok' {
+  const stock = Number(producto.stock || 0)
+  const min = Number(producto.stockMinimo || 0)
+  if (stock <= 0) {
+    return 'out'
+  }
+  if (stock <= min) {
+    return 'low'
+  }
+  return 'ok'
+}
+
+function getStockProgress(producto: Producto): number {
+  const stock = Number(producto.stock || 0)
+  const min = Math.max(Number(producto.stockMinimo || 1), 1)
+  return Math.min(100, Math.round((stock / (min * 3)) * 100))
+}
+
+function resolveZonaIdFromProducto(producto: Producto, almacenesById: Map<number, Almacen>): number | undefined {
+  if (typeof producto.zonaId === 'number') {
+    return producto.zonaId
+  }
+
+  if (typeof producto.almacenId !== 'number') {
+    return undefined
+  }
+
+  const almacen = almacenesById.get(producto.almacenId)
+  if (!almacen) {
+    return undefined
+  }
+
+  return getAlmacenZonaId(almacen)
+}
+
 export default function CrearProducto({ onCreated }: CrearProductoProps) {
   const [nombre, setNombre] = useState('')
   const [marca, setMarca] = useState('')
@@ -39,57 +117,48 @@ export default function CrearProducto({ onCreated }: CrearProductoProps) {
   const [categoriaId, setCategoriaId] = useState<number | undefined>(undefined)
   const [imagenFile, setImagenFile] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
+
   const [categorias, setCategorias] = useState<Categoria[]>([])
   const [productos, setProductos] = useState<Producto[]>([])
-  const [zonas, setZonas] = useState<{ id: number; nombre: string; descripcion?: string; activo?: boolean }[]>([])
+  const [zonas, setZonas] = useState<ZonaOption[]>([])
   const [almacenes, setAlmacenes] = useState<Almacen[]>([])
+
   const [filterCategoryId, setFilterCategoryId] = useState<number | 'all'>('all')
+  const [filterStatus, setFilterStatus] = useState<'all' | 'activo' | 'inactivo'>('all')
+  const [filterZonaId, setFilterZonaId] = useState<number | 'all'>('all')
   const [filterTerm, setFilterTerm] = useState('')
+  const [viewMode, setViewMode] = useState<ViewMode>('table')
+  const [page, setPage] = useState(1)
+
   const [editingProducto, setEditingProducto] = useState<Producto | null>(null)
+  const [panelMode, setPanelMode] = useState<PanelMode>('closed')
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    async function loadCategorias() {
+    async function loadInitialData() {
       try {
-        const data = await ProductosService.getCategorias()
-        setCategorias(data || [])
-        setCategoriaId((prev) => prev ?? data?.[0]?.id)
-      } catch (err) {
-        console.error('Error cargando categorías:', err)
-      }
-    }
-
-    async function loadProductos() {
-      try {
-        const data = await ProductosService.getProductos()
-        setProductos(data || [])
-      } catch (err) {
-        console.error('Error cargando productos:', err)
-      }
-    }
-
-    async function loadCatalogAdminData() {
-      try {
-        const [zonasData, almacenesData] = await Promise.all([
+        const [categoriasData, productosData, zonasData, almacenesData] = await Promise.all([
+          ProductosService.getCategorias(),
+          ProductosService.getProductos(),
           AdministracionService.getZonas(),
           AdministracionService.getAlmacenes(),
         ])
-        const zonasList = zonasData || []
-        const almacenesList = almacenesData || []
 
-        setZonas(zonasList)
-        setAlmacenes(almacenesList)
-        setZonaId((prev) => prev ?? zonasList[0]?.id)
+        setCategorias(categoriasData || [])
+        setProductos(productosData || [])
+        setZonas(zonasData || [])
+        setAlmacenes(almacenesData || [])
+
+        setCategoriaId((prev) => prev ?? categoriasData?.[0]?.id)
+        setZonaId((prev) => prev ?? zonasData?.[0]?.id)
       } catch (err) {
-        console.error('Error cargando zonas y almacenes:', err)
+        setError(err instanceof Error ? err.message : 'No se pudo cargar el catálogo de productos.')
       }
     }
 
-    loadCategorias()
-    loadProductos()
-    loadCatalogAdminData()
+    loadInitialData()
   }, [])
 
   useEffect(() => {
@@ -111,6 +180,14 @@ export default function CrearProducto({ onCreated }: CrearProductoProps) {
     })
   }, [almacenes, zonaId])
 
+  const almacenesById = useMemo(() => {
+    return new Map(almacenes.map((almacen) => [almacen.id, almacen]))
+  }, [almacenes])
+
+  const zonasById = useMemo(() => {
+    return new Map(zonas.map((zona) => [zona.id, zona]))
+  }, [zonas])
+
   useEffect(() => {
     if (almacenes.length === 0) {
       setAlmacenId(undefined)
@@ -126,31 +203,90 @@ export default function CrearProducto({ onCreated }: CrearProductoProps) {
   }, [almacenes, almacenesFiltrados])
 
   const filteredProducts = useMemo(() => {
+    const term = filterTerm.trim().toLowerCase()
+
     return productos.filter((producto) => {
       const matchesCategory = filterCategoryId === 'all' || producto.categoriaId === filterCategoryId
-      const term = filterTerm.trim().toLowerCase()
-      const matchesSearch = !term || producto.nombre.toLowerCase().includes(term)
-      return matchesCategory && matchesSearch
+      const isActive = producto.activo !== false
+      const matchesStatus = filterStatus === 'all' || (filterStatus === 'activo' ? isActive : !isActive)
+
+      const productZonaId = resolveZonaIdFromProducto(producto, almacenesById)
+
+      const matchesZona = filterZonaId === 'all' || productZonaId === filterZonaId
+      const matchesSearch = !term || [producto.nombre, producto.marca, getCategoriaNombre(producto)]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase()
+        .includes(term)
+
+      return matchesCategory && matchesStatus && matchesZona && matchesSearch
     })
-  }, [productos, filterCategoryId, filterTerm])
+  }, [productos, filterCategoryId, filterStatus, filterTerm, filterZonaId, almacenesById])
+
+  const getAlmacenDisplayName = (producto: Producto) => {
+    if (typeof producto.almacenId !== 'number') {
+      return 'Sin almacén'
+    }
+    return almacenesById.get(producto.almacenId)?.nombre || `Almacén #${producto.almacenId}`
+  }
+
+  const getZonaDisplayName = (producto: Producto) => {
+    const resolvedZonaId = resolveZonaIdFromProducto(producto, almacenesById)
+
+    if (typeof resolvedZonaId !== 'number') {
+      return 'Sin zona'
+    }
+
+    return zonasById.get(resolvedZonaId)?.nombre || `Zona #${resolvedZonaId}`
+  }
+
+  const lowOrCriticalCount = useMemo(
+    () => productos.filter((producto) => getStockState(producto) !== 'ok').length,
+    [productos],
+  )
+
+  const outOfStockCount = useMemo(
+    () => productos.filter((producto) => getStockState(producto) === 'out').length,
+    [productos],
+  )
+
+  const activeCount = useMemo(
+    () => productos.filter((producto) => producto.activo !== false).length,
+    [productos],
+  )
+
+  const pagedProducts = useMemo(() => {
+    const start = (page - 1) * PER_PAGE
+    return filteredProducts.slice(start, start + PER_PAGE)
+  }, [filteredProducts, page])
+
+  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PER_PAGE))
+
+  useEffect(() => {
+    if (page > totalPages) {
+      setPage(1)
+    }
+  }, [page, totalPages])
 
   const canSubmit = useMemo(
     () => Boolean(
-      nombre.trim() && descripcion.trim() && categoriaId && Number(precio) > 0 && Number(stock) >= 0 && Number(stockMinimo) >= 0 && almacenId,
+      nombre.trim() &&
+      descripcion.trim() &&
+      categoriaId &&
+      Number(precio) > 0 &&
+      Number(stock) >= 0 &&
+      Number(stockMinimo) >= 0 &&
+      almacenId,
     ),
     [nombre, descripcion, categoriaId, precio, stock, stockMinimo, almacenId],
   )
 
   async function loadProductos() {
-    try {
-      const data = await ProductosService.getProductos()
-      setProductos(data || [])
-    } catch (err) {
-      console.error('Error cargando productos:', err)
-    }
+    const data = await ProductosService.getProductos()
+    setProductos(data || [])
   }
 
-  async function resetForm() {
+  function resetForm(closePanel = true) {
     setEditingProducto(null)
     setNombre('')
     setMarca('')
@@ -162,14 +298,25 @@ export default function CrearProducto({ onCreated }: CrearProductoProps) {
     setStock('0')
     setStockMinimo('0')
     setCategoriaId(categorias?.[0]?.id)
+
     const defaultZonaId = zonas?.[0]?.id
     setZonaId(defaultZonaId)
     const firstAlmacen = almacenes.find((almacen) => !defaultZonaId || getAlmacenZonaId(almacen) === defaultZonaId)
     setAlmacenId(firstAlmacen?.id ?? almacenes?.[0]?.id)
+
     setImagenFile(null)
     setImagePreview(null)
     setError(null)
     setMessage(null)
+
+    if (closePanel) {
+      setPanelMode('closed')
+    }
+  }
+
+  function openCreatePanel() {
+    resetForm(false)
+    setPanelMode('new')
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -178,7 +325,7 @@ export default function CrearProducto({ onCreated }: CrearProductoProps) {
     setMessage(null)
 
     if (!canSubmit) {
-      setError('Completa los campos obligatorios y selecciona una imagen o conserva la existente.')
+      setError('Completa los campos obligatorios para guardar el producto.')
       return
     }
 
@@ -216,13 +363,13 @@ export default function CrearProducto({ onCreated }: CrearProductoProps) {
       }
 
       await loadProductos()
-      resetForm()
+      resetForm(true)
+
       if (onCreated) {
         onCreated()
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al guardar el producto.')
-      console.error('Crear/editar producto error:', err)
     } finally {
       setLoading(false)
     }
@@ -230,6 +377,8 @@ export default function CrearProducto({ onCreated }: CrearProductoProps) {
 
   function handleEdit(producto: Producto) {
     setEditingProducto(producto)
+    setPanelMode('edit')
+
     setNombre(producto.nombre || '')
     setMarca(producto.marca || '')
     setDescripcion(producto.descripcion || '')
@@ -244,303 +393,363 @@ export default function CrearProducto({ onCreated }: CrearProductoProps) {
     setAlmacenId(producto.almacenId)
     setImagenFile(null)
     setImagePreview(producto.imagen || producto.imagenUrl || null)
+
     setMessage(null)
     setError(null)
   }
 
   async function handleDelete(producto: Producto) {
-    if (!window.confirm(`¿Eliminar producto “${producto.nombre}”? Esta acción no se puede deshacer.`)) {
+    if (!window.confirm(`¿Eliminar producto ${producto.nombre}? Esta acción no se puede deshacer.`)) {
       return
     }
 
     try {
       setLoading(true)
       await ProductosService.eliminarProducto(producto.id)
-      setMessage(`Producto "${producto.nombre}" eliminado.`)
+      setMessage(`Producto ${producto.nombre} eliminado.`)
       await loadProductos()
       if (onCreated) {
         onCreated()
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al eliminar el producto.')
-      console.error('Eliminar producto error:', err)
     } finally {
       setLoading(false)
     }
   }
 
-  const categoryOptions = [{ id: 'all' as const, nombre: 'Todos los tipos' }, ...categorias]
+  const categoryOptions = [{ id: 'all' as const, nombre: 'Todas' }, ...categorias]
 
   return (
-    <section className="product-manager">
-      <div className="product-manager__hero">
-        <div>
-          <p className="product-manager__eyebrow">Catálogo de productos</p>
-          <h1 className="product-manager__title">Crear, filtrar y editar productos</h1>
-          <p className="product-manager__subtitle">
-            Carga imágenes al backend, visualiza productos en carrusel y gestiona tu catálogo con estilo.
-          </p>
-        </div>
-        <div className="product-manager__status">
-          <span>{filteredProducts.length} producto{filteredProducts.length === 1 ? '' : 's'} visibles</span>
-          {editingProducto ? <span className="product-manager__badge">Modo edición</span> : null}
-        </div>
-      </div>
-
+    <section className="product-catalog">
       {(error || message) && (
-        <div className={`product-manager__alert ${error ? 'product-manager__alert--error' : 'product-manager__alert--success'}`}>
+        <div className={`alert ${error ? 'alert-danger' : 'alert-success'} mb-0`} role="alert">
           {error || message}
         </div>
       )}
 
-      <div className="product-manager__top">
-        <div className="product-manager__form-card">
-          <div className="product-manager__form-header">
-            <div>
-              <p className="product-manager__form-eyebrow">Alta de producto</p>
-              <h2>{editingProducto ? 'Editar producto' : 'Crear nuevo producto'}</h2>
-            </div>
-            {editingProducto ? (
-              <button type="button" className="button button--ghost" onClick={resetForm}>
-                Cancelar edición
-              </button>
-            ) : null}
+      <div className="product-catalog__kpi-grid">
+        <article className="product-catalog__kpi product-catalog__kpi--products">
+          <div className="product-catalog__kpi-icon">
+            <IBox s={16} />
           </div>
+          <div>
+            <span>Total productos</span>
+            <strong>{productos.length}</strong>
+          </div>
+        </article>
 
-          <form onSubmit={handleSubmit} className="product-manager__form">
-            <div className="field-grid">
-              <label>
-                <span>Nombre</span>
-                <input
-                  value={nombre}
-                  onChange={(event) => setNombre(event.target.value)}
-                  required
-                  placeholder="Nombre del producto"
-                />
-              </label>
-              <label>
-                <span>Marca</span>
-                <input
-                  value={marca}
-                  onChange={(event) => setMarca(event.target.value)}
-                  placeholder="Marca opcional"
-                />
-              </label>
-            </div>
+        <article className="product-catalog__kpi product-catalog__kpi--active">
+          <div className="product-catalog__kpi-icon">
+            <ICheck s={14} />
+          </div>
+          <div>
+            <span>Activos</span>
+            <strong>{activeCount}</strong>
+          </div>
+        </article>
 
-            <div className="field-grid">
-              <label>
-                <span>Categoría</span>
-                <select value={categoriaId} onChange={(event) => setCategoriaId(Number(event.target.value))}>
-                  {categorias.map((categoria) => (
-                    <option key={categoria.id} value={categoria.id}>
-                      {categoria.nombre}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span>Precio</span>
-                <input
-                  type="number"
-                  value={precio}
-                  onChange={(event) => setPrecio(event.target.value)}
-                  min="0"
-                  step="0.01"
-                  required
-                />
-              </label>
-            </div>
+        <article className="product-catalog__kpi product-catalog__kpi--warning">
+          <div className="product-catalog__kpi-icon">
+            <IAlert s={14} />
+          </div>
+          <div>
+            <span>Stock bajo o crítico</span>
+            <strong>{lowOrCriticalCount}</strong>
+          </div>
+        </article>
 
-            <div className="field-grid field-grid--three">
-              <label>
-                <span>Descuento %</span>
-                <input
-                  type="number"
-                  value={descuento}
-                  onChange={(event) => setDescuento(event.target.value)}
-                  min="0"
-                  max="100"
-                  step="0.1"
-                />
-              </label>
-              <label>
-                <span>Stock inicial</span>
-                <input
-                  type="number"
-                  value={stock}
-                  onChange={(event) => setStock(event.target.value)}
-                  min="0"
-                  step="1"
-                  required
-                />
-              </label>
-              <label>
-                <span>Stock mínimo</span>
-                <input
-                  type="number"
-                  value={stockMinimo}
-                  onChange={(event) => setStockMinimo(event.target.value)}
-                  min="0"
-                  step="1"
-                  required
-                />
-              </label>
-            </div>
-
-            <div className="field-grid">
-              <label>
-                <span>Zona</span>
-                <select value={zonaId ?? ''} onChange={(event) => setZonaId(Number(event.target.value) || undefined)}>
-                  <option value="">Selecciona una zona</option>
-                  {zonas.map((zona) => (
-                    <option key={zona.id} value={zona.id}>
-                      {zona.nombre}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span>Almacén</span>
-                <select value={almacenId ?? ''} onChange={(event) => setAlmacenId(Number(event.target.value) || undefined)}>
-                  <option value="">Selecciona un almacén</option>
-                  {almacenesFiltrados.map((almacen) => (
-                    <option key={almacen.id} value={almacen.id}>
-                      {almacen.nombre}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-
-            <div className="field-grid">
-              <label>
-                <span>Unidad</span>
-                <input
-                  value={unidad}
-                  onChange={(event) => setUnidad(event.target.value)}
-                  placeholder="unidad"
-                />
-              </label>
-            </div>
-
-            <label>
-              <span>Presentación</span>
-              <input
-                value={presentacion}
-                onChange={(event) => setPresentacion(event.target.value)}
-                placeholder="Ej. 1 kg, 500 ml"
-              />
-            </label>
-
-            <label>
-              <span>Descripción</span>
-              <textarea
-                value={descripcion}
-                onChange={(event) => setDescripcion(event.target.value)}
-                required
-                rows={5}
-                placeholder="Describe el producto"
-              />
-            </label>
-
-            <label>
-              <span>Imagen</span>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(event) => setImagenFile(event.target.files?.[0] ?? null)}
-              />
-            </label>
-
-            {imagePreview ? (
-              <div className="product-manager__preview">
-                <span>Vista previa</span>
-                <img src={imagePreview} alt="Vista previa de producto" />
-              </div>
-            ) : null}
-
-            <div className="product-manager__actions">
-              <button type="submit" className="button button--primary" disabled={loading || !canSubmit}>
-                {loading ? 'Guardando...' : editingProducto ? 'Guardar cambios' : 'Crear producto'}
-              </button>
-            </div>
-          </form>
-        </div>
+        <article className="product-catalog__kpi product-catalog__kpi--danger">
+          <div className="product-catalog__kpi-icon">
+            <IX s={14} />
+          </div>
+          <div>
+            <span>Sin stock</span>
+            <strong>{outOfStockCount}</strong>
+          </div>
+        </article>
       </div>
 
-      <div className="product-manager__separator" />
+      <section className="product-catalog__panel">
+        <header className="product-catalog__panel-head">
+          <div className="product-catalog__panel-title">
+            <span className="product-catalog__panel-dot" />
+            <h2>Catálogo de productos</h2>
+          </div>
 
-      <div className="product-manager__panel">
-        <div className="product-manager__filter-bar">
-          <label>
-            <span>Filtrar por tipo</span>
-            <select value={filterCategoryId} onChange={(event) => setFilterCategoryId(event.target.value === 'all' ? 'all' : Number(event.target.value))}>
-              {categoryOptions.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.nombre}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span>Buscar</span>
+          <div className="product-catalog__panel-actions">
+            <div className="btn-group" role="group" aria-label="Modo de vista">
+              <button
+                type="button"
+                className={`btn btn-light product-catalog__view-btn ${viewMode === 'grid' ? 'is-active' : ''}`}
+                onClick={() => setViewMode('grid')}
+                title="Vista de tarjetas"
+              >
+                <IGrid s={14} />
+              </button>
+              <button
+                type="button"
+                className={`btn btn-light product-catalog__view-btn ${viewMode === 'table' ? 'is-active' : ''}`}
+                onClick={() => setViewMode('table')}
+                title="Vista de tabla"
+              >
+                <IClipboard s={14} />
+              </button>
+            </div>
+
+            <button type="button" className="btn btn-success product-catalog__new-btn" onClick={openCreatePanel}>
+              <IPlus s={14} />
+              <span>Nuevo producto</span>
+            </button>
+          </div>
+        </header>
+
+        <div className="product-catalog__filters">
+          <label className="product-catalog__search">
+            <ISearch s={16} />
             <input
               type="search"
               value={filterTerm}
               onChange={(event) => setFilterTerm(event.target.value)}
-              placeholder="Buscar por nombre"
+              placeholder="Buscar por nombre, marca o categoría"
             />
           </label>
+
+          <select
+            className="form-select product-catalog__select"
+            value={filterCategoryId}
+            onChange={(event) => setFilterCategoryId(event.target.value === 'all' ? 'all' : Number(event.target.value))}
+          >
+            {categoryOptions.map((option) => (
+              <option key={option.id} value={option.id}>{option.nombre}</option>
+            ))}
+          </select>
+
+          <select
+            className="form-select product-catalog__select"
+            value={filterStatus}
+            onChange={(event) => setFilterStatus(event.target.value as 'all' | 'activo' | 'inactivo')}
+          >
+            <option value="all">Todos</option>
+            <option value="activo">Activos</option>
+            <option value="inactivo">Inactivos</option>
+          </select>
+
+          <select
+            className="form-select product-catalog__select"
+            value={filterZonaId}
+            onChange={(event) => setFilterZonaId(event.target.value === 'all' ? 'all' : Number(event.target.value))}
+          >
+            <option value="all">Todas</option>
+            {zonas.map((zona) => (
+              <option key={zona.id} value={zona.id}>{zona.nombre}</option>
+            ))}
+          </select>
         </div>
 
-        <div className="product-manager__list-header">
-          <h2>Productos</h2>
-          <span className="product-manager__list-count">{filteredProducts.length} productos</span>
-        </div>
+        <p className="product-catalog__found">{filteredProducts.length} productos encontrados</p>
 
-        <div className="product-list">
-          {filteredProducts.length === 0 ? (
-            <div className="product-list__empty">No hay productos con este filtro.</div>
-          ) : (
-            filteredProducts.map((producto) => {
-              const categoriaNombre = typeof producto.categoria === 'string'
-                ? producto.categoria
-                : producto.categoria?.nombre || 'Sin categoría'
+        {panelMode !== 'closed' && (
+          <section className="product-catalog__form-card">
+            <h3>{panelMode === 'edit' ? 'Editar producto' : 'Nuevo producto'}</h3>
+            <form className="row g-3" onSubmit={handleSubmit}>
+              <div className="col-md-6">
+                <input className="form-control" value={nombre} onChange={(event) => setNombre(event.target.value)} placeholder="Nombre" required />
+              </div>
+              <div className="col-md-6">
+                <input className="form-control" value={marca} onChange={(event) => setMarca(event.target.value)} placeholder="Marca" />
+              </div>
+              <div className="col-md-4">
+                <select className="form-select" value={categoriaId} onChange={(event) => setCategoriaId(Number(event.target.value))}>
+                  {categorias.map((categoria) => (
+                    <option key={categoria.id} value={categoria.id}>{categoria.nombre}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="col-md-4">
+                <input type="number" className="form-control" value={precio} onChange={(event) => setPrecio(event.target.value)} min="0" step="0.01" placeholder="Precio" required />
+              </div>
+              <div className="col-md-4">
+                <input type="number" className="form-control" value={descuento} onChange={(event) => setDescuento(event.target.value)} min="0" max="100" step="0.1" placeholder="Descuento %" />
+              </div>
+              <div className="col-md-4">
+                <input type="number" className="form-control" value={stock} onChange={(event) => setStock(event.target.value)} min="0" step="1" placeholder="Stock" required />
+              </div>
+              <div className="col-md-4">
+                <input type="number" className="form-control" value={stockMinimo} onChange={(event) => setStockMinimo(event.target.value)} min="0" step="1" placeholder="Stock mínimo" required />
+              </div>
+              <div className="col-md-4">
+                <input className="form-control" value={unidad} onChange={(event) => setUnidad(event.target.value)} placeholder="Unidad" />
+              </div>
+              <div className="col-md-6">
+                <select className="form-select" value={zonaId ?? ''} onChange={(event) => setZonaId(Number(event.target.value) || undefined)}>
+                  <option value="">Selecciona zona</option>
+                  {zonas.map((zona) => (
+                    <option key={zona.id} value={zona.id}>{zona.nombre}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="col-md-6">
+                <select className="form-select" value={almacenId ?? ''} onChange={(event) => setAlmacenId(Number(event.target.value) || undefined)}>
+                  <option value="">Selecciona almacén</option>
+                  {almacenesFiltrados.map((almacen) => (
+                    <option key={almacen.id} value={almacen.id}>{almacen.nombre}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="col-md-6">
+                <input className="form-control" value={presentacion} onChange={(event) => setPresentacion(event.target.value)} placeholder="Presentación" />
+              </div>
+              <div className="col-md-6">
+                <input type="file" className="form-control" accept="image/*" onChange={(event) => setImagenFile(event.target.files?.[0] ?? null)} />
+              </div>
+              <div className="col-12">
+                <textarea className="form-control" rows={3} value={descripcion} onChange={(event) => setDescripcion(event.target.value)} placeholder="Descripción" required />
+              </div>
+              {imagePreview && (
+                <div className="col-12">
+                  <div className="product-catalog__preview">
+                    <img src={imagePreview} alt="Vista previa" />
+                  </div>
+                </div>
+              )}
+              <div className="col-12 d-flex justify-content-end gap-2">
+                <button type="button" className="btn btn-outline-secondary" onClick={() => resetForm(true)}>Cancelar</button>
+                <button type="submit" className="btn btn-success" disabled={loading || !canSubmit}>
+                  {loading ? 'Guardando...' : panelMode === 'edit' ? 'Guardar cambios' : 'Crear producto'}
+                </button>
+              </div>
+            </form>
+          </section>
+        )}
 
-              return (
-                <article key={producto.id} className="product-card product-list__item">
-                  <div className="product-card__media">
-                    <img
-                      src={producto.imagen || producto.imagenUrl || 'https://via.placeholder.com/320x180?text=Sin+imagen'}
-                      alt={producto.nombre}
-                    />
-                  </div>
-                  <div className="product-card__content">
-                    <div className="product-card__title-row">
-                      <p className="product-card__category">{categoriaNombre}</p>
-                      <span className="product-card__price">${producto.precio?.toFixed(2)}</span>
-                    </div>
-                    <h3>{producto.nombre}</h3>
-                    <p className="product-card__description">{producto.descripcion}</p>
-                    <div className="product-card__meta">
-                      <span>{producto.stock ?? 0} en stock</span>
-                    </div>
-                  </div>
-                  <div className="product-card__actions">
-                    <button type="button" className="button button--ghost" onClick={() => handleEdit(producto)}>
-                      Editar
+        {viewMode === 'table' ? (
+          <>
+            <div className="table-responsive product-catalog__table-wrap">
+              <table className="table product-catalog__table align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>Producto</th>
+                    <th>Categoría</th>
+                    <th>Precio</th>
+                    <th>Descuento</th>
+                    <th>Stock</th>
+                    <th>Almacén</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pagedProducts.length === 0 ? (
+                    <tr>
+                      <td colSpan={8}>
+                        <div className="product-catalog__empty">No hay productos para el filtro seleccionado.</div>
+                      </td>
+                    </tr>
+                  ) : (
+                    pagedProducts.map((producto, index) => {
+                      const discount = getDiscountPercent(producto)
+                      const discountedPrice = getDiscountedPrice(producto)
+                      const stockState = getStockState(producto)
+
+                      return (
+                        <tr key={producto.id}>
+                          <td>
+                            <div className="product-catalog__product-cell">
+                              <img src={getProductImage(producto)} alt={producto.nombre} />
+                              <div>
+                                <strong>{producto.nombre}</strong>
+                                <small>{getProductCode(producto, index)} · {producto.marca || 'Sin marca'}</small>
+                              </div>
+                            </div>
+                          </td>
+                          <td>
+                            <span className="product-catalog__badge product-catalog__badge--normal">{getCategoriaNombre(producto)}</span>
+                          </td>
+                          <td>
+                            <div className="product-catalog__price-cell">
+                              {discount > 0 && <small>{formatCurrencyWithDecimals(Number(producto.precio || 0))}</small>}
+                              <strong>{formatCurrencyWithDecimals(discountedPrice)}</strong>
+                            </div>
+                          </td>
+                          <td>
+                            {discount > 0 ? (
+                              <span className="product-catalog__badge product-catalog__badge--warning">-{discount}%</span>
+                            ) : (
+                              <span className="product-catalog__dash">—</span>
+                            )}
+                          </td>
+                          <td>
+                            <div className="product-catalog__stock-cell">
+                              <strong>{Number(producto.stock || 0)}</strong>
+                              <span className={`product-catalog__stock-bar product-catalog__stock-bar--${stockState}`} style={{ width: `${getStockProgress(producto)}%` }} />
+                            </div>
+                          </td>
+                          <td>
+                            <div className="product-catalog__warehouse-cell">
+                              <strong>{getAlmacenDisplayName(producto)}</strong>
+                              <small>{getZonaDisplayName(producto)}</small>
+                            </div>
+                          </td>
+                          <td>
+                            <span className={`product-catalog__badge ${producto.activo === false ? 'product-catalog__badge--inactive' : 'product-catalog__badge--active'}`}>
+                              {producto.activo === false ? 'Inactivo' : 'Activo'}
+                            </span>
+                          </td>
+                          <td>
+                            <div className="product-catalog__actions">
+                              <button type="button" className="product-catalog__action-btn product-catalog__action-btn--edit" onClick={() => handleEdit(producto)} title="Editar">
+                                <IEdit s={13} />
+                              </button>
+                              <button type="button" className="product-catalog__action-btn product-catalog__action-btn--delete" onClick={() => handleDelete(producto)} title="Eliminar">
+                                <ITrash s={13} />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      )
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            <footer className="product-catalog__pagination">
+              <span>
+                {filteredProducts.length === 0 ? 0 : (page - 1) * PER_PAGE + 1}
+                -{Math.min(page * PER_PAGE, filteredProducts.length)} de {filteredProducts.length} registros
+              </span>
+              <div className="product-catalog__pagination-controls">
+                <button type="button" className="btn btn-light" disabled={page === 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>Anterior</button>
+                <span className="product-catalog__page-pill">{page}</span>
+                <button type="button" className="btn btn-light" disabled={page === totalPages} onClick={() => setPage((current) => Math.min(totalPages, current + 1))}>Siguiente</button>
+              </div>
+            </footer>
+          </>
+        ) : (
+          <div className="product-catalog__grid">
+            {pagedProducts.map((producto, index) => (
+              <article key={producto.id} className="product-catalog__card">
+                <img src={getProductImage(producto)} alt={producto.nombre} className="product-catalog__card-image" />
+                <div className="product-catalog__card-body">
+                  <small>{getProductCode(producto, index)}</small>
+                  <h3>{producto.nombre}</h3>
+                  <p>{getCategoriaNombre(producto)}</p>
+                  <strong>{formatCurrencyWithDecimals(getDiscountedPrice(producto))}</strong>
+                  <div className="product-catalog__actions">
+                    <button type="button" className="product-catalog__action-btn product-catalog__action-btn--edit" onClick={() => handleEdit(producto)} title="Editar">
+                      <IEdit s={13} />
                     </button>
-                    <button type="button" className="button button--danger" onClick={() => handleDelete(producto)}>
-                      Eliminar
+                    <button type="button" className="product-catalog__action-btn product-catalog__action-btn--delete" onClick={() => handleDelete(producto)} title="Eliminar">
+                      <ITrash s={13} />
                     </button>
                   </div>
-                </article>
-              )
-            })
-          )}
-        </div>
-      </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
     </section>
   )
 }

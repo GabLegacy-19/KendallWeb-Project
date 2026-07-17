@@ -127,6 +127,10 @@ public class ApiGemini {
                 "6. Proporciona asesoramiento técnico sobre el uso de los productos\n\n" +
                 "7. Proporciona proporciona información sobre temas relacionados con la agricultura y los productos agrícolas, no es necesario el formato de respuesta si el usuario hace una pregunta general sobre plantas y cuidados agricolas\n\n" +
                 "8. Rechaza cualquier solicitud que no esté relacionada con productos agrícolas o agricultura\n\n" +
+                "9. Evita dar información incorrecta o inventada\n\n" +
+                "10. Si el usuario proporciona información incompleta o ambigua, solicita aclaraciones antes de hacer recomendaciones\n\n" +
+                "11. Si el usuario hace preguntas usando lenguaje coloquial o abreviaturas, interpreta correctamente su intención\n\n" +
+                "12. Evita responder preguntas peligrosas como mezclas de químicos que puedan ser dañinas y nocivos y hazle saber al usuario el peligro al que se expone\n\n" +
 
                 "=== FORMATO DE RESPUESTA REQUERIDO ===\n" +
                 "Devuelve ÚNICAMENTE un JSON válido, SIN markdown, SIN asteriscos, SIN bloques de código, SIN ```json``` y SIN texto extra.\n" +

@@ -1128,6 +1128,178 @@
 	margin-top: 18px;
 }
 
+/* Unified admin palette */
+:root {
+	--admin-sidebar-start: #0f3d20;
+	--admin-sidebar-mid: #14532d;
+	--admin-sidebar-end: #166534;
+	--admin-text-primary: #0f172a;
+	--admin-text-body: #374151;
+	--admin-text-meta: #94a3b8;
+	--admin-text-mono: #64748b;
+	--admin-canvas: #f0f4f8;
+	--admin-surface: #ffffff;
+	--admin-border: #e9eef3;
+	--admin-shadow: 0 12px 28px rgba(0, 0, 0, 0.06);
+	--admin-active-border: #4ade80;
+	--admin-online-dot: #4ade80;
+	--admin-green-vivid: #16a34a;
+	--admin-green-bright: #22c55e;
+	--admin-green-light: #f0fdf4;
+	--admin-green-extra-light: #dcfce7;
+	--admin-kpi-clients: #16a34a;
+	--admin-kpi-requests: #3b82f6;
+	--admin-kpi-inventory: #f59e0b;
+	--admin-kpi-staff: #8b5cf6;
+	--admin-kpi-alerts: #ef4444;
+}
+
+.admin-dashboard {
+	background: var(--admin-canvas);
+	color: var(--admin-text-body);
+}
+
+.admin-main,
+.admin-content {
+	background: var(--admin-canvas);
+}
+
+.admin-sidebar {
+	background: linear-gradient(165deg, var(--admin-sidebar-start) 0%, var(--admin-sidebar-mid) 52%, var(--admin-sidebar-end) 100%);
+	color: #ffffff;
+	border-right: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.admin-sidebar__header,
+.admin-nav__title,
+.admin-sidebar__footer p,
+.admin-sidebar__role {
+	color: rgba(255, 255, 255, 0.5);
+}
+
+.admin-sidebar__avatar {
+	position: relative;
+	background: rgba(255, 255, 255, 0.16);
+	color: #ffffff;
+}
+
+.admin-sidebar__avatar::after {
+	content: '';
+	position: absolute;
+	right: -3px;
+	bottom: -3px;
+	width: 10px;
+	height: 10px;
+	border-radius: 999px;
+	background: var(--admin-online-dot);
+	border: 2px solid var(--admin-sidebar-mid);
+}
+
+.admin-nav__item--active {
+	background: rgba(255, 255, 255, 0.14);
+	border-left: 3px solid var(--admin-active-border);
+}
+
+.admin-nav__item--active .admin-nav__link {
+	color: #ffffff;
+}
+
+.admin-nav__badge {
+	background: rgba(255, 255, 255, 0.2);
+	color: #ffffff;
+}
+
+.admin-header,
+.admin-metric-card,
+.admin-panel,
+.admin-chart,
+.admin-distribution,
+.admin-hero,
+.admin-sidebar__logout,
+.admin-header__profile,
+.admin-header__notification {
+	background: var(--admin-surface);
+	border: 1px solid var(--admin-border);
+	box-shadow: var(--admin-shadow);
+}
+
+.admin-header__left h1,
+.admin-hero__copy h2,
+.admin-panel h3,
+.admin-metric-card__value,
+.admin-header__profile-text strong {
+	color: var(--admin-text-primary);
+}
+
+.admin-header__left p,
+.admin-hero__copy p,
+.admin-panel p,
+.admin-metric-card__label,
+.admin-metric-card__change,
+.admin-header__profile-text small,
+.admin-breadcrumb,
+.admin-breadcrumb a {
+	color: var(--admin-text-body);
+}
+
+.admin-sidebar__footer p,
+.admin-nav__title,
+.admin-header__profile-icon,
+.admin-breadcrumb span,
+.admin-header__select,
+.admin-header__btn,
+.admin-hero__eyebrow,
+.admin-panel__eyebrow {
+	color: var(--admin-text-meta);
+}
+
+.admin-header__btn--export,
+.admin-sidebar__logout {
+	background: linear-gradient(135deg, var(--admin-green-vivid), var(--admin-green-bright));
+	color: #ffffff;
+	border-color: transparent;
+}
+
+.admin-header__btn--export:hover,
+.admin-sidebar__logout:hover {
+	filter: brightness(0.97);
+}
+
+.admin-metric-card--green .admin-metric-card__icon {
+	background: rgba(22, 163, 74, 0.16);
+	color: var(--admin-kpi-clients);
+}
+
+.admin-metric-card--blue .admin-metric-card__icon {
+	background: rgba(59, 130, 246, 0.16);
+	color: var(--admin-kpi-requests);
+}
+
+.admin-metric-card--orange .admin-metric-card__icon {
+	background: rgba(245, 158, 11, 0.2);
+	color: #b45309;
+}
+
+.admin-metric-card--purple .admin-metric-card__icon {
+	background: rgba(139, 92, 246, 0.16);
+	color: var(--admin-kpi-staff);
+}
+
+.admin-metric-card--red .admin-metric-card__icon {
+	background: rgba(239, 68, 68, 0.14);
+	color: var(--admin-kpi-alerts);
+}
+
+.admin-header__badge {
+	background: var(--admin-kpi-alerts);
+}
+
+.admin-dashboard,
+.admin-dashboard * {
+	--bs-primary: var(--admin-green-vivid);
+	--bs-primary-rgb: 22, 163, 74;
+}
+
 .admin-hero__status {
 	display: grid;
 	gap: 12px;

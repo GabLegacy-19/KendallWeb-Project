@@ -66,3 +66,64 @@
   background: linear-gradient(135deg, #16a34a, #0f7a39);
   border-color: transparent;
 }
+
+.otros-admin {
+  background: var(--admin-canvas, #f0f4f8);
+  color: var(--admin-text-body, #374151);
+}
+
+.otros-admin .card,
+.otros-admin .table-responsive,
+.otros-admin .form-card,
+.otros-admin .alert {
+  background: var(--admin-surface, #ffffff);
+  border: 1px solid var(--admin-border, #e9eef3);
+  box-shadow: var(--admin-shadow, 0 12px 28px rgba(0, 0, 0, 0.06));
+}
+
+.otros-admin h2,
+.otros-admin h3,
+.otros-admin .card-title,
+.otros-admin .table th {
+  color: var(--admin-text-primary, #0f172a);
+}
+
+.otros-admin p,
+.otros-admin .text-muted,
+.otros-admin .table td,
+.otros-admin label {
+  color: var(--admin-text-body, #374151);
+}
+
+.otros-admin .form-control,
+.otros-admin .form-select {
+  border-color: var(--admin-border, #e9eef3);
+}
+
+.otros-admin .form-control:focus,
+.otros-admin .form-select:focus {
+  border-color: var(--admin-green-vivid, #16a34a);
+  box-shadow: 0 0 0 0.2rem rgba(22, 163, 74, 0.18);
+}
+
+.otros-admin .btn-primary {
+  background: linear-gradient(135deg, var(--admin-green-vivid, #16a34a), var(--admin-green-bright, #22c55e));
+  border-color: transparent;
+}
+
+.otros-admin .btn-outline-secondary {
+  border-color: var(--admin-border, #e9eef3);
+  color: var(--admin-text-body, #374151);
+}
+
+.otros-admin .alert-success {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #dcfce7;
+}
+
+.otros-admin .alert-danger {
+  background: #fee2e2;
+  color: #991b1b;
+  border-color: #fee2e2;
+}

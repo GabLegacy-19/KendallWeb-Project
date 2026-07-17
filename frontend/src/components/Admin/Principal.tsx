@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import './Principal.css'
-import CrearProducto from './CrearProducto'
+import CrearProducto from './CrearProducto.tsx'
 import Empleados from './Empleados'
 import InventarioGlobal from './Inventario_Global'
 import Otros from './Otros'
