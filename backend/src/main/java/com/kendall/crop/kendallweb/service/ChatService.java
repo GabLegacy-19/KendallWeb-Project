@@ -5,6 +5,7 @@ import com.kendall.crop.kendallweb.dto.ChatMessageResponse;
 import com.kendall.crop.kendallweb.dto.ChatThreadResponse;
 import com.kendall.crop.kendallweb.entity.ChatMessage;
 import com.kendall.crop.kendallweb.entity.Pedido;
+import com.kendall.crop.kendallweb.entity.PedidoEstado;
 import com.kendall.crop.kendallweb.entity.Usuario;
 import com.kendall.crop.kendallweb.repository.ChatMessageRepository;
 import com.kendall.crop.kendallweb.repository.PedidoRepository;
@@ -77,6 +78,9 @@ public class ChatService {
 
         Pedido pedido = getPedido(request.pedidoId());
         requireChatAccess(pedido, emisor, auth);
+        if (isChatClosed(pedido)) {
+            throw new IllegalArgumentException("El chat de este pedido esta cerrado porque ya fue entregado o cancelado.");
+        }
 
         if (hasRole(auth, "EMPLEADO") && pedido.getEmpleado() == null) {
             pedido.setEmpleado(emisor);
@@ -188,6 +192,7 @@ public class ChatService {
         return new ChatThreadResponse(
             pedido.getId(),
             pedido.getCodigo(),
+            pedido.getEstado() != null ? pedido.getEstado().name() : null,
             pedido.getCliente() != null ? pedido.getCliente().getId() : null,
             pedido.getCliente() != null ? pedido.getCliente().getNombres() + " " + pedido.getCliente().getApellidos() : "Cliente desconocido",
             empleadoId,
@@ -195,5 +200,9 @@ public class ChatService {
             ultimoTexto,
             pedido.getActualizadoEn()
         );
+    }
+
+    private boolean isChatClosed(Pedido pedido) {
+        return pedido.getEstado() == PedidoEstado.ENTREGADO || pedido.getEstado() == PedidoEstado.CANCELADO;
     }
 }

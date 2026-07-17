@@ -69,12 +69,14 @@ function Card({ label, value, hint, tone }: { label: string; value: string; hint
 }
 
 export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) {
+	const closedChatStatuses = new Set(['ENTREGADO', 'CANCELADO'])
 	const [section, setSection] = useState<DashboardSection>('resumen')
 	const [employee, setEmployee] = useState<Usuario | null>(() => AuthService.getUsuario())
 	const [assignedOrders, setAssignedOrders] = useState<Pedido[]>([])
 	const [dayOrders, setDayOrders] = useState<Pedido[]>([])
 	const [products, setProducts] = useState<Producto[]>([])
 	const [query, setQuery] = useState('')
+	const [trackingQuery, setTrackingQuery] = useState('')
 	const [loading, setLoading] = useState(true)
 	const [error, setError] = useState<string | null>(null)
 	const [actionMessage, setActionMessage] = useState<string | null>(null)
@@ -135,6 +137,7 @@ export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) 
 
 	const allOrders = useMemo(() => mergeOrders(assignedOrders, dayOrders), [assignedOrders, dayOrders])
 	const activeOrders = allOrders.filter((order) => !['ENTREGADO', 'CANCELADO'].includes(order.estado))
+	const attendedOrders = allOrders.filter((order) => ['ENTREGADO', 'CANCELADO'].includes(order.estado))
 	const cancellationOrders = allOrders.filter((order) => ['SOLICITUD_CANCELACION', 'CANCELADO'].includes(order.estado))
 	const lowStockProducts = products.filter((product) => product.bajoStock || product.stock <= 10)
 	const maxStock = Math.max(...products.map((product) => product.stock || 0), 1)
@@ -152,6 +155,7 @@ export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) 
 					cliente: thread.clienteNombre,
 					pedidoCodigo: thread.pedidoCodigo,
 					pedidoId: thread.pedidoId,
+					pedidoEstado: thread.pedidoEstado,
 					assignedEmployee: {
 						id: thread.empleadoId ? String(thread.empleadoId) : 'regional-default',
 						name: thread.empleadoNombre || 'Empleado regional',
@@ -162,7 +166,10 @@ export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) 
 					messages: [],
 				}))
 
-				setChatThreads(mappedThreads)
+				setChatThreads((current) => mappedThreads.map((thread) => ({
+					...thread,
+					messages: current.find((item) => item.pedidoId === thread.pedidoId)?.messages || [],
+				})))
 				setSelectedPedidoId((current) => current || mappedThreads[0]?.pedidoId || null)
 			} catch (err) {
 				console.error('Error loading employee chat threads', err)
@@ -179,13 +186,8 @@ export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) 
 				return
 			}
 
-			const thread = chatThreads.find((item) => item.pedidoId === selectedPedidoId)
-			if (!thread || thread.pedidoId == null) {
-				return
-			}
-
 			try {
-				const messages = await ChatService.listarMensajes(thread.pedidoId)
+				const messages = await ChatService.listarMensajes(selectedPedidoId)
 				const mappedMessages: ChatMessage[] = messages.map((message) => ({
 					id: `chat-${message.id}`,
 					role: message.emisorRole === 'EMPLEADO' ? 'vendor' : 'user',
@@ -196,7 +198,7 @@ export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) 
 					}),
 				}))
 				setChatThreads((current) => current.map((item) =>
-					item.pedidoId === thread.pedidoId ? { ...item, messages: mappedMessages } : item,
+					item.pedidoId === selectedPedidoId ? { ...item, messages: mappedMessages } : item,
 				))
 			} catch (err) {
 				console.error('Error loading chat messages for selected thread', err)
@@ -205,19 +207,15 @@ export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) 
 		}
 
 		void loadSelectedThreadMessages()
-	}, [selectedPedidoId, chatThreads])
+	}, [selectedPedidoId])
 
-	const filteredOrders = useMemo(() => {
-		if (section !== 'resumen') {
-			return allOrders
-		}
-
+	const filteredPendingOrders = useMemo(() => {
 		const normalizedQuery = query.trim().toLowerCase()
 		if (!normalizedQuery) {
-			return allOrders
+			return activeOrders
 		}
 
-		return allOrders.filter((order) => {
+		return activeOrders.filter((order) => {
 			const text = [
 				order.codigo,
 				order.cliente,
@@ -229,7 +227,33 @@ export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) 
 
 			return text.includes(normalizedQuery)
 		})
-	}, [allOrders, query])
+	}, [activeOrders, query])
+
+	const filteredPendingByTracking = useMemo(() => {
+		const normalizedTracking = trackingQuery.trim().toLowerCase()
+		if (!normalizedTracking) {
+			return activeOrders
+		}
+
+		return activeOrders.filter((order) => {
+			const tracking = String(order.codigo || `#${order.id}`).toLowerCase()
+			const fallbackId = String(order.id)
+			return tracking.includes(normalizedTracking) || fallbackId.includes(normalizedTracking)
+		})
+	}, [activeOrders, trackingQuery])
+
+	const filteredAttendedByTracking = useMemo(() => {
+		const normalizedTracking = trackingQuery.trim().toLowerCase()
+		if (!normalizedTracking) {
+			return attendedOrders
+		}
+
+		return attendedOrders.filter((order) => {
+			const tracking = String(order.codigo || `#${order.id}`).toLowerCase()
+			const fallbackId = String(order.id)
+			return tracking.includes(normalizedTracking) || fallbackId.includes(normalizedTracking)
+		})
+	}, [attendedOrders, trackingQuery])
 
 	const metrics = [
 		{
@@ -246,7 +270,7 @@ export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) 
 		},
 		{
 			label: 'Pendientes de alistar',
-			value: String(allOrders.filter((order) => ['PENDIENTE', 'EN_PROCESO'].includes(order.estado)).length),
+			value: String(activeOrders.filter((order) => ['PENDIENTE', 'EN_PROCESO'].includes(order.estado)).length),
 			hint: 'Prioriza los pedidos mas recientes',
 			tone: 'amber' as const,
 		},
@@ -265,6 +289,13 @@ export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) 
 	async function handleStatusChange(order: Pedido) {
 		const next = nextStatus[order.estado]
 		if (!next) {
+			return
+		}
+
+		const shouldContinue = window.confirm(
+			`Vas a cambiar el estado del pedido ${order.codigo || `#${order.id}`} de ${statusLabel[order.estado] || order.estado} a ${next.label}. ¿Deseas continuar?`,
+		)
+		if (!shouldContinue) {
 			return
 		}
 
@@ -305,6 +336,11 @@ export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) 
 		event.preventDefault()
 
 		if (!selectedThread || !chatDraft.trim()) {
+			return
+		}
+
+		if (closedChatStatuses.has(String(selectedThread.pedidoEstado || '').toUpperCase())) {
+			setError('El chat de este pedido esta cerrado porque ya fue entregado o cancelado.')
 			return
 		}
 
@@ -374,6 +410,12 @@ export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) 
 								<input placeholder="Pedido, cliente, producto..." value={query} onChange={(event) => setQuery(event.target.value)} />
 							</label>
 						)}
+						{section === 'pedidos' && (
+							<label className="emp-search">
+								<span className="emp-search__icon" aria-hidden="true"><i className="bi bi-upc-scan" /></span>
+								<input placeholder="Buscar por tracking o ID..." value={trackingQuery} onChange={(event) => setTrackingQuery(event.target.value)} />
+							</label>
+						)}
 						<button type="button" className="emp-location"><i className="bi bi-geo-alt-fill me-2" aria-hidden="true" />{employeeZone}</button>
 						<div className="emp-avatar emp-avatar--small">{initials(employeeName)}</div>
 					</div>
@@ -402,7 +444,7 @@ export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) 
 									<button type="button" onClick={() => setSection('pedidos')}>Ver todos</button>
 								</div>
 								<PedidosDiaSection
-								orders={filteredOrders.slice(0, 6)}
+								orders={filteredPendingOrders.slice(0, 6)}
 								loading={loading}
 								updatingOrderId={updatingOrderId}
 								onStatusChange={handleStatusChange}
@@ -447,14 +489,30 @@ export default function EmployeePrincipal({ onLogout }: EmployeePrincipalProps) 
 					<section className="emp-panel">
 						<div className="emp-panel__header">
 							<h3>Pedidos del dia</h3>
-							<span className="emp-muted">{dayOrders.length} resultados</span>
+							<span className="emp-muted">{filteredPendingByTracking.length + filteredAttendedByTracking.length} resultados</span>
+						</div>
+						<div className="emp-panel__header">
+							<h3>Por atender</h3>
+							<span className="emp-muted">{filteredPendingByTracking.length} pedidos</span>
 						</div>
 						<PedidosDiaSection
-							orders={query.trim() ? filteredOrders.filter((order) => dayOrders.some((todayOrder) => todayOrder.id === order.id)) : dayOrders}
+							orders={filteredPendingByTracking}
 							loading={loading}
 							updatingOrderId={updatingOrderId}
 							onStatusChange={handleStatusChange}
-							emptyMessage="No hay pedidos para mostrar."
+							emptyMessage="No hay pedidos pendientes para mostrar."
+						/>
+
+						<div className="emp-panel__header" style={{ marginTop: '20px' }}>
+							<h3>Atendidos</h3>
+							<span className="emp-muted">{filteredAttendedByTracking.length} pedidos</span>
+						</div>
+						<PedidosDiaSection
+							orders={filteredAttendedByTracking}
+							loading={loading}
+							updatingOrderId={updatingOrderId}
+							onStatusChange={handleStatusChange}
+							emptyMessage="No hay pedidos atendidos para mostrar."
 						/>
 					</section>
 				)}

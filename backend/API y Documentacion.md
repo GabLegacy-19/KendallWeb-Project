@@ -996,6 +996,7 @@ Response `200`:
   {
     "pedidoId": 12,
     "pedidoCodigo": "PED123",
+    "pedidoEstado": "EN_RUTA",
     "clienteId": 5,
     "clienteNombre": "Juan Pérez",
     "empleadoId": 8,
@@ -1050,6 +1051,10 @@ Body (JSON):
 }
 ```
 
+Notas:
+- Si el pedido está en estado `ENTREGADO` o `CANCELADO`, el backend rechaza el envío de mensajes para esa sesión.
+- En ese caso, el frontend debe mostrar la sesión como historial y mantener el chat en modo solo lectura.
+
 Response `200`:
 
 ```json
@@ -1093,6 +1098,7 @@ Response `200`:
 - Los pedidos y pagos dependen de la sesión de usuario autenticada.
 - Los roles y zonas se usan para el registro y para filtrar/validar usuarios.
 - Existe un modo invitado para el catálogo, pero no para pedidos o pagos, ya que se requiere autenticación para esas acciones.
+- Los hilos de chat ahora incluyen `pedidoEstado` para separar conversaciones activas e históricas por tracking.
 
 ## Tecnologías del backend
 

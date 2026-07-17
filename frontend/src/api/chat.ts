@@ -4,6 +4,7 @@ import type { ChatMessage, ChatThread } from './types'
 export type ChatThreadResponse = {
   pedidoId: number
   pedidoCodigo: string
+  pedidoEstado?: string
   clienteId: number
   clienteNombre: string
   empleadoId?: number | null
@@ -64,6 +65,7 @@ export class ChatService {
       id: thread.pedidoId,
       pedidoId: thread.pedidoId,
       pedidoCodigo: thread.pedidoCodigo,
+      pedidoEstado: thread.pedidoEstado,
       clienteId: thread.clienteId,
       clienteNombre: thread.clienteNombre,
       empleadoId: thread.empleadoId,

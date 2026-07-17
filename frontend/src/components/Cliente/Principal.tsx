@@ -138,6 +138,7 @@ function ReceiptPanel({
 }
 
 export default function Principal({ variant = 'cliente', onLogout }: PrincipalProps) {
+  const closedChatStatuses = new Set(['ENTREGADO', 'CANCELADO'])
   const [activeCategory, setActiveCategory] = useState('Todos')
   const [searchQuery, setSearchQuery] = useState('')
   const [activeFilters, setActiveFilters] = useState<string[]>([])
@@ -274,14 +275,16 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
         const threads = await ChatService.listarThreads()
         const realThreads = threads.filter((thread) => thread.empleadoId != null)
         const nextAssignedEmployeeChats: AssignedEmployeeChat[] = realThreads.map((thread) => {
-          const employeeId = String(thread.empleadoId)
+          const sessionId = `${thread.empleadoId}-${thread.pedidoId}`
           return {
-            id: employeeId,
-            employeeId,
+            id: sessionId,
+            employeeId: sessionId,
             employeeName: thread.empleadoNombre ?? 'Empleado asignado',
             employeeEmail: 'empleado@kendall.com',
             employeeRole: 'Empleado asignado',
             pedidoId: thread.pedidoId,
+            pedidoCodigo: thread.pedidoCodigo,
+            pedidoEstado: thread.pedidoEstado,
             messages: [],
           }
         })
@@ -472,6 +475,11 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
     }
 
     const activeEmployee = assignedEmployeeChats.find((employee) => employee.employeeId === selectedEmployeeId) ?? assignedEmployeeChats[0]
+    if (activeEmployee && closedChatStatuses.has(String(activeEmployee.pedidoEstado || '').toUpperCase())) {
+      setError('El chat de este pedido esta cerrado porque ya fue entregado o cancelado.')
+      return
+    }
+
     const pedidoId = activeEmployee?.pedidoId ?? currentPedidoId ?? undefined
 
     if (!pedidoId) {
@@ -709,7 +717,7 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
               void ChatService.listarMensajes(selectedEmployee.pedidoId).then((messages) => {
                 const mappedMessages = messages.map((message) => ChatService.toChatMessage(message, message.emisorId === usuario?.id ? 'user' : 'vendor'))
                 setVendorMessages(mappedMessages)
-                setAssignedEmployeeChats((current) => current.map((item) => item.employeeId === employeeId ? { ...item, messages: mappedMessages } : item))
+                setAssignedEmployeeChats((current) => current.map((item) => item.employeeId === employeeId && item.pedidoId === selectedEmployee.pedidoId ? { ...item, messages: mappedMessages } : item))
               })
               return
             }

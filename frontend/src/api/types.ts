@@ -243,6 +243,8 @@ export type AssignedEmployeeChat = {
   employeeEmail: string
   employeeRole?: string
   pedidoId?: number
+  pedidoCodigo?: string
+  pedidoEstado?: string
   messages: ChatMessage[]
 }
 
@@ -250,6 +252,7 @@ export type ChatThread = {
   id: number
   pedidoId: number
   pedidoCodigo: string
+  pedidoEstado?: string
   clienteId: number
   clienteNombre: string
   empleadoId?: number | null

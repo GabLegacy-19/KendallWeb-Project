@@ -20,24 +20,61 @@ export default function ChatEmpleado({
 }: ChatEmpleadoProps) {
   const [input, setInput] = useState('')
   const [filter, setFilter] = useState('')
+  const [viewMode, setViewMode] = useState<'active' | 'history'>('active')
   const [isSending, setIsSending] = useState(false)
   const chatRef = useRef<HTMLDivElement | null>(null)
 
-  const visibleEmployees = assignedEmployees.filter((employee) =>
-    `${employee.employeeName} ${employee.employeeEmail}`
+  const closedStatuses = new Set(['ENTREGADO', 'CANCELADO'])
+  const activeEmployees = assignedEmployees.filter((employee) => !closedStatuses.has(String(employee.pedidoEstado || '').toUpperCase()))
+  const historyEmployees = assignedEmployees.filter((employee) => closedStatuses.has(String(employee.pedidoEstado || '').toUpperCase()))
+  const scopedEmployees = viewMode === 'active' ? activeEmployees : historyEmployees
+
+  const visibleEmployees = scopedEmployees.filter((employee) => {
+    const normalizedFilter = filter.trim().toLowerCase()
+    if (!normalizedFilter) {
+      return true
+    }
+
+    const searchable = [
+      employee.employeeName,
+      employee.employeeEmail,
+      employee.pedidoCodigo,
+      employee.pedidoId,
+      employee.pedidoEstado,
+    ]
+      .filter(Boolean)
+      .join(' ')
       .toLowerCase()
-      .includes(filter.trim().toLowerCase()),
-  )
+
+    return searchable.includes(normalizedFilter)
+  })
 
   const activeEmployee =
-    assignedEmployees.find((employee) => employee.employeeId === selectedEmployeeId) ?? assignedEmployees[0]
+    visibleEmployees.find((employee) => employee.employeeId === selectedEmployeeId) ?? visibleEmployees[0]
+  const isChatClosed = Boolean(activeEmployee && closedStatuses.has(String(activeEmployee.pedidoEstado || '').toUpperCase()))
+  const statusLabel = String(activeEmployee?.pedidoEstado || '').toUpperCase() === 'ENTREGADO'
+    ? 'Entregado'
+    : String(activeEmployee?.pedidoEstado || '').toUpperCase() === 'CANCELADO'
+      ? 'Cancelado'
+      : 'Activo'
 
   useEffect(() => {
-    if (!assignedEmployees.length) return
-    if (!selectedEmployeeId || !assignedEmployees.some((employee) => employee.employeeId === selectedEmployeeId)) {
-      onSelectEmployee?.(assignedEmployees[0].employeeId)
+    if (!visibleEmployees.length) return
+    if (!selectedEmployeeId || !visibleEmployees.some((employee) => employee.employeeId === selectedEmployeeId)) {
+      onSelectEmployee?.(visibleEmployees[0].employeeId)
     }
-  }, [assignedEmployees, onSelectEmployee, selectedEmployeeId])
+  }, [onSelectEmployee, selectedEmployeeId, visibleEmployees])
+
+  useEffect(() => {
+    if (viewMode === 'active' && activeEmployees.length === 0 && historyEmployees.length > 0) {
+      setViewMode('history')
+      return
+    }
+
+    if (viewMode === 'history' && historyEmployees.length === 0 && activeEmployees.length > 0) {
+      setViewMode('active')
+    }
+  }, [activeEmployees.length, historyEmployees.length, viewMode])
 
   useEffect(() => {
     const el = chatRef.current
@@ -50,7 +87,7 @@ export default function ChatEmpleado({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!input.trim() || !activeEmployee || isSending) return
+    if (!input.trim() || !activeEmployee || isChatClosed || isSending) return
 
     try {
       setIsSending(true)
@@ -62,7 +99,11 @@ export default function ChatEmpleado({
     }
   }
 
-  const chatMessages = activeEmployee?.messages?.length ? activeEmployee.messages : messages
+  const chatMessages = activeEmployee
+    ? activeEmployee.messages?.length
+      ? activeEmployee.messages
+      : messages
+    : []
 
   return (
     <div className="perfil-card perfil-card--chat vendor-chat-root">
@@ -78,6 +119,23 @@ export default function ChatEmpleado({
           </div>
 
           <div className="vendor-contacts">
+            <div className="vendor-contact-tabs">
+              <button
+                type="button"
+                className={viewMode === 'active' ? 'vendor-contact-tab vendor-contact-tab--active' : 'vendor-contact-tab'}
+                onClick={() => setViewMode('active')}
+              >
+                Activos ({activeEmployees.length})
+              </button>
+              <button
+                type="button"
+                className={viewMode === 'history' ? 'vendor-contact-tab vendor-contact-tab--active' : 'vendor-contact-tab'}
+                onClick={() => setViewMode('history')}
+              >
+                Historial ({historyEmployees.length})
+              </button>
+            </div>
+
             {visibleEmployees.map((employee) => (
               <button
                 key={employee.employeeId}
@@ -91,12 +149,18 @@ export default function ChatEmpleado({
               >
                 <div className="vendor-contact__meta">
                   <div className="vendor-contact__name">{employee.employeeName}</div>
-                  <div className="vendor-contact__email">{employee.employeeEmail}</div>
+                  <div className="vendor-contact__email">
+                    {employee.pedidoCodigo || `Tracking #${employee.pedidoId ?? '-'}`}
+                  </div>
                 </div>
               </button>
             ))}
             {visibleEmployees.length === 0 && (
-              <div className="vendor-no-results">No hay coincidencias</div>
+              <div className="vendor-no-results">
+                {viewMode === 'active'
+                  ? 'No hay chats activos para mostrar.'
+                  : 'No hay chats historicos para mostrar.'}
+              </div>
             )}
           </div>
         </div>
@@ -117,7 +181,9 @@ export default function ChatEmpleado({
                 {activeEmployee ? activeEmployee.employeeName : 'Empleado asignado'}
               </div>
               <div className="vendor-email">
-                {activeEmployee ? activeEmployee.employeeEmail : ''}
+                {activeEmployee
+                  ? `${activeEmployee.pedidoCodigo || `Tracking #${activeEmployee.pedidoId ?? '-'}`} · ${statusLabel}`
+                  : ''}
               </div>
             </div>
           </header>
@@ -145,13 +211,15 @@ export default function ChatEmpleado({
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder={
-                activeEmployee
-                  ? `Escribe a ${activeEmployee.employeeName}...`
-                  : 'Escribe tu mensaje...'
+                !activeEmployee
+                  ? 'Selecciona una sesion de chat...'
+                  : isChatClosed
+                    ? 'Sesion cerrada: este pedido ya fue entregado o cancelado.'
+                    : `Escribe a ${activeEmployee.employeeName}...`
               }
-              disabled={!activeEmployee || isSending}
+              disabled={!activeEmployee || isChatClosed || isSending}
             />
-            <button type="submit" disabled={!activeEmployee || !input.trim() || isSending}>
+            <button type="submit" disabled={!activeEmployee || isChatClosed || !input.trim() || isSending}>
               {isSending ? 'Enviando…' : 'Enviar'}
             </button>
           </form>

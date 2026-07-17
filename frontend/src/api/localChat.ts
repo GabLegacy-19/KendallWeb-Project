@@ -5,6 +5,7 @@ export type VendorChatThread = {
   cliente: string
   pedidoCodigo?: string
   pedidoId?: number
+  pedidoEstado?: string
   assignedEmployee: {
     id: string
     name: string
