@@ -1113,4 +1113,3 @@ Response `200`:
 
 ## Por agregar para futuras versiones
 - estadisticas de ventas, compras, clientes, productos, etc. Para el dashboard del admin.
-- ver el tema de inventario, stock actual y stock mínimo, para que el admin pueda ver qué productos están bajos de stock y reponerlos. Cuando es stock mínimo, el sistema debería enviar una alerta al admin para que reponga el inventario (verificar si ya existe).
