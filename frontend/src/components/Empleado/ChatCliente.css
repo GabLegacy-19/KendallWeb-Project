@@ -1,0 +1,91 @@
+.emp-chat-layout {
+	gap: 18px;
+}
+
+.emp-chat-list {
+	padding-right: 8px;
+}
+
+.emp-chat-toolbar {
+	display: grid;
+	gap: 10px;
+	margin-bottom: 10px;
+}
+
+.emp-chat-tabs {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px;
+}
+
+.emp-chat-tab {
+	border: 1px solid rgba(20, 83, 45, 0.12);
+	border-radius: 999px;
+	min-height: 34px;
+	font-weight: 700;
+	background: #fff;
+	color: rgba(20, 83, 45, 0.72);
+	cursor: pointer;
+}
+
+.emp-chat-tab--active {
+	background: linear-gradient(180deg, rgba(34, 197, 94, 0.16), rgba(34, 197, 94, 0.08));
+	border-color: rgba(34, 197, 94, 0.35);
+	color: #166534;
+}
+
+.emp-chat-search {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 0 12px;
+	height: 40px;
+	border-radius: 12px;
+	border: 1px solid rgba(20, 83, 45, 0.12);
+	background: #fff;
+}
+
+.emp-chat-search input {
+	border: 0;
+	outline: 0;
+	font: inherit;
+	background: transparent;
+	width: 100%;
+}
+
+.emp-chat-contact {
+	padding: 12px;
+	border-radius: 14px;
+}
+
+.emp-chat-window__header {
+	align-items: center;
+}
+
+.emp-chat-window__status {
+	display: inline-flex;
+	align-items: center;
+	padding: 6px 10px;
+	border-radius: 999px;
+	background: rgba(34, 197, 94, 0.16);
+	color: #166534;
+	font-size: 0.8rem;
+	font-weight: 700;
+}
+
+.emp-chat-window__status--closed {
+	background: rgba(239, 68, 68, 0.14);
+	color: #991b1b;
+}
+
+.emp-chat-bubble {
+	backdrop-filter: blur(4px);
+}
+
+.emp-chat-form button {
+	min-width: 108px;
+}
+
+.emp-chat-form button i {
+	font-size: 0.95rem;
+}

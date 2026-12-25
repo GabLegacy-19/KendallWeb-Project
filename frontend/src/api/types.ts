@@ -23,6 +23,10 @@ export interface Usuario {
   actualizadoEn?: string
 }
 
+export type CrearUsuarioPayload = Omit<Usuario, 'id'> & {
+  password: string
+}
+
 export interface Producto {
   id: number
   nombre: string
@@ -39,6 +43,9 @@ export interface Producto {
   categoriaId: number
   categoria?: Categoria | string
   stock: number
+  stockMinimo?: number
+  almacenId?: number
+  zonaId?: number
   stockTotal?: number
   bajoStock?: boolean
   activo?: boolean
@@ -55,11 +62,43 @@ export interface Categoria {
   descripcion?: string
 }
 
+export interface Zona {
+  id: number
+  nombre: string
+  descripcion?: string
+  activo?: boolean
+}
+
+export interface InventarioResponse {
+  id: number
+  productoId: number
+  producto: string
+  almacenId: number
+  almacen: string
+  zonaId: number
+  zona: string
+  stockActual: number
+  stockMinimo: number
+  bajoStock?: boolean
+  actualizadoEn?: string
+}
+
+export interface Almacen {
+  id: number
+  nombre: string
+  direccion?: string
+  zonaId?: number
+  zona?: string | { id?: number; nombre?: string; activo?: boolean; descripcion?: string }
+  activo?: boolean
+}
+
 export interface Pedido {
   id: number
   codigo?: string
   clienteId: number
   cliente?: string
+  empleadoId?: number
+  empleado?: string
   zonaId?: number
   zona?: string
   direccionEntrega?: string
@@ -75,6 +114,7 @@ export interface Pedido {
   fechaEntrega?: string
   motivo?: string
   comentario?: string
+  seguimiento?: SeguimientoPedido[]
 }
 
 export interface PedidoItem {
@@ -93,6 +133,15 @@ export interface PedidoDetalle {
   subtotal: number
 }
 
+export interface SeguimientoPedido {
+  id: number
+  titulo: string
+  descripcion?: string
+  estado: string
+  completado: boolean
+  creadoEn?: string
+}
+
 export interface CarritoItem {
   producto: Producto
   cantidad: number
@@ -105,7 +154,6 @@ export type ClientSection =
   | 'recibo'
   | 'rastreo'
   | 'perfil'
-  | 'mis-productos'
   | 'historial'
   | 'chat-vendedor'
   | 'chat-ia'
@@ -144,6 +192,7 @@ export type TrackingStep = {
   title: string
   description: string
   done: boolean
+  time?: string
 }
 
 export type PurchaseReceiptItem = {
@@ -185,4 +234,29 @@ export type ChatMessage = {
   timestamp: string
   aiRecommendations?: AiRecommendation[]
   aiResumen?: string
+}
+
+export type AssignedEmployeeChat = {
+  id: string
+  employeeId: string
+  employeeName: string
+  employeeEmail: string
+  employeeRole?: string
+  pedidoId?: number
+  pedidoCodigo?: string
+  pedidoEstado?: string
+  messages: ChatMessage[]
+}
+
+export type ChatThread = {
+  id: number
+  pedidoId: number
+  pedidoCodigo: string
+  pedidoEstado?: string
+  clienteId: number
+  clienteNombre: string
+  empleadoId?: number | null
+  empleadoNombre?: string | null
+  ultimoTexto: string
+  actualizadoEn: string
 }

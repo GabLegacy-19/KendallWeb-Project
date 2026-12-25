@@ -1,10 +1,29 @@
 ﻿import type { FormEvent } from 'react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AuthService } from '../api'
 import './Login.css'
 
+const heroImages = [
+	new URL('../img/planta1.jpg', import.meta.url).href,
+	new URL('../img/planta2.jpg', import.meta.url).href,
+	new URL('../img/planta3.jpg', import.meta.url).href,
+	new URL('../img/planta4.jpg', import.meta.url).href,
+]
+
 type LoginProps = {
 	onEnter?: (role: 'cliente' | 'empleado' | 'invitado' | 'admin') => void
+}
+
+type Particle = {
+	id: number
+	left: string
+	top: string
+	size: number
+	opacity: number
+	duration: string
+	delay: string
+	driftX: string
+	driftY: string
 }
 
 function EyeIcon({ hidden }: { hidden?: boolean }) {
@@ -51,6 +70,92 @@ function LeafIcon() {
 	)
 }
 
+function TruckIcon() {
+	return (
+		<svg viewBox="0 0 24 24" aria-hidden="true">
+			<path d="M1 6h16v10H1z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+			<path d="M17 6v8h5l-2-8z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+			<circle cx="6" cy="18" r="2" fill="none" stroke="currentColor" strokeWidth="1.8" />
+			<circle cx="18" cy="18" r="2" fill="none" stroke="currentColor" strokeWidth="1.8" />
+		</svg>
+	)
+}
+
+function CheckCircleIcon() {
+	return (
+		<svg viewBox="0 0 24 24" aria-hidden="true">
+			<circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="1.8" />
+			<path d="M8 12l2 2 4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+		</svg>
+	)
+}
+
+function ClockIcon() {
+	return (
+		<svg viewBox="0 0 24 24" aria-hidden="true">
+			<circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="1.8" />
+			<path d="M12 6v6l4 2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+		</svg>
+	)
+}
+
+function SparkleIcon() {
+	return (
+		<svg viewBox="0 0 24 24" aria-hidden="true">
+			<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+		</svg>
+	)
+}
+
+function MailIcon() {
+	return (
+		<svg viewBox="0 0 24 24" aria-hidden="true">
+			<rect x="2" y="4" width="20" height="16" rx="2" fill="none" stroke="currentColor" strokeWidth="1.8" />
+			<path d="M2 6l10 7 10-7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+		</svg>
+	)
+}
+
+function PhoneIcon() {
+	return (
+		<svg viewBox="0 0 24 24" aria-hidden="true">
+			<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+		</svg>
+	)
+}
+
+function MapIcon() {
+	return (
+		<svg viewBox="0 0 24 24" aria-hidden="true">
+			<polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+			<line x1="9" y1="3" x2="9" y2="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+			<line x1="15" y1="6" x2="15" y2="21" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+		</svg>
+	)
+}
+
+function MapPinIcon() {
+	return (
+		<svg viewBox="0 0 24 24" aria-hidden="true">
+			<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+			<circle cx="12" cy="10" r="3" fill="none" stroke="currentColor" strokeWidth="1.8" />
+		</svg>
+	)
+}
+
+function IdCardIcon() {
+	return (
+		<svg viewBox="0 0 24 24" aria-hidden="true">
+			<rect x="2" y="4" width="20" height="16" rx="2" fill="none" stroke="currentColor" strokeWidth="1.8" />
+			<circle cx="7" cy="10" r="2.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+			<path d="M7 14c-1.5 0-2.5.5-2.5 1.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+			<line x1="11" y1="9" x2="20" y2="9" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+			<line x1="11" y1="13" x2="20" y2="13" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+			<line x1="11" y1="17" x2="20" y2="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+		</svg>
+	)
+}
+
 export default function Login({ onEnter }: LoginProps) {
 	const [showPassword, setShowPassword] = useState(false)
 	const [email, setEmail] = useState('')
@@ -64,9 +169,89 @@ export default function Login({ onEnter }: LoginProps) {
 	const [registerDni, setRegisterDni] = useState('')
 	const [registerTelefono, setRegisterTelefono] = useState('')
 	const [registerDireccion, setRegisterDireccion] = useState('')
-	const [registerZonaId, setRegisterZonaId] = useState<number>(1)
+	const [registerZonaId] = useState<number>(1)
 	const [loading, setLoading] = useState(false)
 	const [error, setError] = useState<string | null>(null)
+	const [heroImageIndex, setHeroImageIndex] = useState(0)
+	const [heroTransitionImage, setHeroTransitionImage] = useState<string | null>(null)
+	const [heroIsFading, setHeroIsFading] = useState(false)
+	const [particles, setParticles] = useState<Particle[]>([])
+	const pageRef = useRef<HTMLDivElement>(null)
+
+	useEffect(() => {
+		let fadeTimer: number | null = null
+		const heroInterval = window.setInterval(() => {
+			setHeroImageIndex((current) => {
+				let next = Math.floor(Math.random() * heroImages.length)
+				if (next === current) {
+					next = (current + 1) % heroImages.length
+				}
+				setHeroTransitionImage(heroImages[current])
+				setHeroIsFading(true)
+				if (fadeTimer) {
+					window.clearTimeout(fadeTimer)
+				}
+				fadeTimer = window.setTimeout(() => {
+					setHeroIsFading(false)
+					setHeroTransitionImage(null)
+				}, 1000)
+				return next
+			})
+		}, 12000)
+
+		const arr: Particle[] = Array.from({ length: 28 }, (_, index) => {
+			const left = Math.random() * 100
+			const size = 8 + Math.random() * 18 // larger bubbles
+			const driftX = (Math.random() - 0.5) * 220
+			const driftY = -120 - Math.random() * 220
+			const durationSec = 12 + Math.random() * 14
+			return {
+				id: index,
+				left: `${left}%`,
+				top: `${80 + Math.random() * 18}%`, // spawn near bottom (80-98%)
+				size,
+				opacity: 0.35 + Math.random() * 0.6,
+				duration: `${durationSec}s`,
+				delay: `${Math.random() * -8}s`,
+				driftX: `${driftX}px`,
+				driftY: `${driftY}vh`,
+			}
+		})
+
+		setParticles(arr)
+
+		return () => {
+			window.clearInterval(heroInterval)
+			if (fadeTimer) {
+				window.clearTimeout(fadeTimer)
+			}
+		}
+	}, [])
+
+	useEffect(() => {
+		if (!pageRef.current) {
+			return
+		}
+
+		let frameId = 0
+		let startTime: number | null = null
+
+		const animate = (time: number) => {
+			if (startTime === null) {
+				startTime = time
+			}
+
+			const elapsed = time - startTime
+			const hueRotation = 10 + Math.sin(elapsed / 4200) * 45
+			pageRef.current?.style.setProperty('--hue-rotation', `${hueRotation}deg`)
+			frameId = window.requestAnimationFrame(animate)
+		}
+
+		frameId = window.requestAnimationFrame(animate)
+		return () => window.cancelAnimationFrame(frameId)
+	}, [])
+
+	const heroImage = heroImages[heroImageIndex]
 
 	async function handleSubmit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault()
@@ -134,9 +319,35 @@ export default function Login({ onEnter }: LoginProps) {
 	}
 
 	return (
-		<div className="login-page">
+		<div className="login-page" ref={pageRef}>
+			<div className="login-particles" aria-hidden="true">
+				{particles.map((particle) => (
+					<span
+						key={particle.id}
+						className="login-particle"
+						style={{
+							left: particle.left,
+							top: particle.top,
+							width: particle.size,
+							height: particle.size,
+							opacity: particle.opacity,
+							animationDuration: particle.duration,
+							animationDelay: particle.delay,
+							['--drift-x' as string]: particle.driftX,
+							['--drift-y' as string]: particle.driftY,
+						}}
+					/>
+				))}
+			</div>
 			<main className="login-shell">
-				<section className="login-hero" aria-label="PresentaciÃ³n de Kendall Crop Chemical">
+				<section className="login-hero" aria-label="Presentacion de Kendall Crop Chemical">
+			<div className="login-hero__image login-hero__image--current" style={{ backgroundImage: `linear-gradient(180deg, rgba(187, 247, 208, 0.42) 0%, rgba(34, 197, 94, 0.22) 32%, rgba(21, 108, 51, 0.18) 68%, rgba(15, 55, 28, 0.22) 100%), url('${heroImage}')` }} />
+			{heroTransitionImage && (
+				<div
+					className={`login-hero__image login-hero__image--previous ${heroIsFading ? 'login-hero__image--fade-out' : ''}`}
+					style={{ backgroundImage: `linear-gradient(180deg, rgba(187, 247, 208, 0.42) 0%, rgba(34, 197, 94, 0.22) 32%, rgba(21, 108, 51, 0.18) 68%, rgba(15, 55, 28, 0.22) 100%), url('${heroTransitionImage}')` }}
+				/>
+			)}
 					<div className="login-brand">
 						<div className="login-brand__swoosh" aria-hidden="true">
 							<svg viewBox="0 0 140 36">
@@ -152,7 +363,104 @@ export default function Login({ onEnter }: LoginProps) {
 					<div className="login-hero__copy">
 						<p className="login-kicker">Te ayudamos a cuidar tu campo</p>
 						<h2>Agroquimicos y fertilizantes</h2>
-						<p>Inicia sesiÃ³n para revisar datos, administrar procesos y seguir el ritmo del campo en un solo lugar.</p>
+						<p>Inicia sesion para revisar datos, administrar procesos y seguir el ritmo del campo en un solo lugar.</p>
+					</div>
+
+					<div className="carousel-container">
+						<div className="carousel-wrapper">
+							<div className="carousel-track">
+								<div className="carousel-card">
+									<div className="carousel-card-icon">
+										<TruckIcon />
+									</div>
+									<div className="carousel-card-text">
+										<span>Entrega rápida</span>
+										<span className="carousel-card-label">24-48 horas</span>
+									</div>
+								</div>
+								<div className="carousel-card">
+									<div className="carousel-card-icon">
+										<CheckCircleIcon />
+									</div>
+									<div className="carousel-card-text">
+										<span>Fácil de usar</span>
+										<span className="carousel-card-label">Intuitivo</span>
+									</div>
+								</div>
+								<div className="carousel-card">
+									<div className="carousel-card-icon">
+										<ClockIcon />
+									</div>
+									<div className="carousel-card-text">
+										<span>24/7</span>
+										<span className="carousel-card-label">Soporte</span>
+									</div>
+								</div>
+								<div className="carousel-card">
+									<div className="carousel-card-icon">
+										<SparkleIcon />
+									</div>
+									<div className="carousel-card-text">
+										<span>Premium</span>
+										<span className="carousel-card-label">Calidad</span>
+									</div>
+								</div>
+								<div className="carousel-card">
+									<div className="carousel-card-icon">
+										<LeafIcon />
+									</div>
+									<div className="carousel-card-text">
+										<span>Ecológico</span>
+										<span className="carousel-card-label">100%</span>
+									</div>
+								</div>
+								<div className="carousel-card">
+									<div className="carousel-card-icon">
+										<TruckIcon />
+									</div>
+									<div className="carousel-card-text">
+										<span>Entrega rápida</span>
+										<span className="carousel-card-label">24-48 horas</span>
+									</div>
+								</div>
+								<div className="carousel-card">
+									<div className="carousel-card-icon">
+										<CheckCircleIcon />
+									</div>
+									<div className="carousel-card-text">
+										<span>Fácil de usar</span>
+										<span className="carousel-card-label">Intuitivo</span>
+									</div>
+								</div>
+								<div className="carousel-card">
+									<div className="carousel-card-icon">
+										<ClockIcon />
+									</div>
+									<div className="carousel-card-text">
+										<span>24/7</span>
+										<span className="carousel-card-label">Soporte</span>
+									</div>
+								</div>
+								<div className="carousel-card">
+									<div className="carousel-card-icon">
+										<SparkleIcon />
+									</div>
+									<div className="carousel-card-text">
+										<span>Premium</span>
+										<span className="carousel-card-label">Calidad</span>
+									</div>
+								</div>
+								<div className="carousel-card">
+									<div className="carousel-card-icon">
+										<LeafIcon />
+									</div>
+									<div className="carousel-card-text">
+										<span>Ecológico</span>
+										<span className="carousel-card-label">100%</span>
+									</div>
+								</div>
+							</div>
+						</div>
 					</div>
 
 					<div className="login-badge" aria-hidden="true">
@@ -160,7 +468,7 @@ export default function Login({ onEnter }: LoginProps) {
 					</div>
 				</section>
 
-				<section className="login-card" aria-label="Formulario de inicio de sesiÃ³n">
+				<section className="login-card" aria-label="Formulario de inicio de sesion">
 					<div className="login-card__icon" aria-hidden="true">
 						<span>
 							<LeafIcon />
@@ -169,19 +477,11 @@ export default function Login({ onEnter }: LoginProps) {
 
 					<h2>{showRegister ? 'Crear cuenta' : 'Bienvenido'}</h2>
 					<p className="login-card__subtitle">
-						{showRegister ? 'RegÃ­strate para empezar a comprar' : 'Elige tu acceso y continÃºa'}
+						{showRegister ? 'Regi­strate para empezar a comprar' : 'Elige tu acceso y continuar'}
 					</p>
 
 					{error && (
-						<div style={{
-							background: '#fee2e2',
-							color: '#991b1b',
-							padding: '12px',
-							borderRadius: '8px',
-							marginBottom: '12px',
-							fontSize: '0.9rem',
-							textAlign: 'center',
-						}}>
+						<div className="login-error">
 							{error}
 						</div>
 					)}
@@ -234,9 +534,9 @@ export default function Login({ onEnter }: LoginProps) {
 
 							<label className="login-field">
 								<span className="login-field__icon" aria-hidden="true">
-									<UserIcon />
-								</span>
-								<input
+								<MailIcon />
+							</span>
+							<input
 									type="email"
 									placeholder="Correo electrónico"
 									value={registerEmail}
@@ -247,10 +547,10 @@ export default function Login({ onEnter }: LoginProps) {
 
 							<label className="login-field">
 								<span className="login-field__icon" aria-hidden="true">
-									<UserIcon />
-								</span>
-								<input
-									type="text"
+								<IdCardIcon />
+							</span>
+							<input
+									type="number"
 									placeholder="DNI"
 									value={registerDni}
 									onChange={(event) => setRegisterDni(event.target.value)}
@@ -260,10 +560,10 @@ export default function Login({ onEnter }: LoginProps) {
 
 							<label className="login-field">
 								<span className="login-field__icon" aria-hidden="true">
-									<UserIcon />
-								</span>
-								<input
-									type="tel"
+								<PhoneIcon />
+							</span>
+							<input
+									type="number"
 									placeholder="Teléfono"
 									value={registerTelefono}
 									onChange={(event) => setRegisterTelefono(event.target.value)}
@@ -273,9 +573,9 @@ export default function Login({ onEnter }: LoginProps) {
 
 							<label className="login-field">
 								<span className="login-field__icon" aria-hidden="true">
-									<UserIcon />
-								</span>
-								<input
+								<MapIcon />
+							</span>
+							<input
 									type="text"
 									placeholder="Dirección"
 									value={registerDireccion}
@@ -286,11 +586,9 @@ export default function Login({ onEnter }: LoginProps) {
 
 							<label className="login-field">
 								<span className="login-field__icon" aria-hidden="true">
-									<UserIcon />
-								</span>
-								<select
-									value={registerZonaId}
-									onChange={(event) => setRegisterZonaId(Number(event.target.value))}
+								<MapPinIcon />
+							</span>
+							<select
 									disabled={loading}
 								>
 									<option value={1}>Norte chico</option>
@@ -322,7 +620,7 @@ export default function Login({ onEnter }: LoginProps) {
 									setShowRegister(false)
 									setError(null)
 								}}
-								style={{ background: 'transparent', border: 'none', color: '#2f7a3e', cursor: 'pointer', marginTop: '8px' }}
+								className="login-secondary-action"
 								disabled={loading}
 							>
 								Volver al login

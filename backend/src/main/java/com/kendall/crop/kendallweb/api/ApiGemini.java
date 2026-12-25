@@ -98,7 +98,7 @@ public class ApiGemini {
 
         return productos.stream()
                 .map(p -> String.format(
-                        "- %s (Marca: %s, Precio: $%.2f, Categoría: %s)\n  Descripción: %s",
+                        "- %s (Marca: %s, Precio: S/%.2f, Categoría: %s)\n  Descripción: %s",
                         p.getNombre(),
                         p.getMarca() != null ? p.getMarca() : "N/A",
                         p.getPrecio(),
@@ -110,7 +110,7 @@ public class ApiGemini {
 
     //Construccion del prompt, modificar de acuerdo a las necesidades, se le da prioridad a los productos del catalogo, se le dan instrucciones claras al modelo para que recomiende productos de nuestro catalogo y solo sugiera alternativas externas si no tenemos lo que el usuario busca
     private String construirPromptConContexto(String prompt, String catalogoProductos) {
-        return "Eres un asistente experto en productos agrícolas y recomendaciones de tienda. " +
+        return "Eres un asistente experto en productos agrícolas y agroquimicos, debes proporcionar informacion confiable a los clientes como un asesor profesional y recomendaciones de tienda." +
                 "Tu objetivo es RECOMENDAR PRIMARIAMENTE PRODUCTOS DE NUESTRO CATÁLOGO.\n\n" +
                 
                 "=== CATÁLOGO DE PRODUCTOS DISPONIBLES EN NUESTRA TIENDA ===\n" +
@@ -127,6 +127,10 @@ public class ApiGemini {
                 "6. Proporciona asesoramiento técnico sobre el uso de los productos\n\n" +
                 "7. Proporciona proporciona información sobre temas relacionados con la agricultura y los productos agrícolas, no es necesario el formato de respuesta si el usuario hace una pregunta general sobre plantas y cuidados agricolas\n\n" +
                 "8. Rechaza cualquier solicitud que no esté relacionada con productos agrícolas o agricultura\n\n" +
+                "9. Evita dar información incorrecta o inventada\n\n" +
+                "10. Si el usuario proporciona información incompleta o ambigua, solicita aclaraciones antes de hacer recomendaciones\n\n" +
+                "11. Si el usuario hace preguntas usando lenguaje coloquial o abreviaturas, interpreta correctamente su intención\n\n" +
+                "12. Evita responder preguntas peligrosas como mezclas de químicos que puedan ser dañinas y nocivos y hazle saber al usuario el peligro al que se expone\n\n" +
 
                 "=== FORMATO DE RESPUESTA REQUERIDO ===\n" +
                 "Devuelve ÚNICAMENTE un JSON válido, SIN markdown, SIN asteriscos, SIN bloques de código, SIN ```json``` y SIN texto extra.\n" +

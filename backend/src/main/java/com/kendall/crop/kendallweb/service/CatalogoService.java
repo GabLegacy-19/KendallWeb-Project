@@ -4,12 +4,18 @@ import com.kendall.crop.kendallweb.dto.ActualizarProductoRequest;
 import com.kendall.crop.kendallweb.dto.CategoriaResponse;
 import com.kendall.crop.kendallweb.dto.CrearProductoRequest;
 import com.kendall.crop.kendallweb.dto.ProductoResponse;
+import com.kendall.crop.kendallweb.entity.Almacen;
 import com.kendall.crop.kendallweb.entity.Categoria;
 import com.kendall.crop.kendallweb.entity.Inventario;
 import com.kendall.crop.kendallweb.entity.Producto;
+import com.kendall.crop.kendallweb.entity.Usuario;
+import com.kendall.crop.kendallweb.entity.Zona;
+import com.kendall.crop.kendallweb.repository.AlmacenRepository;
 import com.kendall.crop.kendallweb.repository.CategoriaRepository;
 import com.kendall.crop.kendallweb.repository.InventarioRepository;
 import com.kendall.crop.kendallweb.repository.ProductoRepository;
+import com.kendall.crop.kendallweb.repository.UsuarioRepository;
+import com.kendall.crop.kendallweb.repository.ZonaRepository;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
@@ -21,15 +27,24 @@ public class CatalogoService {
     private final CategoriaRepository categoriaRepository;
     private final ProductoRepository productoRepository;
     private final InventarioRepository inventarioRepository;
+    private final AlmacenRepository almacenRepository;
+    private final ZonaRepository zonaRepository;
+    private final UsuarioRepository usuarioRepository;
 
     public CatalogoService(
         CategoriaRepository categoriaRepository,
         ProductoRepository productoRepository,
-        InventarioRepository inventarioRepository
+        InventarioRepository inventarioRepository,
+        AlmacenRepository almacenRepository,
+        ZonaRepository zonaRepository,
+        UsuarioRepository usuarioRepository
     ) {
         this.categoriaRepository = categoriaRepository;
         this.productoRepository = productoRepository;
         this.inventarioRepository = inventarioRepository;
+        this.almacenRepository = almacenRepository;
+        this.zonaRepository = zonaRepository;
+        this.usuarioRepository = usuarioRepository;
     }
 
     public List<CategoriaResponse> listarCategorias() {
@@ -39,9 +54,19 @@ public class CatalogoService {
             .toList();
     }
 
-    public List<ProductoResponse> listarProductos() {
-        return productoRepository.findByActivoTrue()
-            .stream()
+    public List<ProductoResponse> listarProductos(org.springframework.security.core.Authentication authentication) {
+        List<Producto> productos = productoRepository.findByActivoTrue();
+        if (authentication == null || authentication.getName() == null) {
+            return productos.stream().map(this::toProductoResponse).toList();
+        }
+
+        Usuario usuario = usuarioRepository.findByEmail(authentication.getName()).orElse(null);
+        if (usuario == null || usuario.getZona() == null || isAdminOrEmployee(usuario)) {
+            return productos.stream().map(this::toProductoResponse).toList();
+        }
+
+        return productos.stream()
+            .filter(producto -> productoDisponibleEnZona(producto, usuario.getZona()))
             .map(this::toProductoResponse)
             .toList();
     }
@@ -52,22 +77,43 @@ public class CatalogoService {
             .map(this::toProductoResponse);
     }
 
-    public List<ProductoResponse> buscarProductosPorNombre(String nombre) {
+    public List<ProductoResponse> buscarProductosPorNombre(String nombre, org.springframework.security.core.Authentication authentication) {
         if (nombre == null || nombre.isBlank()) {
-            return listarProductos();
+            return listarProductos(authentication);
         }
 
-        return productoRepository.findByNombreContainingIgnoreCaseAndActivoTrue(nombre.trim())
-            .stream()
+        List<Producto> productos = productoRepository.findByNombreContainingIgnoreCaseAndActivoTrue(nombre.trim());
+        if (authentication == null || authentication.getName() == null) {
+            return productos.stream().map(this::toProductoResponse).toList();
+        }
+
+        Usuario usuario = usuarioRepository.findByEmail(authentication.getName()).orElse(null);
+        if (usuario == null || usuario.getZona() == null || isAdminOrEmployee(usuario)) {
+            return productos.stream().map(this::toProductoResponse).toList();
+        }
+
+        return productos.stream()
+            .filter(producto -> productoDisponibleEnZona(producto, usuario.getZona()))
             .map(this::toProductoResponse)
             .toList();
     }
 
-    public List<ProductoResponse> listarProductosPorCategoria(Long categoriaId) {
-        return categoriaRepository.findById(categoriaId)
+    public List<ProductoResponse> listarProductosPorCategoria(Long categoriaId, org.springframework.security.core.Authentication authentication) {
+        List<Producto> productos = categoriaRepository.findById(categoriaId)
             .map(productoRepository::findByCategoriaAndActivoTrue)
-            .orElse(List.of())
-            .stream()
+            .orElse(List.of());
+
+        if (authentication == null || authentication.getName() == null) {
+            return productos.stream().map(this::toProductoResponse).toList();
+        }
+
+        Usuario usuario = usuarioRepository.findByEmail(authentication.getName()).orElse(null);
+        if (usuario == null || usuario.getZona() == null || isAdminOrEmployee(usuario)) {
+            return productos.stream().map(this::toProductoResponse).toList();
+        }
+
+        return productos.stream()
+            .filter(producto -> productoDisponibleEnZona(producto, usuario.getZona()))
             .map(this::toProductoResponse)
             .toList();
     }
@@ -92,6 +138,15 @@ public class CatalogoService {
         producto.setActivo(request.activo() == null ? true : request.activo());
 
         Producto saved = productoRepository.save(producto);
+        if (request.stock() != null) {
+            if (request.stock() < 0) {
+                throw new IllegalArgumentException("El stock no puede ser negativo.");
+            }
+            if (request.stock() >= 0) {
+                crearInventarioInicial(saved, request.stock(), request.stockMinimo(), request.almacenId(), request.zonaId());
+            }
+        }
+
         return toProductoResponse(saved);
     }
 
@@ -137,6 +192,12 @@ public class CatalogoService {
         if (request.activo() != null) {
             producto.setActivo(request.activo());
         }
+        if (request.stock() != null) {
+            if (request.stock() < 0) {
+                throw new IllegalArgumentException("El stock no puede ser negativo.");
+            }
+            actualizarStockProducto(producto, request.stock());
+        }
 
         Producto saved = productoRepository.save(producto);
         return toProductoResponse(saved);
@@ -170,6 +231,74 @@ public class CatalogoService {
             return null;
         }
         return value.trim();
+    }
+
+    private void crearInventarioInicial(Producto producto, Integer stock, Integer stockMinimo, Long almacenId, Long zonaId) {
+        actualizarStockProducto(producto, stock, stockMinimo, almacenId, zonaId);
+    }
+
+    private void actualizarStockProducto(Producto producto, Integer stock) {
+        actualizarStockProducto(producto, stock, null, null, null);
+    }
+
+    private void actualizarStockProducto(Producto producto, Integer stock, Integer stockMinimo, Long almacenId, Long zonaId) {
+        Almacen almacen = resolveAlmacen(almacenId, zonaId);
+        if (stock < 0) {
+            throw new IllegalArgumentException("El stock no puede ser negativo.");
+        }
+        if (stockMinimo != null && stockMinimo < 0) {
+            throw new IllegalArgumentException("El stock mínimo no puede ser negativo.");
+        }
+
+        Inventario inventario = inventarioRepository.findByProductoAndAlmacen(producto, almacen)
+            .orElseGet(() -> {
+                Inventario nuevo = new Inventario();
+                nuevo.setProducto(producto);
+                nuevo.setAlmacen(almacen);
+                nuevo.setStockMinimo(stockMinimo == null ? 0 : stockMinimo);
+                return nuevo;
+            });
+
+        inventario.setStockActual(stock);
+        inventario.setStockMinimo(stockMinimo == null ? inventario.getStockMinimo() : stockMinimo);
+        inventarioRepository.save(inventario);
+    }
+
+    private Almacen resolveAlmacen(Long almacenId, Long zonaId) {
+        if (almacenId != null) {
+            return almacenRepository.findById(almacenId)
+                .filter(Almacen::getActivo)
+                .orElseThrow(() -> new IllegalArgumentException("El almacén indicado no existe o está inactivo."));
+        }
+
+        if (zonaId != null) {
+            Zona zona = zonaRepository.findById(zonaId)
+                .filter(Zona::getActivo)
+                .orElseThrow(() -> new IllegalArgumentException("La zona indicada no existe o está inactiva."));
+            return almacenRepository.findByZonaAndActivoTrue(zona)
+                .stream()
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("No hay almacenes activos para la zona indicada."));
+        }
+
+        return almacenRepository.findByActivoTrue()
+            .stream()
+            .findFirst()
+            .orElseThrow(() -> new IllegalArgumentException("No hay almacenes activos para asignar stock."));
+    }
+
+    private boolean productoDisponibleEnZona(Producto producto, Zona zona) {
+        return inventarioRepository.findByProducto(producto)
+            .stream()
+            .anyMatch(inventario -> inventario.getAlmacen() != null
+                && inventario.getAlmacen().getZona() != null
+                && inventario.getAlmacen().getZona().getId().equals(zona.getId())
+                && inventario.getStockActual() != null
+                && inventario.getStockActual() > 0);
+    }
+
+    private boolean isAdminOrEmployee(Usuario usuario) {
+        return usuario != null && ("ADMIN".equals(usuario.getRol().getNombre()) || "EMPLEADO".equals(usuario.getRol().getNombre()));
     }
 
     private CategoriaResponse toCategoriaResponse(Categoria categoria) {

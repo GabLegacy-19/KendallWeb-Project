@@ -5,6 +5,16 @@
 
 ---
 
+## Contexto del proyecto
+
+Sistema general: El sistema permite a los clientes registrarse, iniciar sesión, ver productos, realizar pedidos y pagos. Los empleados pueden gestionar pedidos asignados y comunicarse con clientes mediante chat en tiempo real. Los administradores pueden gestionar usuarios, roles, inventario y estadísticas. El cliente usuario tiene acceso a la IA para obtener recomendaciones de productos según sus necesidades. El sistema está diseñado para ser escalable y seguro, utilizando autenticación JWT y roles de usuario para controlar el acceso a las rutas protegidas.
+
+Rol cliente: Puede registrarse, iniciar sesión, ver productos, realizar pedidos y pagos. El cliente debe poder ver el rastro de su pedido comprado y su historial de pedidos, así como comunicarse con el empleado asignado a su pedido mediante chat en tiempo real cuando el cliente lo necesite, el chat cliente-empleado solo se activa cuando hace una compra y el sistema le asigna un empleado de su respectiva zona para la entrega.
+
+Rol empleado: Puede gestionar pedidos asignados y comunicarse con clientes mediante chat en tiempo real, el empleado tiene acceso a las rutas protegidas relacionadas con la gestión de pedidos.
+
+Rol admin: Puede gestionar usuarios, roles, inventario y estadísticas, el admin tiene acceso completo a todas las rutas protegidas y sin límites.
+
 ## Base URL
 
 En desarrollo local:
@@ -357,6 +367,10 @@ GET /api/productos
 
 Response `200`: lista de productos.
 
+- Si el usuario está autenticado como cliente, el backend filtra los productos visibles por su zona y solo devuelve aquellos con stock disponible en esa zona.
+- Los usuarios con rol `ADMIN` o `EMPLEADO` pueden ver todos los productos activos.
+- Los objetos devueltos incluyen `stock` total y `bajoStock` para el frontend.
+
 ---
 
 #### 3.3 Obtener producto por ID
@@ -393,7 +407,29 @@ Response `200`: lista de productos de la categoría.
 
 ---
 
-#### 3.6 Crear producto
+#### 3.6 Subir imagen de producto
+
+```
+POST /api/productos/imagen
+```
+
+Content-Type: multipart/form-data
+
+Form field:
+
+- `imagen`: archivo de imagen
+
+Response `200`:
+
+```json
+{
+  "imagenUrl": "https://res.cloudinary.com/tu-cloud-name/image/upload/v1234567890/kendallweb/imagen.jpg"
+}
+```
+
+---
+
+#### 3.7 Crear producto
 
 ```
 POST /api/productos
@@ -403,19 +439,34 @@ Body (JSON):
 
 ```json
 {
+  "categoriaId": 1,
   "nombre": "Fertilizante ABC",
+  "marca": "Marca XYZ",
   "descripcion": "Fertilizante para cultivos",
+  "presentacion": "Bolsa 5kg",
+  "unidad": "kg",
   "precio": 120.50,
-  "stock": 50,
-  "categoriaId": 1
+  "precioOriginal": 150.00,
+  "descuentoPorcentaje": 20.0,
+  "imagenUrl": "https://res.cloudinary.com/tu-cloud-name/image/upload/v1234567890/kendallweb/imagen.jpg",
+  "stock": 100,
+  "stockMinimo": 10,
+  "almacenId": 4,
+  "zonaId": 2,
+  "activo": true
 }
 ```
 
-Response `201`: objeto `ProductoResponse` creado.
+Notas:
+- Si `almacenId` se envía, el inventario se crea en ese almacén.
+- Si se omite `almacenId` pero se envía `zonaId`, el backend resuelve el primer almacén activo de esa zona.
+- Si no se envía ninguno, el backend usa el primer almacén activo disponible.
+
+Response `201`: objeto `ProductoResponse` creado, incluyendo el `stock` inicial y el estado `bajoStock`.
 
 ---
 
-#### 3.7 Actualizar producto
+#### 3.8 Actualizar producto
 
 ```
 PUT /api/productos/{id}
@@ -708,7 +759,27 @@ Response `200`:
 
 ---
 
-#### 6.2 Listar zonas activas
+#### 6.2 Crear zona
+
+```
+POST /api/zonas
+```
+
+Body (JSON):
+
+```json
+{
+  "nombre": "Lima Norte",
+  "descripcion": "Zona de cobertura norte",
+  "activo": true
+}
+```
+
+Response `201`: objeto `Zona` creado.
+
+---
+
+#### 6.3 Listar zonas activas
 
 ```
 GET /api/zonas
@@ -718,7 +789,79 @@ Response `200`: lista de zonas activas.
 
 ---
 
-#### 6.3 Listar inventarios
+#### 6.3.1 Actualizar zona
+
+```
+PUT /api/zonas/{id}
+```
+
+Body (JSON):
+
+```json
+{
+  "nombre": "Lima Norte",
+  "descripcion": "Zona de cobertura actualizada",
+  "activo": true
+}
+```
+
+Response `200`: objeto `Zona` actualizado.
+
+---
+
+#### 6.4 Listar almacenes
+
+```
+GET /api/almacenes
+```
+
+Response `200`: lista de almacenes.
+
+---
+
+#### 6.5 Crear almacén
+
+```
+POST /api/almacenes
+```
+
+Body (JSON):
+
+```json
+{
+  "zonaId": 2,
+  "nombre": "Almacén Sur",
+  "direccion": "Av. Central 123",
+  "activo": true
+}
+```
+
+Response `201`: objeto `Almacen` creado.
+
+---
+
+#### 6.5.1 Actualizar almacén
+
+```
+PUT /api/almacenes/{id}
+```
+
+Body (JSON):
+
+```json
+{
+  "zonaId": 2,
+  "nombre": "Almacén Sur",
+  "direccion": "Av. Central 123",
+  "activo": true
+}
+```
+
+Response `200`: objeto `Almacen` actualizado.
+
+---
+
+#### 6.6 Listar inventarios
 
 ```
 GET /api/inventarios
@@ -728,7 +871,7 @@ Response `200`: lista de inventarios.
 
 ---
 
-#### 6.4 Listar inventarios bajo stock
+#### 6.7 Listar inventarios bajo stock
 
 ```
 GET /api/inventarios/bajo-stock
@@ -738,7 +881,7 @@ Response `200`: lista de inventarios con stock bajo.
 
 ---
 
-#### 6.5 Reposicionar inventario
+#### 6.8 Reposicionar inventario
 
 ```
 POST /api/inventarios/{inventarioId}/reposicionar
@@ -829,6 +972,117 @@ Response `200`:
 
 ---
 
+## Chat en tiempo real (Cliente ↔ Empleado)
+
+### WebSocket STOMP
+
+- Endpoint de conexión: `ws://localhost:8080/ws`
+- Destino de aplicación para enviar mensajes: `/app/chat/{pedidoId}`
+- Tema para recibir mensajes: `/topic/chat/{pedidoId}`
+- Debe incluir la cabecera `Authorization: Bearer <token>` en el handshake CONNECT.
+
+### Rutas REST para chat
+
+#### Listar hilos de chat
+
+```
+GET /api/chat/threads
+```
+
+Response `200`:
+
+```json
+[
+  {
+    "pedidoId": 12,
+    "pedidoCodigo": "PED123",
+    "pedidoEstado": "EN_RUTA",
+    "clienteId": 5,
+    "clienteNombre": "Juan Pérez",
+    "empleadoId": 8,
+    "empleadoNombre": "María Gómez",
+    "ultimoTexto": "Hola, estoy en camino con tu pedido.",
+    "actualizadoEn": "2026-07-15T14:22:10Z"
+  }
+]
+```
+
+#### Listar mensajes de un pedido
+
+```
+GET /api/chat/pedidos/{pedidoId}/mensajes
+```
+
+Response `200`:
+
+```json
+[
+  {
+    "id": 101,
+    "pedidoId": 12,
+    "pedidoCodigo": "PED123",
+    "emisorId": 5,
+    "emisorEmail": "juan@example.com",
+    "emisorNombre": "Juan Pérez",
+    "emisorRole": "CLIENTE",
+    "receptorId": 8,
+    "receptorEmail": "maria@example.com",
+    "receptorNombre": "María Gómez",
+    "receptorRole": "EMPLEADO",
+    "texto": "Hola, ¿puedes confirmar la hora de entrega?",
+    "creadoEn": "2026-07-15T14:20:00Z"
+  }
+]
+```
+
+#### Enviar mensaje de chat
+
+```
+POST /api/chat/mensajes
+```
+
+Body (JSON):
+
+```json
+{
+  "pedidoId": 12,
+  "receptorId": 8,
+  "texto": "Hola, ¿puedes confirmar la hora de entrega?"
+}
+```
+
+Notas:
+- Si el pedido está en estado `ENTREGADO` o `CANCELADO`, el backend rechaza el envío de mensajes para esa sesión.
+- En ese caso, el frontend debe mostrar la sesión como historial y mantener el chat en modo solo lectura.
+
+Response `200`:
+
+```json
+{
+  "id": 102,
+  "pedidoId": 12,
+  "pedidoCodigo": "PED123",
+  "emisorId": 5,
+  "emisorEmail": "juan@example.com",
+  "emisorNombre": "Juan Pérez",
+  "emisorRole": "CLIENTE",
+  "receptorId": 8,
+  "receptorEmail": "maria@example.com",
+  "receptorNombre": "María Gómez",
+  "receptorRole": "EMPLEADO",
+  "texto": "Hola, ¿puedes confirmar la hora de entrega?",
+  "creadoEn": "2026-07-15T14:21:00Z"
+}
+```
+
+### Notas de seguridad
+
+- El chat usa el mismo JWT que el resto de la API.
+- Solo el cliente asociado al pedido, el empleado asignado y el admin pueden acceder a los mensajes.
+- Si un empleado responde a un pedido sin empleado asignado, el pedido se asigna automáticamente.
+
+---
+
 ## Notas
 
 - El frontend debe enviar `Authorization: Bearer <token>` en todas las rutas protegidas.
@@ -837,13 +1091,14 @@ Response `200`:
 - Los endpoints de pedidos y pagos requieren rol `CLIENTE` o `EMPLEADO` según corresponda.
 - El endpoint de solicitud de empleado es público, pero el registro de usuario normal requiere rol `CLIENTE` por defecto al momento de registrarse por primera vez.
 - Solo el admin puede cambiar el rol de un usuario a `EMPLEADO` o `ADMIN` desde la ruta de actualización de usuario.
-- El cliente debe poder chatear con el empleado asignado a su pedido, pero esto se implementaría en el frontend usando WebSockets o similar, no es parte de esta API REST.
+- El cliente debe poder chatear con el empleado asignado a su pedido usando WebSockets y REST.
 - Solo el admin puede aceptar o rechazar solicitudes de empleado, lo que cambia el rol del usuario a `EMPLEADO` si es aceptado.
 - El endpoint de IA es público para que el frontend pueda usarlo para recomendaciones sin necesidad de autenticación, pero se puede proteger si se desea limitar su uso.
 - La IA es solo para el rol `CLIENTE` pero no guarda historial de consultas, es decir, no se asocia a un usuario específico.
 - Los pedidos y pagos dependen de la sesión de usuario autenticada.
 - Los roles y zonas se usan para el registro y para filtrar/validar usuarios.
 - Existe un modo invitado para el catálogo, pero no para pedidos o pagos, ya que se requiere autenticación para esas acciones.
+- Los hilos de chat ahora incluyen `pedidoEstado` para separar conversaciones activas e históricas por tracking.
 
 ## Tecnologías del backend
 
@@ -855,3 +1110,6 @@ Response `200`:
 - Spring Web
 - Spring websocket
 - Spring Actuator
+
+## Por agregar para futuras versiones
+- Ver las alertas si el stock de un producto está bajo el mínimo en la vista de inventario, en este caso 20 (verificar en el frontend).

@@ -1,5 +1,5 @@
 import { ApiClient } from './client'
-import type { Usuario } from './types'
+import type { Usuario, CrearUsuarioPayload } from './types'
 
 export class UsuariosService {
   static async getUsuarios(): Promise<Usuario[]> {
@@ -22,7 +22,7 @@ export class UsuariosService {
     return ApiClient.get<Usuario[]>(`/usuarios/estado/${estado}`)
   }
 
-  static async crearUsuario(usuario: Omit<Usuario, 'id'>): Promise<Usuario> {
+  static async crearUsuario(usuario: CrearUsuarioPayload): Promise<Usuario> {
     return ApiClient.post<Usuario>('/usuarios', usuario)
   }
 

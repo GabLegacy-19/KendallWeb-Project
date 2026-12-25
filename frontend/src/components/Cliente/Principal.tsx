@@ -1,18 +1,18 @@
-
 import { useEffect, useMemo, useState } from 'react'
 import ChatIA from './ChatIA'
 import Navbar from './Navbar'
 import Perfil from './Perfil'
-import ProductCart from './ProductCart'
+import Carrito from './Carrito'
 import ProductGrid from './ProductGrid'
 import './Principal.css'
-import './ProductCart.css'
+import './Carrito.css'
 import './SeccionPago.css'
 import './Perfil.css'
 import SeccionPago from './SeccionPago'
-import type { CartItem, ChatMessage, ClientSection, Product, PurchaseReceipt, TrackingStep } from '../../api/types'
+import type { AssignedEmployeeChat, CartItem, ChatMessage, ClientSection, Product, PurchaseReceipt } from '../../api/types'
 import type { Usuario } from '../../api/types'
-import { ProductosService, PedidosService, AuthService, AiService } from '../../api'
+import { ProductosService, PedidosService, AuthService, AiService, ChatService } from '../../api'
+import type { HistoryOrder } from './Historal_pedido'
 
 type PrincipalProps = {
   variant?: 'cliente' | 'guest'
@@ -75,7 +75,7 @@ function ReceiptPanel({
       <header className="client-section-header receipt-header">
         <div>
           <h2>Recibo de compra</h2>
-          <p>Comprobante simulado generado después de confirmar el pago.</p>
+          <p>Tu pedido fue registrado correctamente y está vinculado al backend.</p>
         </div>
         <span className="receipt-status">Pago aprobado</span>
       </header>
@@ -138,13 +138,18 @@ function ReceiptPanel({
 }
 
 export default function Principal({ variant = 'cliente', onLogout }: PrincipalProps) {
+  const closedChatStatuses = new Set(['ENTREGADO', 'CANCELADO'])
   const [activeCategory, setActiveCategory] = useState('Todos')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [activeFilters, setActiveFilters] = useState<string[]>([])
   const [currentSection, setCurrentSection] = useState<ClientSection>('catalogo')
   const [cartItems, setCartItems] = useState<CartItem[]>([])
-  const [trackingSteps, setTrackingSteps] = useState<TrackingStep[]>([])
-  const [currentOrderId, setCurrentOrderId] = useState('KD-2026-0500')
+  const [currentOrderId, setCurrentOrderId] = useState<string | number | null>(null)
+  const [currentPedidoId, setCurrentPedidoId] = useState<number | null>(null)
   const [currentReceipt, setCurrentReceipt] = useState<PurchaseReceipt | null>(null)
   const [vendorMessages, setVendorMessages] = useState<ChatMessage[]>([])
+  const [assignedEmployeeChats, setAssignedEmployeeChats] = useState<AssignedEmployeeChat[]>([])
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState('regional-default')
   const [aiMessages, setAiMessages] = useState<ChatMessage[]>([
     {
       id: 'ai-1',
@@ -154,27 +159,17 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
     },
   ])
   const [products, setProducts] = useState<Product[]>([])
-  const [orderHistory, setOrderHistory] = useState<any[]>([])
+  const [orderHistory, setOrderHistory] = useState<HistoryOrder[]>([])
   const [categories, setCategories] = useState<string[]>(['Todos', 'Ofertas'])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [usuario, setUsuario] = useState<Usuario | null>(AuthService.getUsuario())
 
-  function getZonaNombre(zonaId?: number) {
-    switch (zonaId) {
-      case 1:
-        return 'Norte chico'
-      case 2:
-        return 'La libertad'
-      case 3:
-        return 'Ancash'
-      default:
-        return 'Zona no registrada'
-    }
-  }
-
   // Cargar productos del backend
   useEffect(() => {
+    let isMounted = true
+    let refreshTimer: number | undefined
+
     async function loadData() {
       try {
         setLoading(true)
@@ -209,32 +204,194 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
           }
         })
 
+        if (!isMounted) {
+          return
+        }
+
         setProducts(productsFormatted)
-        setOrderHistory(pedidosData)
+        setOrderHistory(pedidosData as HistoryOrder[])
+
+        if (pedidosData.length > 0) {
+          const activeOrder = [...pedidosData].find((pedido) => !['ENTREGADO', 'CANCELADO', 'SOLICITUD_CANCELACION'].includes(String(pedido.estado || 'PENDIENTE').toUpperCase())) ?? pedidosData[0]
+          setCurrentOrderId(activeOrder.codigo || activeOrder.id)
+        }
         setError(null)
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Error cargando datos')
-        console.error('Error loading data:', err)
+        if (isMounted) {
+          setError(err instanceof Error ? err.message : 'Error cargando datos')
+          console.error('Error loading data:', err)
+        }
       } finally {
-        setLoading(false)
+        if (isMounted) {
+          setLoading(false)
+        }
+      }
+    }
+
+    async function refreshOrders() {
+      if (variant === 'guest') {
+        return
+      }
+
+      try {
+        const pedidosData = await PedidosService.getMisPedidos()
+        if (isMounted) {
+          setOrderHistory(pedidosData as HistoryOrder[])
+          if (pedidosData.length > 0 && currentOrderId == null) {
+            const activeOrder = [...pedidosData].find((pedido) => !['ENTREGADO', 'CANCELADO', 'SOLICITUD_CANCELACION'].includes(String(pedido.estado || 'PENDIENTE').toUpperCase())) ?? pedidosData[0]
+            setCurrentOrderId(activeOrder.codigo || activeOrder.id)
+          }
+        }
+      } catch (err) {
+        if (isMounted) {
+          setError(err instanceof Error ? err.message : 'No se pudo actualizar el historial de pedidos')
+        }
       }
     }
 
     loadData()
+    if (variant !== 'guest') {
+      refreshTimer = window.setInterval(refreshOrders, 5000)
+    }
     setUsuario(AuthService.getUsuario())
-  }, [variant])
+
+    return () => {
+      isMounted = false
+      if (refreshTimer) {
+        window.clearInterval(refreshTimer)
+      }
+    }
+  }, [currentOrderId, variant])
+
+  useEffect(() => {
+    if (!usuario || variant === 'guest') {
+      return
+    }
+
+    let refreshTimer: number | undefined
+
+    async function syncVendorMessages() {
+      try {
+        const threads = await ChatService.listarThreads()
+        const realThreads = threads.filter((thread) => thread.empleadoId != null)
+        const nextAssignedEmployeeChats: AssignedEmployeeChat[] = realThreads.map((thread) => {
+          const sessionId = `${thread.empleadoId}-${thread.pedidoId}`
+          return {
+            id: sessionId,
+            employeeId: sessionId,
+            employeeName: thread.empleadoNombre ?? 'Empleado asignado',
+            employeeEmail: 'empleado@kendall.com',
+            employeeRole: 'Empleado asignado',
+            pedidoId: thread.pedidoId,
+            pedidoCodigo: thread.pedidoCodigo,
+            pedidoEstado: thread.pedidoEstado,
+            messages: [],
+          }
+        })
+
+        setAssignedEmployeeChats(nextAssignedEmployeeChats)
+        if (nextAssignedEmployeeChats.length === 0) {
+          setSelectedEmployeeId('')
+          setVendorMessages([])
+          return
+        }
+
+        const selectedThread = nextAssignedEmployeeChats.find((employee) => employee.employeeId === selectedEmployeeId)
+        const fallbackEmployee = selectedThread ?? nextAssignedEmployeeChats[0]
+
+        if (fallbackEmployee?.pedidoId && usuario) {
+          const messages = await ChatService.listarMensajes(fallbackEmployee.pedidoId)
+          const currentUserId = usuario.id
+          const mappedMessages = messages.map((message) => ChatService.toChatMessage(message, message.emisorId === currentUserId ? 'user' : 'vendor'))
+          setSelectedEmployeeId(fallbackEmployee.employeeId)
+          setVendorMessages(mappedMessages)
+        } else {
+          setSelectedEmployeeId(fallbackEmployee.employeeId)
+          setVendorMessages([])
+        }
+      } catch (err) {
+        console.error('Error loading chat threads', err)
+        setError(err instanceof Error ? err.message : 'No se pudo cargar el chat')
+      } finally {
+      }
+    }
+
+    void syncVendorMessages()
+    refreshTimer = window.setInterval(() => {
+      void syncVendorMessages()
+    }, 3000)
+
+    return () => {
+      if (refreshTimer) {
+        window.clearInterval(refreshTimer)
+      }
+    }
+  }, [currentOrderId, selectedEmployeeId, usuario, variant])
+
+  const toggleFilter = (filter: string) => {
+    setActiveFilters((currentFilters) =>
+      currentFilters.includes(filter)
+        ? currentFilters.filter((value) => value !== filter)
+        : [...currentFilters, filter],
+    )
+  }
+
+  const clearFilters = () => {
+    setActiveFilters([])
+    setActiveCategory('Todos')
+    setSearchQuery('')
+  }
 
   const filteredProducts = useMemo(() => {
-    if (activeCategory === 'Todos') {
-      return products
-    }
+    const normalizedQuery = searchQuery.trim().toLowerCase()
 
-    if (activeCategory === 'Ofertas') {
-      return products.filter((product) => typeof product.discount === 'number')
-    }
+    return products.filter((product) => {
+      if (activeCategory !== 'Todos') {
+        if (activeCategory === 'Ofertas') {
+          if (typeof product.discount !== 'number') {
+            return false
+          }
+        } else if (product.category.toLowerCase() !== activeCategory.toLowerCase()) {
+          return false
+        }
+      }
 
-    return products.filter((product) => product.category.toLowerCase() === activeCategory.toLowerCase())
-  }, [activeCategory, products])
+      if (activeFilters.length > 0) {
+        const matchesStatus = activeFilters.every((filter) => {
+          if (filter === 'En stock') {
+            return product.inStock
+          }
+
+          if (filter === 'Ultimas unidades') {
+            return product.lowStock
+          }
+
+          if (filter === 'Con oferta') {
+            return typeof product.discount === 'number'
+          }
+
+          return false
+        })
+
+        if (!matchesStatus) {
+          return false
+        }
+      }
+
+      if (normalizedQuery) {
+        const searchable = [product.name, product.brand, product.category, ...(product.crops ?? [])]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase()
+
+        if (!searchable.includes(normalizedQuery)) {
+          return false
+        }
+      }
+
+      return true
+    })
+  }, [activeCategory, activeFilters, products, searchQuery])
 
   const cartCount = variant === 'guest' ? 0 : cartItems.reduce((total, item) => total + item.quantity, 0)
 
@@ -288,23 +445,22 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
         })),
       }
 
-      await PedidosService.crearPedido(pedidoPayload)
+      const createdPedido = await PedidosService.crearPedido(pedidoPayload)
 
       // Generar recibo
       const serial = buildReceiptStamp()
       const orderId = `KD-${serial}`
       const receiptId = `RCPT-${serial}`
 
-      setCurrentOrderId(orderId)
+      setCurrentPedidoId(createdPedido.id)
+      setCurrentOrderId(createdPedido.codigo || createdPedido.id)
+      setOrderHistory((currentOrders) => [createdPedido as HistoryOrder, ...currentOrders])
       setCurrentReceipt({
         receiptId,
         orderId,
         purchaseDate: formatReceiptDate(),
         ...receiptData,
       })
-      setTrackingSteps((steps) =>
-        steps.map((step, index) => (index < 2 ? { ...step, done: true } : { ...step, done: false })),
-      )
       setCartItems([])
       setCurrentSection('recibo')
     } catch (err) {
@@ -313,17 +469,66 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
     }
   }
 
-  function handleSendVendorMessage(text: string) {
-    setVendorMessages((messages) => [
-      ...messages,
-      { id: nextId('vendor-user'), role: 'user', text, timestamp: 'Ahora' },
-      {
-        id: nextId('vendor-reply'),
-        role: 'vendor',
-        text: 'Perfecto, gracias por el mensaje. Te confirmo novedades en breve.',
-        timestamp: 'Ahora',
-      },
-    ])
+  async function handleSendVendorMessage(text: string) {
+    if (!usuario) {
+      return
+    }
+
+    const activeEmployee = assignedEmployeeChats.find((employee) => employee.employeeId === selectedEmployeeId) ?? assignedEmployeeChats[0]
+    if (activeEmployee && closedChatStatuses.has(String(activeEmployee.pedidoEstado || '').toUpperCase())) {
+      setError('El chat de este pedido esta cerrado porque ya fue entregado o cancelado.')
+      return
+    }
+
+    const pedidoId = activeEmployee?.pedidoId ?? currentPedidoId ?? undefined
+
+    if (!pedidoId) {
+      setError('No hay un pedido activo para enviar el mensaje.')
+      return
+    }
+
+    try {
+      const response = await ChatService.enviarMensaje({
+        pedidoId,
+        texto: text,
+      })
+
+      const messageObj = ChatService.toChatMessage(response, 'user')
+      setVendorMessages((current) => [...current, messageObj])
+      setAssignedEmployeeChats((current) => current.map((item) => item.employeeId === activeEmployee?.employeeId ? { ...item, messages: [...(item.messages || []), messageObj] } : item))
+      setError(null)
+    void ChatService.listarMensajes(pedidoId).then((messages) => {
+      const mappedMessages = messages.map((message) => ChatService.toChatMessage(message, message.emisorId === usuario.id ? 'user' : 'vendor'))
+      setVendorMessages(mappedMessages)
+      setAssignedEmployeeChats((current) => current.map((item) => item.employeeId === activeEmployee?.employeeId ? { ...item, messages: mappedMessages } : item))
+    })
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'No se pudo enviar el mensaje.'
+      setError(message)
+      console.error('Error sending chat message:', err)
+    }
+  }
+
+  async function handleRequestCancelOrder(orderId: number, motivo: string) {
+    try {
+      const updatedOrder = await PedidosService.solicitarCancelacion(
+        orderId,
+        motivo,
+        'Solicitud enviada desde el panel del cliente.',
+      )
+      const normalizedUpdatedOrder = {
+        ...updatedOrder,
+        id: String(updatedOrder.id),
+      } as HistoryOrder
+      setOrderHistory((currentOrders) =>
+        currentOrders.map((order) => (Number(order.id) === updatedOrder.id ? normalizedUpdatedOrder : order)),
+      )
+      setError(null)
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'No se pudo solicitar la cancelacion'
+      setError(message)
+      throw err
+    }
   }
 
   async function handleSendAiMessage(text: string) {
@@ -378,9 +583,9 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
     if (error && currentSection === 'catalogo') {
       return (
         <main className="client-shell client-main-single" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '600px' }}>
-          <div style={{ textAlign: 'center', padding: '20px', background: '#fee2e2', color: '#991b1b', borderRadius: '8px' }}>
+          <div style={{ textAlign: 'center', padding: '20px', background: 'var(--status-cancelled-bg)', color: 'var(--status-cancelled-text)', borderRadius: '8px' }}>
             <p><strong>Error:</strong> {error}</p>
-            <button onClick={() => window.location.reload()} style={{ marginTop: '10px', padding: '8px 16px', background: '#991b1b', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
+            <button onClick={() => window.location.reload()} style={{ marginTop: '10px', padding: '8px 16px', background: 'var(--status-cancelled-text)', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
               Reintentar
             </button>
           </div>
@@ -394,7 +599,10 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
           categories={categories}
           products={filteredProducts}
           activeCategory={activeCategory}
+          activeFilters={activeFilters}
           onCategoryChange={setActiveCategory}
+          onToggleFilter={toggleFilter}
+          onClearFilters={clearFilters}
           onAddToCart={() => undefined}
           readOnly
         />
@@ -403,19 +611,25 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
 
     if (currentSection === 'catalogo') {
       return (
-        <main className="client-shell client-main-single">
-          <section className="client-welcome" style={{ marginBottom: '24px' }}>
-            <div>
-              <h1>Bienvenido{usuario ? `, ${usuario.nombres} ${usuario.apellidos}` : ''}</h1>
-              {usuario ? (
-                <p>
-                  <strong>Email:</strong> {usuario.email} · <strong>Teléfono:</strong> {usuario.telefono || 'No especificado'} ·{' '}
-                  <strong>Zona:</strong> {getZonaNombre(usuario.zonaId)} ·{' '}
-                  <strong>Dirección:</strong> {usuario.direccion || 'No especificada'}
-                </p>
-              ) : (
-                <p>Explora productos de campo y administra tus pedidos desde tu cuenta.</p>
-              )}
+        <main className="client-shell client-main-single client-main-single--catalog">
+          <section className="client-welcome">
+            <div className="client-welcome__content">
+              <p className="client-welcome__eyebrow">
+                <i className="bi bi-sunrise" aria-hidden="true" />
+                Panel de cliente Kendall
+              </p>
+              <h1 className="client-welcome__title">
+                Bienvenido
+                {' '}
+                {usuario ? (
+                  <span className="welcome-name">{usuario.nombres} {usuario.apellidos}</span>
+                ) : (
+                  <span className="welcome-name">invitado</span>
+                )}
+              </h1>
+              <p className="client-welcome__subtitle">
+                Explora tu catálogo personalizado, revisa tus productos disponibles y encuentra recomendaciones para tu cultivo con una experiencia más amplia y cómoda.
+              </p>
             </div>
           </section>
 
@@ -423,7 +637,10 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
             categories={categories}
             products={filteredProducts}
             activeCategory={activeCategory}
+            activeFilters={activeFilters}
             onCategoryChange={setActiveCategory}
+            onToggleFilter={toggleFilter}
+            onClearFilters={clearFilters}
             onAddToCart={handleAddToCart}
           />
         </main>
@@ -433,7 +650,7 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
     if (currentSection === 'carrito') {
       return (
         <main className="client-shell client-main-single">
-          <ProductCart
+          <Carrito
             items={cartItems}
             onChangeQty={handleChangeQty}
             onRemove={handleRemoveFromCart}
@@ -488,10 +705,24 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
           products={products}
           orders={orderHistory}
           trackingOrderId={currentOrderId}
-          trackingEta="Mañana entre 4:00 PM y 6:00 PM"
-          trackingSteps={trackingSteps}
           vendorMessages={vendorMessages}
           onSendVendorMessage={handleSendVendorMessage}
+          assignedEmployees={assignedEmployeeChats}
+          selectedEmployeeId={selectedEmployeeId}
+          hasVendorChat={assignedEmployeeChats.length > 0}
+          onSelectEmployee={(employeeId) => {
+            setSelectedEmployeeId(employeeId)
+            const selectedEmployee = assignedEmployeeChats.find((employee) => employee.employeeId === employeeId)
+            if (selectedEmployee?.pedidoId) {
+              void ChatService.listarMensajes(selectedEmployee.pedidoId).then((messages) => {
+                const mappedMessages = messages.map((message) => ChatService.toChatMessage(message, message.emisorId === usuario?.id ? 'user' : 'vendor'))
+                setVendorMessages(mappedMessages)
+                setAssignedEmployeeChats((current) => current.map((item) => item.employeeId === employeeId && item.pedidoId === selectedEmployee.pedidoId ? { ...item, messages: mappedMessages } : item))
+              })
+              return
+            }
+          }}
+          onRequestCancelOrder={handleRequestCancelOrder}
           onGoVendorChat={() => setCurrentSection('chat-vendedor')}
           onNavigateSection={setCurrentSection}
           onGoCatalog={() => setCurrentSection('catalogo')}
@@ -504,6 +735,8 @@ export default function Principal({ variant = 'cliente', onLogout }: PrincipalPr
     <div className="client-page">
       <Navbar
         cartCount={cartCount}
+        searchQuery={searchQuery}
+        onSearchQueryChange={setSearchQuery}
         onNavigate={setCurrentSection}
         onGoHome={() => setCurrentSection('catalogo')}
         onLogout={onLogout}

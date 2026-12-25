@@ -61,6 +61,14 @@ public class Inventario {
         this.stockActual = stockActual;
     }
 
+    public void setProducto(Producto producto) {
+        this.producto = producto;
+    }
+
+    public void setAlmacen(Almacen almacen) {
+        this.almacen = almacen;
+    }
+
     public Integer getStockMinimo() {
         return stockMinimo;
     }

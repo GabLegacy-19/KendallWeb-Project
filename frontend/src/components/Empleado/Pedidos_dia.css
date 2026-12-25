@@ -1,0 +1,32 @@
+.emp-table {
+	border-spacing: 0 10px;
+}
+
+.emp-table thead th {
+	padding-bottom: 10px;
+	font-weight: 800;
+	letter-spacing: 0.08em;
+}
+
+.emp-table tbody tr {
+	transition: background-color 180ms ease, transform 180ms ease;
+}
+
+.emp-table tbody tr:hover {
+	background: rgba(182, 255, 83, 0.08);
+}
+
+.emp-table td {
+	vertical-align: top;
+}
+
+.emp-table .emp-action-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 132px;
+}
+
+.emp-table .emp-action-button i {
+	font-size: 0.95rem;
+}

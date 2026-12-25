@@ -53,4 +53,20 @@ public class Almacen {
     public Boolean getActivo() {
         return activo;
     }
+
+    public void setZona(Zona zona) {
+        this.zona = zona;
+    }
+
+    public void setNombre(String nombre) {
+        this.nombre = nombre;
+    }
+
+    public void setDireccion(String direccion) {
+        this.direccion = direccion;
+    }
+
+    public void setActivo(Boolean activo) {
+        this.activo = activo;
+    }
 }

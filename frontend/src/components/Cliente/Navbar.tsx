@@ -1,8 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ClientSection } from '../../api/types'
+
+import './Navbar.css'
 
 type NavbarProps = {
 	cartCount: number
+	searchQuery: string
+	onSearchQueryChange: (value: string) => void
 	onNavigate: (section: ClientSection) => void
 	onGoHome: () => void
 	guestMode?: boolean
@@ -10,25 +14,19 @@ type NavbarProps = {
 	onLogout?: () => void
 }
 
-function ChevronIcon() {
-	return (
-		<svg viewBox="0 0 24 24" aria-hidden="true">
-			<path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-		</svg>
-	)
-}
-
-function SearchIcon() {
-	return (
-		<svg viewBox="0 0 24 24" aria-hidden="true">
-			<circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="1.8" />
-			<path d="m20 20-3.2-3.2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-		</svg>
-	)
-}
-
-export default function Navbar({ cartCount, onNavigate, onGoHome, guestMode = false, hasReceipt = false, onLogout }: NavbarProps) {
+export default function Navbar({ cartCount, searchQuery, onSearchQueryChange, onNavigate, onGoHome, guestMode = false, hasReceipt = false, onLogout }: NavbarProps) {
 	const [openMenu, setOpenMenu] = useState(false)
+	const [pulseCart, setPulseCart] = useState(false)
+
+	useEffect(() => {
+		if (!cartCount) {
+			return
+		}
+
+		setPulseCart(true)
+		const timeout = window.setTimeout(() => setPulseCart(false), 480)
+		return () => window.clearTimeout(timeout)
+	}, [cartCount])
 
 	function handleNavigate(section: ClientSection) {
 		onNavigate(section)
@@ -45,22 +43,22 @@ export default function Navbar({ cartCount, onNavigate, onGoHome, guestMode = fa
 
 				<div className="nav-actions">
 					<label className="nav-search" aria-label="Buscar productos">
-						<SearchIcon />
-						<input placeholder="Buscar productos, marcas, cultivos..." />
+						<i className="bi bi-search" aria-hidden="true" />
+						<input
+							value={searchQuery}
+							onChange={(event) => onSearchQueryChange(event.target.value)}
+							placeholder="Buscar productos, marcas..."
+						/>
 					</label>
-
-					<div className="nav-buttons">
-						<button className="nav-chip" type="button">Áncash <ChevronIcon /></button>
+					<div className="nav-right">
 						{!guestMode && (
 							<>
-								<button className="icon-button" type="button" onClick={() => onNavigate('carrito')}>🛒
-									{cartCount > 0 && <span className="badge-dot badge-dot--green">{cartCount}</span>}
-								</button>
-								<button className="nav-ai" type="button" onClick={() => onNavigate('chat-ia')}>
-									<span>Asistente IA</span>
+								<button className="nav-ai" type="button" aria-label="Abrir asistente IA" onClick={() => onNavigate('chat-ia')}>
+									<i className="bi bi-stars" aria-hidden="true" />
+									<span>KENDAI</span>
 								</button>
 								{hasReceipt && (
-									<button className="nav-chip" type="button" onClick={() => handleNavigate('recibo')}>
+									<button className="nav-chip receipt-chip" type="button" onClick={() => handleNavigate('recibo')}>
 										Recibo reciente
 									</button>
 								)}
@@ -69,15 +67,17 @@ export default function Navbar({ cartCount, onNavigate, onGoHome, guestMode = fa
 
 						{!guestMode && (
 							<div className="profile-menu-wrap">
-								<button className="avatar" type="button" onClick={() => setOpenMenu((value) => !value)}>JD</button>
+								<button className="nav-icon-stack" type="button" onClick={() => setOpenMenu((value) => !value)} aria-label="Abrir opciones de cuenta">
+									<span className="nav-icon-stack__icon"><i className="bi bi-person" aria-hidden="true" /></span>
+									<span className="nav-icon-stack__label">Cuenta</span>
+								</button>
 
 								{openMenu && (
 									<div className="profile-menu" role="menu" aria-label="Opciones de perfil">
 										<button type="button" onClick={() => handleNavigate('perfil')}>Mi perfil</button>
-										<button type="button" onClick={() => handleNavigate('mis-productos')}>Mis productos</button>
 										<button type="button" onClick={() => handleNavigate('historial')}>Historial de compra</button>
 										<button type="button" onClick={() => handleNavigate('rastreo')}>Rastreo de pedido</button>
-										<button type="button" onClick={() => handleNavigate('chat-vendedor')}>Chat con vendedor</button>
+										<button type="button" onClick={() => handleNavigate('chat-vendedor')}>Chat con empleado</button>
 										<button
 											type="button"
 											onClick={() => {
@@ -90,6 +90,16 @@ export default function Navbar({ cartCount, onNavigate, onGoHome, guestMode = fa
 									</div>
 								)}
 							</div>
+						)}
+
+						{!guestMode && (
+							<button className={`nav-icon-stack nav-icon-stack--cart ${pulseCart ? 'nav-icon-stack--pulse' : ''}`} type="button" aria-label="Abrir carrito" onClick={() => onNavigate('carrito')}>
+								<span className="nav-icon-stack__icon nav-icon-stack__icon--cart">
+									<i className="bi bi-cart3" aria-hidden="true" />
+									{cartCount > 0 && <span className="badge-dot badge-dot--green">{cartCount}</span>}
+								</span>
+								<span className="nav-icon-stack__label">Carrito</span>
+							</button>
 						)}
 					</div>
 				</div>
